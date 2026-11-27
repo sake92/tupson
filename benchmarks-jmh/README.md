@@ -16,8 +16,12 @@ processes one complete payload. Use `-p scenario=nested,union` with
 document with several validation errors. Compare average time in µs/op and
 `gc.alloc.rate.norm` in B/op.
 
-In the pre-cutover JDK 21 comparison, the new backend took a median of about
-one-third the time and allocated 82% fewer bytes per operation across 22 paired
-workloads. That was a one-fork run with short iterations. Dynamic JSON decoding
-was slower and allocated more, and escaped-string decoding also allocated more.
-These results describe those workloads and settings.
+## Results and regressions
+
+Past results live in [`results/`](results/).
+
+To check a change for regressions, benchmark it against a base commit on the same machine:
+
+```sh
+scala-cli scripts/bench.scala -- compare main
+```

@@ -20,3 +20,4 @@ docs/superpowers/plans/
 .worktrees/
 .scalex/
 .basamake/
+.scala-build/
