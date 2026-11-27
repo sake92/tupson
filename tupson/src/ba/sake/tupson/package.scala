@@ -27,6 +27,15 @@ extension [A](value: A)
   def writeJson(out: OutputStream, spaces: Int = 0, sort: Boolean = false)(using rw: JsonRW[A]): Unit =
     rw.writeTo(value, out, spaces, sort)
 
+extension [A](values: IterableOnce[A])
+  /** Writes the values as one JSON array, encoding one value at a time, then flushes the stream, leaving it open. */
+  def writeJsonArray(out: OutputStream, spaces: Int = 0, sort: Boolean = false)(using rw: JsonRW[A]): Unit =
+    TupsonWriter.writeArrayStream(values, out, spaces, sort, rw)
+
+  /** Writes newline-delimited JSON (NDJSON), one value per line, then flushes the stream, leaving it open. */
+  def writeJsonLines(out: OutputStream, sort: Boolean = false)(using rw: JsonRW[A]): Unit =
+    TupsonWriter.writeLines(values, out, sort, rw)
+
 /* exceptions */
 sealed class TupsonException(msg: String, cause: Throwable = null) extends Exception(msg, cause)
 
