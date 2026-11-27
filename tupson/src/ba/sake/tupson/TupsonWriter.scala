@@ -8,7 +8,7 @@ private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) ext
     writeToStringReentrant(value, config(spaces))(using this)
 
   def write(value: A, out: OutputStream, spaces: Int): Unit = {
-    writeToStreamReentrant(value, out, config(spaces))(using this)
+    writeToStreamReentrant(value, out, streamConfig(spaces))(using this)
     out.flush()
   }
 
@@ -21,9 +21,17 @@ private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) ext
 
   private def config(spaces: Int): WriterConfig =
     if spaces <= 0 then WriterConfig else WriterConfig.withIndentionStep(spaces)
+
+  // A reentrant stream writer allocates its whole buffer up front and flushes when it fills.
+  // jsoniter's 32 KiB default made small responses ~9x slower; 1 KiB matched the cached writer.
+  private def streamConfig(spaces: Int): WriterConfig =
+    if spaces <= 0 then TupsonWriter.streamConfig
+    else TupsonWriter.streamConfig.withIndentionStep(spaces)
 }
 
 private[tupson] object TupsonWriter {
+  private val streamConfig = WriterConfig.withPreferredBufSize(1024)
+
   def writeArray[A](values: Iterator[A], out: JsonWriter, sort: Boolean, element: JsonRW[A]): Unit = {
     out.writeArrayStart()
     while values.hasNext do element.encode(values.next(), out, sort)
