@@ -11,9 +11,10 @@ scala-cli scripts/bench.scala -- diff OLD.json NEW.json
 Time only compares cleanly between runs on the same machine, JDK and JMH settings.
 Allocation per call (`gc.alloc.rate.norm`, B/op) does not depend on the machine.
 
+Record each file here with its commit, machine (CPU, OS), JDK and JMH settings.
+
 | File | Commit | Machine | JDK | JMH settings |
 |---|---|---|---|---|
-| [2026-11-27-0f577fb-jdk21.json](2026-11-27-0f577fb-jdk21.json) | `0f577fb` | Intel i7-1165G7, 8 threads, Linux | Temurin 21.0.10 | `-prof gc`, 2 forks, 5×1 s warmup, 5×1 s measurement |
 
 ## Earlier, unrecorded runs
 
