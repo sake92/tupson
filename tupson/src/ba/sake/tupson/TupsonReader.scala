@@ -9,13 +9,13 @@ import com.github.plokhotnyuk.jsoniter_scala.core.*
 private[tupson] final class TupsonReader[A](codec: JsonRW[A])
     extends JsonValueCodec[Either[ParsingException, A]] {
   def read(json: String): A =
-    parse(readFromString(json)(using this))
+    parse(readFromStringReentrant(json)(using this))
 
   def read(json: Array[Byte]): A =
-    parse(readFromArray(json)(using this))
+    parse(readFromArrayReentrant(json)(using this))
 
   def read(in: InputStream): A =
-    parse(readFromStream(in)(using this))
+    parse(readFromStreamReentrant(in)(using this))
 
   def nullValue: Either[ParsingException, A] = null
 

@@ -1,5 +1,7 @@
 package consumer
 
+import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
+import java.nio.charset.StandardCharsets.UTF_8
 import ba.sake.tupson.{*, given}
 
 class PublicApiSuite extends munit.FunSuite {
@@ -25,10 +27,36 @@ class PublicApiSuite extends munit.FunSuite {
     val errors = compileErrors("new ba.sake.tupson.JsonRW[Int]() {}")
     assert(errors.contains("constructor JsonRW cannot be accessed"), errors)
   }
+
+  test("parse a product whose codec callback parses nested JSON") {
+    val json = """{"count":"42","name":"backup"}"""
+    val bytes = json.getBytes(UTF_8)
+    val expected = NestedJob(JsonCount(42), "backup")
+    assertEquals(json.parseJson[NestedJob], expected)
+    assertEquals(bytes.parseJson[NestedJob], expected)
+    assertEquals(new ByteArrayInputStream(bytes).parseJson[NestedJob], expected)
+  }
+
+  test("write a product whose codec callback writes nested JSON") {
+    val value = NestedJob(JsonCount(42), "backup")
+    val expected = """{"count":"42","name":"backup"}"""
+    assertEquals(value.toJson(), expected)
+    val out = new ByteArrayOutputStream
+    value.writeJson(out)
+    assertEquals(new String(out.toByteArray, UTF_8), expected)
+  }
 }
 
 object PublicApiSuite {
   case class Job(name: String, retries: Int = 3) derives JsonRW
+
+  case class JsonCount(value: Int)
+  object JsonCount {
+    given JsonRW[JsonCount] =
+      JsonRW[String].bimap(json => JsonCount(json.parseJson[Int]))(_.value.toJson())
+  }
+
+  case class NestedJob(count: JsonCount, name: String) derives JsonRW
 }
 
 private trait BodyWriter[-A] {

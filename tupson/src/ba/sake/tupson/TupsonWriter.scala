@@ -5,10 +5,10 @@ import com.github.plokhotnyuk.jsoniter_scala.core.*
 
 private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) extends JsonValueCodec[A] {
   def render(value: A, spaces: Int): String =
-    writeToString(value, config(spaces))(using this)
+    writeToStringReentrant(value, config(spaces))(using this)
 
   def write(value: A, out: OutputStream, spaces: Int): Unit = {
-    writeToStream(value, out, config(spaces))(using this)
+    writeToStreamReentrant(value, out, config(spaces))(using this)
     out.flush()
   }
 
