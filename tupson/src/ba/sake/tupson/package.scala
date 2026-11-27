@@ -13,6 +13,12 @@ extension (in: InputStream)
   /** Parses one UTF-8 JSON document and leaves the stream open. */
   def parseJson[A](using rw: JsonRW[A]): A = rw.readJson(in)
 
+  /** Lazily parses the elements of a top-level JSON array, one per `next()`. */
+  def parseJsonArray[A](using rw: JsonRW[A]): JsonStream[A] = new JsonStream(in, rw, array = true)
+
+  /** Lazily parses newline-delimited JSON (NDJSON). Any whitespace may separate the values. */
+  def parseJsonLines[A](using rw: JsonRW[A]): JsonStream[A] = new JsonStream(in, rw, array = false)
+
 extension [A](value: A)
   def toJson(spaces: Int = 0, sort: Boolean = false)(using rw: JsonRW[A]): String =
     rw.renderJson(value, spaces, sort)
