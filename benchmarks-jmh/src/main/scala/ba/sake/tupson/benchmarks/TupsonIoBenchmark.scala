@@ -29,6 +29,18 @@ private object Arena {
     }
     Payload(items, size)
   }
+
+  // A custom codec that renders a field with a nested toJson() call, so the outer write must stay reentrant.
+  case class EmbeddedRating(rating: Rating)
+  object EmbeddedRating {
+    given JsonRW[EmbeddedRating] =
+      JsonRW[String].bimap(json => EmbeddedRating(json.parseJson[Rating]))(_.rating.toJson())
+  }
+  case class NestedItem(id: Int, name: String, rating: EmbeddedRating) derives JsonRW
+  case class NestedPayload(items: Seq[NestedItem], count: Int) derives JsonRW
+
+  def nestedPayload(size: Int): NestedPayload =
+    NestedPayload((0 until size).map(i => NestedItem(i, s"Item $i", EmbeddedRating(Rating(i % 5, i * 3)))), size)
 }
 
 @BenchmarkMode(Array(Mode.AverageTime))
@@ -47,6 +59,8 @@ class TupsonIoBenchmark {
   }
 
   @Benchmark def writeStream(output: TupsonIoBenchmark.Output): Long = output.writeStream()
+
+  @Benchmark def writeStreamNested(output: TupsonIoBenchmark.Output): Long = output.writeStreamNested()
 
   @Benchmark def toJsonString(output: TupsonIoBenchmark.Output): Int = output.toJsonString()
 
@@ -75,17 +89,26 @@ object TupsonIoBenchmark {
     var items: Int = 0
 
     private var payload: Arena.Payload = scala.compiletime.uninitialized
+    private var nested: Arena.NestedPayload = scala.compiletime.uninitialized
     private val out = new CountingOutputStream
 
     @Setup
     def prepare(): Unit = {
       payload = Arena.payload(items)
+      nested = Arena.nestedPayload(items)
       require(writeStream() == toJsonString(), "Stream and string lengths differ for the ASCII payload")
+      require(writeStreamNested() == nested.toJson().length, "Nested stream and string lengths differ")
     }
 
     def writeStream(): Long = {
       out.count = 0
       payload.writeJson(out)
+      out.count
+    }
+
+    def writeStreamNested(): Long = {
+      out.count = 0
+      nested.writeJson(out)
       out.count
     }
 

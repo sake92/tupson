@@ -8,7 +8,7 @@ private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) ext
     writeToStringReentrant(value, config(spaces))(using this)
 
   def write(value: A, out: OutputStream, spaces: Int): Unit = {
-    writeToStreamReentrant(value, out, TupsonWriter.streamConfig(spaces))(using this)
+    TupsonWriter.writeToStream(value, out, TupsonWriter.streamConfig(spaces))(using this)
     out.flush()
   }
 
@@ -24,9 +24,32 @@ private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) ext
 }
 
 private[tupson] object TupsonWriter {
-  // A reentrant stream writer allocates its whole buffer up front and flushes when it fills.
-  // jsoniter's 32 KiB default made small responses ~9x slower; 1 KiB matched the cached writer.
-  private val baseStreamConfig = WriterConfig.withPreferredBufSize(1024)
+  // A stream writer flushes to the stream whenever its buffer fills, so the buffer bounds memory, not output size.
+  // jsoniter's 32 KiB default, allocated per call, made small responses ~9x slower; 1 KiB matched the cached writer.
+  private val streamBufSize = 1024
+  private val baseStreamConfig = WriterConfig.withPreferredBufSize(streamBufSize)
+
+  // One stream buffer per thread, so top-level writes don't allocate one each. `busy` is set while a write is in
+  // progress: a codec that writes JSON to a stream from inside `encode` gets a fresh buffer instead of this one.
+  private final class StreamBuffer {
+    val bytes = new Array[Byte](streamBufSize)
+    var busy = false
+  }
+
+  private val streamBuffers = new ThreadLocal[StreamBuffer] {
+    override def initialValue(): StreamBuffer = new StreamBuffer
+  }
+
+  private def writeToStream[A](value: A, out: OutputStream, config: WriterConfig)(using codec: JsonValueCodec[A])
+      : Unit = {
+    val buffer = streamBuffers.get()
+    if buffer.busy then writeToStreamReentrant(value, out, config)
+    else {
+      buffer.busy = true
+      try TupsonJsoniterAccess.writeToStream(codec, value, out, buffer.bytes, config)
+      finally buffer.busy = false
+    }
+  }
 
   private def streamConfig(spaces: Int): WriterConfig =
     if spaces <= 0 then baseStreamConfig else baseStreamConfig.withIndentionStep(spaces)
@@ -50,7 +73,7 @@ private[tupson] object TupsonWriter {
         throw new UnsupportedOperationException("write adapter")
       def encodeValue(values: Iterator[A], out: JsonWriter): Unit = writeArray(values, out, sort, element)
     }
-    writeToStreamReentrant(values.iterator, out, streamConfig(spaces))(using codec)
+    writeToStream(values.iterator, out, streamConfig(spaces))(using codec)
     out.flush()
   }
 
