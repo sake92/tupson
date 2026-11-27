@@ -15,6 +15,7 @@ Record each file here with its commit, machine (CPU, OS), JDK and JMH settings.
 
 | File | Commit | Machine | JDK | JMH settings |
 |---|---|---|---|---|
+| [2026-11-27-18ec525-jdk21.json](2026-11-27-18ec525-jdk21.json) | `18ec525` | Intel i7-1165G7, 8 threads, Linux | Temurin 21.0.10 | `-prof gc`, 2 forks, 5×1 s warmup, 5×1 s measurement |
 
 ## Earlier, unrecorded runs
 

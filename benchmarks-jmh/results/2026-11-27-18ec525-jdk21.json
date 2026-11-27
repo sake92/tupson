@@ -1,0 +1,1173 @@
+[
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "small"
+    },
+    "primaryMetric": {
+      "score": 0.09221536168330526,
+      "scoreError": 0.0021729998461511423,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 400.00063728581944,
+        "scoreError": 1.501645396370285E-5,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "nested"
+    },
+    "primaryMetric": {
+      "score": 0.4143275236564019,
+      "scoreError": 0.015168980722736619,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 968.0028634333639,
+        "scoreError": 1.0489436268915782E-4,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "large"
+    },
+    "primaryMetric": {
+      "score": 3806.709368670876,
+      "scoreError": 110.16676381066051,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 5807506.284574571,
+        "scoreError": 0.7737940282154484,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "escaped"
+    },
+    "primaryMetric": {
+      "score": 26.605589907387582,
+      "scoreError": 0.5321866106314833,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 83872.18446656033,
+        "scoreError": 0.004050819395012077,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "numbers"
+    },
+    "primaryMetric": {
+      "score": 223.78839324488825,
+      "scoreError": 5.328737135326665,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 607025.5492122245,
+        "scoreError": 0.03756161967255327,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "tag-first"
+    },
+    "primaryMetric": {
+      "score": 36.752635177953984,
+      "scoreError": 1.4731253995352742,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 46300.25470665835,
+        "scoreError": 19.115599314845557,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "tag-last"
+    },
+    "primaryMetric": {
+      "score": 51.69262152786719,
+      "scoreError": 1.7932733240464496,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 49088.4420597799,
+        "scoreError": 0.3905817022798839,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "union"
+    },
+    "primaryMetric": {
+      "score": 11.839011535764689,
+      "scoreError": 0.933881044453672,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 55104.08211803208,
+        "scoreError": 0.0064660124479606245,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "named-tuple"
+    },
+    "primaryMetric": {
+      "score": 0.12173873327198655,
+      "scoreError": 0.0031198212788622077,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 448.00084128161217,
+        "scoreError": 2.156891734050718E-5,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "dynamic"
+    },
+    "primaryMetric": {
+      "score": 0.7502346297959362,
+      "scoreError": 0.017559916328406682,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 2752.005184782809,
+        "scoreError": 1.214694847585634E-4,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "small"
+    },
+    "primaryMetric": {
+      "score": 0.0765628584253642,
+      "scoreError": 0.002239737936538219,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 304.000529117746,
+        "scoreError": 1.5492852041790065E-5,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "nested"
+    },
+    "primaryMetric": {
+      "score": 0.2838705456573839,
+      "scoreError": 0.01174658391431996,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 832.0019618073502,
+        "scoreError": 8.109287323651663E-5,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "large"
+    },
+    "primaryMetric": {
+      "score": 2777.3815598480624,
+      "scoreError": 69.18130835061865,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 5673611.176001092,
+        "scoreError": 0.4549231538579598,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "escaped"
+    },
+    "primaryMetric": {
+      "score": 23.273261116083567,
+      "scoreError": 0.6181631071188499,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 56176.16120728443,
+        "scoreError": 0.004235420132604612,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "numbers"
+    },
+    "primaryMetric": {
+      "score": 175.69807024101937,
+      "scoreError": 23.666802005108757,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 380977.21572752873,
+        "scoreError": 0.16304602204479465,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "tag-first"
+    },
+    "primaryMetric": {
+      "score": 19.15592511116736,
+      "scoreError": 0.4962227096850857,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 43144.13274934438,
+        "scoreError": 0.003401493999480432,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "tag-last"
+    },
+    "primaryMetric": {
+      "score": 18.542394621571233,
+      "scoreError": 0.20287055938491427,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 43144.12843557006,
+        "scoreError": 0.0014430071760963726,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "union"
+    },
+    "primaryMetric": {
+      "score": 1.382227499194007,
+      "scoreError": 0.04262501985072692,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 2984.0095522109646,
+        "scoreError": 2.948043450651032E-4,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "named-tuple"
+    },
+    "primaryMetric": {
+      "score": 0.09304918756613048,
+      "scoreError": 0.005560263526207122,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 304.00064303135474,
+        "scoreError": 3.843141731138682E-5,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "dynamic"
+    },
+    "primaryMetric": {
+      "score": 0.30353442100477535,
+      "scoreError": 0.01067003618923891,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 848.0020977308288,
+        "scoreError": 7.373024887859324E-5,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.decodeInvalid",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {},
+    "primaryMetric": {
+      "score": 2.134192310198824,
+      "scoreError": 0.054444507371057556,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 4496.014775920573,
+        "scoreError": 3.909447253299459E-4,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayIterator",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 4.360893238438167,
+      "scoreError": 0.04764573918947199,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 41672.030149793914,
+        "scoreError": 3.353138925889983E-4,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayIterator",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 29.92041513546237,
+      "scoreError": 0.9277173360329726,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 67936.2072540409,
+        "scoreError": 0.0065124886301379074,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayIterator",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 579.2802063621941,
+      "scoreError": 19.938142770078944,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 599604.003740025,
+        "scoreError": 0.13559212244089724,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayJsoniterScan",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 4.340982192132383,
+      "scoreError": 0.03575103434432502,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 41648.03002732147,
+        "scoreError": 2.606344706617732E-4,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayJsoniterScan",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 28.77481829275958,
+      "scoreError": 0.755901069713512,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 66736.19939678095,
+        "scoreError": 0.005591078911163766,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayJsoniterScan",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 551.8824519339319,
+      "scoreError": 18.627775057093025,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 575603.8129230766,
+        "scoreError": 0.12847792216014556,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayWhole",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 4.3604071054284494,
+      "scoreError": 0.02557658794718136,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 41764.03013305243,
+        "scoreError": 19.123622200015816,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayWhole",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 28.26812954114292,
+      "scoreError": 0.4777436869645503,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 60240.19572063943,
+        "scoreError": 12.747835345574266,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayWhole",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 532.6802478734645,
+      "scoreError": 20.98742653542834,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 447475.68718091445,
+        "scoreError": 0.14538358781805077,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readLinesIterator",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 4.347693495646425,
+      "scoreError": 0.04948307250602764,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 41672.030072649824,
+        "scoreError": 3.7199616445266663E-4,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readLinesIterator",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 30.07886319191291,
+      "scoreError": 0.6267541960872502,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 67936.20834683077,
+        "scoreError": 0.004471394598467094,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readLinesIterator",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 571.5397978519924,
+      "scoreError": 17.439426933896854,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 599603.9486696643,
+        "scoreError": 0.12011079846665267,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.toJsonString",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.3870617552528653,
+      "scoreError": 0.005027390934733182,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 960.0026749172985,
+        "scoreError": 3.473972989622534E-5,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.toJsonString",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 14.296794073326259,
+      "scoreError": 0.559317373381032,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 25408.099217465628,
+        "scoreError": 0.0040004101986217695,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.toJsonString",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 315.85025740342275,
+      "scoreError": 7.500385954249125,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 703090.1864503634,
+        "scoreError": 0.05652165156556811,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayStream",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.27296452408639993,
+      "scoreError": 0.014947042843541506,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 1192.0018863644702,
+        "scoreError": 1.0316800543664816E-4,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayStream",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 11.638085276210584,
+      "scoreError": 0.8333486535676896,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 1168.0805313160004,
+        "scoreError": 0.00581955864742642,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayStream",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 251.20664197290802,
+      "scoreError": 9.559495128216113,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 17169.730559873635,
+        "scoreError": 0.06410964642009877,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayWhole",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.3053870780843276,
+      "scoreError": 0.011925836269184266,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 1280.0021105216706,
+        "scoreError": 8.235974700906659E-5,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayWhole",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 12.28195944328635,
+      "scoreError": 0.8411272275657665,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 2064.085153146519,
+        "scoreError": 0.005803591275737931,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayWhole",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 248.71161631316104,
+      "scoreError": 7.833612304172806,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 17265.713408976262,
+        "scoreError": 0.056287646812114685,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesLoop",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.2639920370748269,
+      "scoreError": 0.0070696956070388246,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 1104.0018244693888,
+        "scoreError": 4.8852914267869487E-5,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesLoop",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 13.131661045059346,
+      "scoreError": 0.45487026868007235,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 54400.09103697214,
+        "scoreError": 0.0033737058474764127,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesLoop",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 269.67133957430764,
+      "scoreError": 4.893914934512859,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 1104017.8669234188,
+        "scoreError": 0.03600496344396098,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesStream",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.2694316169210994,
+      "scoreError": 0.01737456185928633,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 1088.0018620452997,
+        "scoreError": 1.2010150859765684E-4,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesStream",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 11.984142433163438,
+      "scoreError": 0.6864997646644654,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 3532.0831283703797,
+        "scoreError": 19.128039502793655,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesStream",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 244.95717635485124,
+      "scoreError": 7.478109502937904,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 65121.69504664978,
+        "scoreError": 0.055975516312131095,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeStream",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.34184756232311664,
+      "scoreError": 0.027269466316367303,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 1184.0023625132867,
+        "scoreError": 1.8839699808230546E-4,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeStream",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 12.13022603073098,
+      "scoreError": 0.499014740323377,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 1968.0841783671144,
+        "scoreError": 0.0033901740684202566,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeStream",
+    "forks": 2,
+    "jdkVersion": "21.0.10",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 251.16556129981268,
+      "scoreError": 4.389831991688097,
+      "scoreUnit": "us/op"
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 17169.727866157547,
+        "scoreError": 0.03215707620426541,
+        "scoreUnit": "B/op"
+      }
+    },
+    "vmVersion": "21.0.10+7-LTS",
+    "warmupIterations": 5
+  }
+]

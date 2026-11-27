@@ -1,8 +1,10 @@
 package ba.sake.tupson.benchmarks
 
-import java.io.OutputStream
+import java.io.{ByteArrayInputStream, OutputStream}
 import java.util.concurrent.TimeUnit
-import ba.sake.tupson.{JsonRW, ParsingException, parseJson, toJson, writeJson}
+import java.nio.charset.StandardCharsets.UTF_8
+import com.github.plokhotnyuk.jsoniter_scala.core.scanJsonArrayFromStreamReentrant
+import ba.sake.tupson.*
 import org.openjdk.jmh.annotations.*
 
 // Shaped like the HttpArena JSON workload.
@@ -48,6 +50,16 @@ class TupsonIoBenchmark {
 
   @Benchmark def toJsonString(output: TupsonIoBenchmark.Output): Int = output.toJsonString()
 
+  // Streaming: whole-document baselines vs. one value at a time, all from or to a stream.
+  @Benchmark def readArrayWhole(s: TupsonIoBenchmark.Streams): Long = s.readArrayWhole()
+  @Benchmark def readArrayIterator(s: TupsonIoBenchmark.Streams): Long = s.readArrayIterator()
+  @Benchmark def readArrayJsoniterScan(s: TupsonIoBenchmark.Streams): Long = s.readArrayJsoniterScan()
+  @Benchmark def readLinesIterator(s: TupsonIoBenchmark.Streams): Long = s.readLinesIterator()
+  @Benchmark def writeArrayWhole(s: TupsonIoBenchmark.Streams): Long = s.writeArrayWhole()
+  @Benchmark def writeArrayStream(s: TupsonIoBenchmark.Streams): Long = s.writeArrayStream()
+  @Benchmark def writeLinesStream(s: TupsonIoBenchmark.Streams): Long = s.writeLinesStream()
+  @Benchmark def writeLinesLoop(s: TupsonIoBenchmark.Streams): Long = s.writeLinesLoop()
+
   @Benchmark def decodeInvalid(): ParsingException =
     try {
       invalid.parseJson[BenchmarkData.Account]
@@ -78,6 +90,88 @@ object TupsonIoBenchmark {
     }
 
     def toJsonString(): Int = payload.toJson().length
+  }
+
+  @State(Scope.Thread)
+  class Streams {
+    @Param(Array("1", "50", "1000"))
+    var items: Int = 0
+
+    private var values: Seq[Arena.Item] = scala.compiletime.uninitialized
+    private var array: Array[Byte] = scala.compiletime.uninitialized
+    private var lines: Array[Byte] = scala.compiletime.uninitialized
+    private val out = new CountingOutputStream
+    // Tupson's own codec adapter, so the jsoniter scan does the same per-value work as the iterator.
+    private val scanCodec = new TupsonReader(summon[JsonRW[Arena.Item]])
+
+    @Setup
+    def prepare(): Unit = {
+      values = Arena.payload(items).items
+      array = values.toJson().getBytes(UTF_8)
+      lines = values.map(_.toJson()).mkString("", "\n", "\n").getBytes(UTF_8)
+      val ids = values.map(_.id.toLong).sum
+      for (name, sum) <- Seq(
+          "readArrayWhole" -> readArrayWhole(),
+          "readArrayIterator" -> readArrayIterator(),
+          "readArrayJsoniterScan" -> readArrayJsoniterScan(),
+          "readLinesIterator" -> readLinesIterator()
+        )
+      do require(sum == ids, s"$name read the wrong values")
+      for (name, count) <- Seq("writeArrayWhole" -> writeArrayWhole(), "writeArrayStream" -> writeArrayStream())
+      do require(count == array.length, s"$name wrote $count bytes, expected ${array.length}")
+      for (name, count) <- Seq("writeLinesStream" -> writeLinesStream(), "writeLinesLoop" -> writeLinesLoop())
+      do require(count == lines.length, s"$name wrote $count bytes, expected ${lines.length}")
+    }
+
+    def readArrayWhole(): Long =
+      new ByteArrayInputStream(array).parseJson[Seq[Arena.Item]].foldLeft(0L)(_ + _.id)
+
+    def readArrayIterator(): Long = sumIds(new ByteArrayInputStream(array).parseJsonArray[Arena.Item])
+
+    def readLinesIterator(): Long = sumIds(new ByteArrayInputStream(lines).parseJsonLines[Arena.Item])
+
+    def readArrayJsoniterScan(): Long = {
+      var sum = 0L
+      scanJsonArrayFromStreamReentrant(new ByteArrayInputStream(array)) { (item: Either[ParsingException, Arena.Item]) =>
+        sum += item.fold(e => throw e, _.id)
+        true
+      }(using scanCodec)
+      sum
+    }
+
+    def writeArrayWhole(): Long = {
+      out.count = 0
+      values.writeJson(out)
+      out.count
+    }
+
+    def writeArrayStream(): Long = {
+      out.count = 0
+      values.writeJsonArray(out)
+      out.count
+    }
+
+    def writeLinesStream(): Long = {
+      out.count = 0
+      values.writeJsonLines(out)
+      out.count
+    }
+
+    // What a user would write without writeJsonLines: one writer and one flush per value.
+    def writeLinesLoop(): Long = {
+      out.count = 0
+      values.foreach { value =>
+        value.writeJson(out)
+        out.write('\n')
+      }
+      out.count
+    }
+
+    private def sumIds(stream: JsonStream[Arena.Item]): Long = {
+      var sum = 0L
+      while stream.hasNext do sum += stream.next().id
+      sum
+    }
   }
 
   private final class CountingOutputStream extends OutputStream {
