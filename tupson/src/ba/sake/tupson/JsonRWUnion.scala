@@ -33,7 +33,7 @@ private[tupson] object JsonRWUnion {
     }
   }
 
-  private[tupson] final class UnionCodec[A](
+  final class UnionCodec[A](
       left: JsonRW[A],
       right: JsonRW[A],
       isLeft: A => Boolean

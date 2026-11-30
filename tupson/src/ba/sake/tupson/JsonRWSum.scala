@@ -86,7 +86,7 @@ private[tupson] object JsonRWSum {
     '{ new TaggedCodec[A]($sum, ${ Expr(tagKey) }, $cases) }
   }
 
-  private[tupson] final class EnumCodec[A](mirror: Mirror.SumOf[A], cases: List[(String, A)]) extends JsonRW[A] {
+  final class EnumCodec[A](mirror: Mirror.SumOf[A], cases: List[(String, A)]) extends JsonRW[A] {
     private val values = cases.toMap
     private val names = cases.iterator.map(_._1).toArray
     private val possibleValues = names.iterator.map(name => s"'$name'").mkString(", ")
@@ -101,7 +101,7 @@ private[tupson] object JsonRWSum {
       out.writeVal(names(mirror.ordinal(value)))
   }
 
-  private[tupson] final class TaggedCodec[A](
+  final class TaggedCodec[A](
       mirror: Mirror.SumOf[A],
       tagKey: String,
       cases: List[(String, JsonRW[A])]

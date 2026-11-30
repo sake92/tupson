@@ -14,7 +14,7 @@ private[tupson] object JsonRWNamedTuple {
     new NamedTupleCodec[A](names, codecs)
   }
 
-  private[tupson] final class NamedTupleCodec[A <: AnyNamedTuple](
+  final class NamedTupleCodec[A <: AnyNamedTuple](
       names: Array[String],
       codecs: Array[JsonRW[Any]]
   ) extends JsonRW[A] {

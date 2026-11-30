@@ -433,11 +433,11 @@ private[tupson] object JsonRWProduct {
   }
 
   // Keep the sort flag primitive across the generated writer call.
-  private[tupson] trait ProductWriter[A] {
+  trait ProductWriter[A] {
     def write(value: A, out: JsonWriter, sort: Boolean): Unit
   }
 
-  private[tupson] final class ProductCodec[A](
+  final class ProductCodec[A](
       read: (JsonReader, DecodeContext) => A,
       writer: ProductWriter[A]
   ) extends JsonRW[A] {
