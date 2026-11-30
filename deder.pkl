@@ -19,8 +19,8 @@ plugins {
   }
 }
 
-// Latest stable release; 0.5.12 has a known concurrent large-allocation bug upstream in #4935.
-local const nativeVersion = "0.5.12"
+// Latest stable Scala Native release.
+local const nativeVersion = "0.5.13"
 
 local const publishRepo = if (read?("env:DEDER_PUBLISH_SNAPSHOT") == "true")
   new SonatypeSnapshotRepo { id = "sonatype" }
