@@ -94,7 +94,9 @@ private[tupson] object JsonRWSum {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
       TupsonReader.readToken(in, ctx, "String", null.asInstanceOf[A])(_ == '"') {
         val name = in.readString(null)
-        values.getOrElse(name, throw TupsonException(s"Enum value not found: '$name'. Possible values: $possibleValues"))
+        val value = values.getOrElse(name, null.asInstanceOf[A])
+        if value == null then ctx.fail(s"should be one of $possibleValues", Some(name))
+        value
       }
 
     private[tupson] def encode(value: A, out: JsonWriter, sort: Boolean): Unit =
@@ -117,11 +119,12 @@ private[tupson] object JsonRWSum {
           TupsonReader.skipTaggedObject(in, ctx, tagKey)
           null.asInstanceOf[A]
         } else {
-          codecsByTag.get(tag) match {
-            case Some(codec) => codec.decode(in, ctx)
-            case None =>
-              TupsonReader.skipTaggedObject(in, ctx, tagKey)
-              throw TupsonException(s"Subtype not found: '$tag'. Possible values: $possibleValues")
+          val codec = codecsByTag.getOrElse(tag, null)
+          if codec != null then codec.decode(in, ctx)
+          else {
+            TupsonReader.skipTaggedObject(in, ctx, tagKey)
+            ctx.withField(tagKey)(ctx.fail(s"should be one of $possibleValues", Some(tag)))
+            null.asInstanceOf[A]
           }
         }
       }

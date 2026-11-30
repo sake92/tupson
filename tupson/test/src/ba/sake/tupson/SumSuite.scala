@@ -57,9 +57,11 @@ class SumSuite extends munit.FunSuite {
     val invalid = intercept[ParsingException]("""{"@type":null,"id":42}""".parseJson[Event])
     assertEquals(invalid.errors, Seq(ParseError("$.@type", "should be String but it is Null", Some("null"))))
 
-    interceptMessage[TupsonException]("Subtype not found: 'Other'. Possible values: 'Created', 'Deleted', 'Stopped'") {
-      """{"@type":"Other","id":42}""".parseJson[Event]
-    }
+    val unknown = intercept[ParsingException]("""{"@type":"Other","id":42}""".parseJson[Event])
+    assertEquals(
+      unknown.errors,
+      Seq(ParseError("$.@type", "should be one of 'Created', 'Deleted', 'Stopped'", Some("Other")))
+    )
     interceptMessage[TupsonException]("JSON parsing exception") {
       """{"@type":"Other","id":[1,]}""".parseJson[Event]
     }
@@ -156,9 +158,11 @@ class SumSuite extends munit.FunSuite {
   }
 
   test("preserve enum errors for unknown names and wrong JSON types") {
-    interceptMessage[TupsonException]("Enum value not found: 'Other'. Possible values: 'Ready', 'Failed'") {
-      "\"Other\"".parseJson[Status]
-    }
+    val unknown = intercept[ParsingException]("\"Other\"".parseJson[Status])
+    assertEquals(unknown.errors, Seq(ParseError("$", "should be one of 'Ready', 'Failed'", Some("Other"))))
+
+    val nested = intercept[ParsingException]("""{"status":"Other"}""".parseJson[Response])
+    assertEquals(nested.errors, Seq(ParseError("$.status", "should be one of 'Ready', 'Failed'", Some("Other"))))
 
     val error = intercept[ParsingException]("""{"status":false}""".parseJson[Response])
     assertEquals(error.errors, Seq(ParseError("$.status", "should be String but it is Boolean", Some("false"))))
@@ -221,11 +225,8 @@ class SumSuite extends munit.FunSuite {
       """ "Green" """.parseJson[Color],
       Color.Green
     )
-    interceptMessage[TupsonException](
-      "Enum value not found: 'eeeeeee'. Possible values: 'Red', 'Green', 'Blue'"
-    ) {
-      """ "eeeeeee" """.parseJson[Color]
-    }
+    val unknown = intercept[ParsingException](""" "eeeeeee" """.parseJson[Color])
+    assertEquals(unknown.errors, Seq(ParseError("$", "should be one of 'Red', 'Green', 'Blue'", Some("eeeeeee"))))
   }
 
   test("parse enum ADT") {
@@ -243,11 +244,11 @@ class SumSuite extends munit.FunSuite {
       """{"@type":"eNum CaseD"}""".parseJson[Enum1],
       Enum1.`eNum CaseD`
     )
-    interceptMessage[TupsonException](
-      "Subtype not found: 'the-what'. Possible values: 'Enum1Case', 'Enum2Case', 'eNum CaseD'"
-    ) {
-      """ {"@type":"the-what"} """.parseJson[Enum1]
-    }
+    val unknown = intercept[ParsingException](""" {"@type":"the-what"} """.parseJson[Enum1])
+    assertEquals(
+      unknown.errors,
+      Seq(ParseError("$.@type", "should be one of 'Enum1Case', 'Enum2Case', 'eNum CaseD'", Some("the-what")))
+    )
   }
 
   test("parse annotated with discriminator") {
@@ -258,11 +259,8 @@ class SumSuite extends munit.FunSuite {
       """{ "tip":"B", "x": "abc" }""".parseJson[Annot1],
       Annot1.B("abc")
     )
-    interceptMessage[TupsonException](
-      "Subtype not found: 'the-what'. Possible values: 'A', 'B'"
-    ) {
-      """ {"tip":"the-what"} """.parseJson[Annot1]
-    }
+    val unknown = intercept[ParsingException](""" {"tip":"the-what"} """.parseJson[Annot1])
+    assertEquals(unknown.errors, Seq(ParseError("$.tip", "should be one of 'A', 'B'", Some("the-what"))))
   }
 
   test("parse generic product and sum") {
@@ -286,11 +284,8 @@ class SumSuite extends munit.FunSuite {
       Seq(ParseError("$.@type", "is missing", None))
     )
 
-    interceptMessage[TupsonException](
-      "Subtype not found: 'the-what'. Possible values: 'Const', 'Add'"
-    ) {
-      """ {"@type":"the-what"} """.parseJson[Expr[Int]]
-    }
+    val unknown = intercept[ParsingException](""" {"@type":"the-what"} """.parseJson[Expr[Int]])
+    assertEquals(unknown.errors, Seq(ParseError("$.@type", "should be one of 'Const', 'Add'", Some("the-what"))))
   }
 
   test("parse generic nested path-aware errors") {
