@@ -12,6 +12,13 @@ class JsonStreamSuite extends munit.FunSuite {
     assertEquals(stream.toList, List(Item("a", 1), Item("b", 2)))
   }
 
+  test("report element positions beyond Int.MaxValue") {
+    // A stream can outlast 2^31 elements; its index must not wrap negative in error paths.
+    val ctx = new TupsonReader.DecodeContext
+    ctx.withIndex(Int.MaxValue.toLong + 1)(ctx.fail("bad"))
+    assertEquals(ctx.result(()).left.map(_.errors), Left(Seq(ParseError("$[2147483648]", "bad", None))))
+  }
+
   test("parse an empty array") {
     for json <- Seq("[]", " [ ] \n") do assertEquals(input(json).parseJsonArray[Item].toList, Nil)
   }

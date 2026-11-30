@@ -254,7 +254,7 @@ private[tupson] object TupsonReader {
     inline def withField[A](key: String)(inline read: A): A =
       withPathEntry(key, 0)(read)
 
-    inline def withIndex[A](index: Int)(inline read: A): A =
+    inline def withIndex[A](index: Long)(inline read: A): A =
       withPathEntry(null, index)(read)
 
     def fail(message: String, value: Option[Any] = None): Unit =
@@ -267,13 +267,13 @@ private[tupson] object TupsonReader {
     def result[A](value: A): Either[ParsingException, A] =
       if errors.isEmpty then Right(value) else Left(new ParsingException(errors))
 
-    private inline def withPathEntry[A](field: String, index: Int)(inline read: A): A = {
+    private inline def withPathEntry[A](field: String, index: Long)(inline read: A): A = {
       pushPathEntry(field, index)
       try read
       finally pathDepth = pathDepth - 1
     }
 
-    private def pushPathEntry(field: String, index: Int): Unit = {
+    private def pushPathEntry(field: String, index: Long): Unit = {
       if pathDepth == pathEntries.size then pathEntries.addOne(new PathEntry)
       val entry = pathEntries(pathDepth)
       entry.field = field
@@ -295,7 +295,7 @@ private[tupson] object TupsonReader {
 
     private final class PathEntry {
       var field: String = null
-      var index: Int = 0
+      var index: Long = 0L
     }
   }
 }

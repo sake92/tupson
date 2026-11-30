@@ -20,7 +20,7 @@ final class JsonStream[A] private[tupson] (input: InputStream, rw: JsonRW[A], ar
 
   private val in: JsonReader = TupsonJsoniterAccess.streamReader(input, ReaderConfig)
   private var state = Start
-  private var index = 0
+  private var index = 0L
 
   def hasNext: Boolean = {
     state match {
