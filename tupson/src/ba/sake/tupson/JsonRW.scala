@@ -1,6 +1,6 @@
 package ba.sake.tupson
 
-import java.io.InputStream
+import java.io.{InputStream, OutputStream}
 import java.math.{BigDecimal, BigInteger}
 import java.net.URI
 import java.time.{Duration, Instant, LocalDate, LocalDateTime, LocalTime, Period}
@@ -47,15 +47,14 @@ abstract class JsonRW[A] private[tupson] () {
   private[tupson] def readJson(json: Array[Byte]): A = reader.read(json)
   private[tupson] def readJson(in: InputStream): A = reader.read(in)
 
-  private[tupson] def renderJson(value: A, spaces: Int, sort: Boolean): String = {
-    val writer = if sort then sortedWriter else unsortedWriter
-    writer.render(value, spaces)
-  }
+  private[tupson] def renderJson(value: A, spaces: Int, sort: Boolean): String =
+    writer(sort).render(value, spaces)
 
-  private[tupson] def writeTo(value: A, out: java.io.OutputStream, spaces: Int, sort: Boolean): Unit = {
-    val writer = if sort then sortedWriter else unsortedWriter
-    writer.write(value, out, spaces)
-  }
+  private[tupson] def writeTo(value: A, out: OutputStream, spaces: Int, sort: Boolean): Unit =
+    writer(sort).write(value, out, spaces)
+
+  private def writer(sort: Boolean): TupsonWriter[A] =
+    if sort then sortedWriter else unsortedWriter
 
   private def mapped[B](read: (A, DecodeContext) => B, write: B => A): JsonRW[B] =
     new JsonRW[B] {
