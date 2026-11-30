@@ -3,7 +3,15 @@ package ba.sake.tupson
 import java.io.OutputStream
 import com.github.plokhotnyuk.jsoniter_scala.core.*
 
-private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) extends JsonValueCodec[A] {
+/** A jsoniter codec used only for writing. */
+private[tupson] abstract class WriteOnlyCodec[A] extends JsonValueCodec[A] {
+  final def nullValue: A = null.asInstanceOf[A]
+
+  final def decodeValue(in: JsonReader, default: A): A =
+    throw new UnsupportedOperationException("write adapter")
+}
+
+private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) extends WriteOnlyCodec[A] {
   def render(value: A, spaces: Int): String =
     writeToStringReentrant(value, config(spaces))(using this)
 
@@ -11,11 +19,6 @@ private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) ext
     TupsonWriter.writeToStream(value, out, TupsonWriter.streamConfig(spaces))(using this)
     out.flush()
   }
-
-  def nullValue: A = null.asInstanceOf[A]
-
-  def decodeValue(in: JsonReader, default: A): A =
-    throw new UnsupportedOperationException("write adapter")
 
   def encodeValue(value: A, out: JsonWriter): Unit = codec.encode(value, out, sort)
 
@@ -67,10 +70,7 @@ private[tupson] object TupsonWriter {
   /** One writer for the whole array: output goes out in buffer-sized chunks and is flushed once. */
   def writeArrayStream[A](values: IterableOnce[A], out: OutputStream, spaces: Int, sort: Boolean, element: JsonRW[A])
       : Unit = {
-    val codec = new JsonValueCodec[Iterator[A]] {
-      def nullValue: Iterator[A] = null
-      def decodeValue(in: JsonReader, default: Iterator[A]): Iterator[A] =
-        throw new UnsupportedOperationException("write adapter")
+    val codec = new WriteOnlyCodec[Iterator[A]] {
       def encodeValue(values: Iterator[A], out: JsonWriter): Unit = writeArray(values, out, sort, element)
     }
     writeToStream(values.iterator, out, streamConfig(spaces))(using codec)

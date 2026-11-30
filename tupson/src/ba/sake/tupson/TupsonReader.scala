@@ -6,8 +6,15 @@ import scala.collection.mutable.ArrayBuffer
 import scala.collection.mutable.Builder
 import com.github.plokhotnyuk.jsoniter_scala.core.*
 
-private[tupson] final class TupsonReader[A](codec: JsonRW[A])
-    extends JsonValueCodec[Either[ParsingException, A]] {
+/** A jsoniter codec used only for reading. */
+private[tupson] abstract class ReadOnlyCodec[A] extends JsonValueCodec[A] {
+  final def nullValue: A = null.asInstanceOf[A]
+
+  final def encodeValue(value: A, out: JsonWriter): Unit =
+    throw new UnsupportedOperationException("read adapter")
+}
+
+private[tupson] final class TupsonReader[A](codec: JsonRW[A]) extends ReadOnlyCodec[Either[ParsingException, A]] {
   def read(json: String): A =
     parse(readFromStringReentrant(json)(using this))
 
@@ -17,16 +24,11 @@ private[tupson] final class TupsonReader[A](codec: JsonRW[A])
   def read(in: InputStream): A =
     parse(readFromStreamReentrant(in)(using this))
 
-  def nullValue: Either[ParsingException, A] = null
-
   def decodeValue(in: JsonReader, default: Either[ParsingException, A]): Either[ParsingException, A] = {
     val ctx = new TupsonReader.DecodeContext
     val value = codec.decode(in, ctx)
     ctx.result(value)
   }
-
-  def encodeValue(value: Either[ParsingException, A], out: JsonWriter): Unit =
-    throw new UnsupportedOperationException("read adapter")
 
   private def parse(read: => Either[ParsingException, A]): A =
     try {
@@ -43,11 +45,8 @@ private[tupson] object TupsonReader {
   private val maxErrors = 10
 
   def replay[A](json: Array[Byte], codec: JsonRW[A], ctx: DecodeContext): A =
-    readFromArrayReentrant(json)(using new JsonValueCodec[A] {
-      def nullValue: A = null.asInstanceOf[A]
+    readFromArrayReentrant(json)(using new ReadOnlyCodec[A] {
       def decodeValue(in: JsonReader, default: A): A = codec.decode(in, ctx)
-      def encodeValue(value: A, out: JsonWriter): Unit =
-        throw new UnsupportedOperationException("read adapter")
     })
 
   inline def readObject[A](in: JsonReader, ctx: DecodeContext)(inline read: A): A =
