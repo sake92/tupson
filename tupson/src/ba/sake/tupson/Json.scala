@@ -55,15 +55,7 @@ object Json {
         case Num(raw)   => out.writeRawVal(raw.getBytes(UTF_8))
         case Str(text)  => out.writeVal(text)
         case Arr(items) => TupsonWriter.writeArray(items.iterator, out, sort, this)
-        case Obj(fields) =>
-          val entries = if sort then fields.toVector.sortBy(_._1).iterator else fields.iterator
-          out.writeObjectStart()
-          while entries.hasNext do {
-            val (key, field) = entries.next()
-            out.writeKey(key)
-            encode(field, out, sort)
-          }
-          out.writeObjectEnd()
+        case Obj(fields) => TupsonWriter.writeObject(fields, out, sort, this)
       }
   }
 }

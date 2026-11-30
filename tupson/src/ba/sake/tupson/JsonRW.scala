@@ -268,24 +268,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
         }
       }
 
-    private[tupson] def encode(value: Map[String, A], out: JsonWriter, sort: Boolean): Unit = {
-      out.writeObjectStart()
-      if sort then {
-        val keys = value.keysIterator.toArray.sorted
-        keys.foreach { key =>
-          out.writeKey(key)
-          element.encode(value(key), out, sort)
-        }
-      } else {
-        val entries = value.iterator
-        while entries.hasNext do {
-          val (key, entry) = entries.next()
-          out.writeKey(key)
-          element.encode(entry, out, sort)
-        }
-      }
-      out.writeObjectEnd()
-    }
+    private[tupson] def encode(value: Map[String, A], out: JsonWriter, sort: Boolean): Unit =
+      TupsonWriter.writeObject(value, out, sort, element)
   }
 
   private[tupson] def stringValue[A](expected: String)(parse: String => A): JsonRW[A] =

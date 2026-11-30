@@ -67,6 +67,29 @@ private[tupson] object TupsonWriter {
     out.writeArrayEnd()
   }
 
+  /** Writes `fields` as a JSON object, in key order when `sort` is set, otherwise in iteration order. */
+  def writeObject[A](fields: Map[String, A], out: JsonWriter, sort: Boolean, element: JsonRW[A]): Unit = {
+    out.writeObjectStart()
+    if sort then {
+      val keys = fields.keysIterator.toArray.sorted
+      var index = 0
+      while index < keys.length do {
+        val key = keys(index)
+        out.writeKey(key)
+        element.encode(fields(key), out, sort)
+        index = index + 1
+      }
+    } else {
+      val entries = fields.iterator
+      while entries.hasNext do {
+        val (key, value) = entries.next()
+        out.writeKey(key)
+        element.encode(value, out, sort)
+      }
+    }
+    out.writeObjectEnd()
+  }
+
   /** One writer for the whole array: output goes out in buffer-sized chunks and is flushed once. */
   def writeArrayStream[A](values: IterableOnce[A], out: OutputStream, spaces: Int, sort: Boolean, element: JsonRW[A])
       : Unit = {
