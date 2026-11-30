@@ -258,17 +258,13 @@ object JsonRW extends LowPriorityJsonRWInstances {
           val entries = Map.newBuilder[String, A]
           val keys = HashSet.empty[String]
           val before = ctx.errorCount
-          var more = true
-          while more do {
-            val key = in.readKeyAsString()
+          readObjectMembers(in)(in.readKeyAsString()) { key =>
             if !keys.add(key) then ctx.duplicateKey(key)
             if ctx.errorCount == before then {
               val value = ctx.withField(key)(element.decode(in, ctx))
               if ctx.errorCount == before then entries.addOne((key, value))
             } else skipValue(in)
-            more = in.isNextToken(',')
           }
-          if !in.isCurrentToken('}') then in.objectEndOrCommaError()
           if ctx.errorCount == before then entries.result() else Map.empty
         }
       }
