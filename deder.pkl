@@ -2,6 +2,21 @@ amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
 
 import "https://sake92.github.io/deder-plugins/config/deder-jmh/early-access/JmhPlugin.pkl" as Jmh
 
+local const versions = new Dynamic {
+  scala = "3.9.0"
+  scalaJs = "1.23.0"
+  scalaNative = "0.5.13"
+  jsoniterScala = "2.43.0"
+  // 2.11.0 pulls scala-java-locales 1.6.0, which fails Scala Native linking (missing Option.orNull())
+  scalaJavaTime = "2.10.0"
+  // 4.1.x Native artifacts fail Scala Native linking (missing Option.orNull())
+  sttp = "4.0.27"
+  typesafeConfig = "1.4.10"
+  munit = "1.3.6"
+  jmh = "1.37"
+  dederJmhPlugin = "0.7.1-SNAPSHOT"
+}
+
 repositories {
   new MavenRepository {
     url = "https://central.sonatype.com/repository/maven-snapshots"
@@ -10,7 +25,7 @@ repositories {
 
 plugins {
   new Jmh.JmhPlugin {
-    version = "0.7.1-SNAPSHOT"
+    version = versions.dederJmhPlugin
     config {
       modules {
         ["benchmarks-jmh"] = new Jmh.ModuleOverride { enabled = true }
@@ -19,16 +34,13 @@ plugins {
   }
 }
 
-// Latest stable Scala Native release.
-local const nativeVersion = "0.5.13"
-
 local const publishRepo = if (read?("env:DEDER_PUBLISH_SNAPSHOT") == "true")
   new SonatypeSnapshotRepo { id = "sonatype" }
 else
   new SonatypeCentralRepo { id = "sonatype" }
 
 local const baseTemplate: ScalaModule = new {
-  scalaVersion = "3.9.0"
+  scalaVersion = versions.scala
   publish = false
   scalacOptions {
     "-Yretain-trees" // required for default arguments
@@ -68,7 +80,7 @@ local const tupsonModules =
     template = (baseTemplate) {
       publish = true
       deps {
-        "com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core::2.43.0"
+        "com.github.plokhotnyuk.jsoniter-scala::jsoniter-scala-core::\(versions.jsoniterScala)"
       }
       pomSettings = (basePomSettings) {
         artifactId = "tupson"
@@ -78,45 +90,43 @@ local const tupsonModules =
     }
     testTemplate = (template.asTest()) {
       deps {
-        "org.scalameta::munit::1.0.0"
+        "org.scalameta::munit::\(versions.munit)"
       }
     }
     jsTemplate = (template.asJs()) {
-      scalaJsVersion = "1.20.1"
+      scalaJsVersion = versions.scalaJs
       deps {
-        "io.github.cquiroz::scala-java-time::2.6.0"
+        "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
         // needed for ZoneId region lookups on JS (tzdb data is code-generated at link time)
-        "io.github.cquiroz::scala-java-time-tzdb::2.6.0"
+        "io.github.cquiroz::scala-java-time-tzdb::\(versions.scalaJavaTime)"
       }
     }
     jsTestTemplate = (jsTemplate.asTest()) {
       deps {
-        "org.scalameta::munit::1.0.0"
+        "org.scalameta::munit::\(versions.munit)"
       }
     }
     nativeTemplate = (template.asNative()) {
-      scalaNativeVersion = nativeVersion
+      scalaNativeVersion = versions.scalaNative
       multithreading = true
       deps {
-        "io.github.cquiroz::scala-java-time::2.6.0"
+        "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
         // needed for ZoneId region lookups on Native
-        "io.github.cquiroz::scala-java-time-tzdb::2.6.0"
+        "io.github.cquiroz::scala-java-time-tzdb::\(versions.scalaJavaTime)"
       }
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
       deps {
-        "org.scalameta::munit::1.0.0"
+        "org.scalameta::munit::\(versions.munit)"
       }
     }
   }.get
 
-local const sttpVersion = "4.0.21"
-
 local const tupsonSttpBase = (baseTemplate) {
   publish = true
   deps {
-    "com.softwaremill.sttp.client4::core::\(sttpVersion)"
-    "com.softwaremill.sttp.client4::json-common::\(sttpVersion)"
+    "com.softwaremill.sttp.client4::core::\(versions.sttp)"
+    "com.softwaremill.sttp.client4::json-common::\(versions.sttp)"
   }
   pomSettings = (basePomSettings) {
     artifactId = "tupson-sttp"
@@ -135,23 +145,22 @@ local const tupsonSttpModules =
     }
     testTemplate = (template.asTest()) {
       deps {
-        "org.scalameta::munit::1.0.0"
+        "org.scalameta::munit::\(versions.munit)"
       }
     }
     jsTemplate = (tupsonSttpBase.asJs()) {
-      // keep in sync with the tupson core module (sttp 4.0.21 JS artifacts are IR 1.20-compatible)
-      scalaJsVersion = "1.20.1"
+      scalaJsVersion = versions.scalaJs
       moduleDeps {
         tupsonModules.js
       }
     }
     jsTestTemplate = (jsTemplate.asTest()) {
       deps {
-        "org.scalameta::munit::1.0.0"
+        "org.scalameta::munit::\(versions.munit)"
       }
     }
     nativeTemplate = (tupsonSttpBase.asNative()) {
-      scalaNativeVersion = nativeVersion
+      scalaNativeVersion = versions.scalaNative
       multithreading = true
       moduleDeps {
         tupsonModules.native
@@ -159,7 +168,7 @@ local const tupsonSttpModules =
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
       deps {
-        "org.scalameta::munit::1.0.0"
+        "org.scalameta::munit::\(versions.munit)"
       }
     }
   }.get
@@ -173,7 +182,7 @@ local const tupsonConfigModules =
         tupsonModules.jvm
       }
       deps {
-        "com.typesafe:config:1.4.3"
+        "com.typesafe:config:\(versions.typesafeConfig)"
       }
       pomSettings = (basePomSettings) {
         artifactId = "tupson-config"
@@ -183,7 +192,7 @@ local const tupsonConfigModules =
     }
     testTemplate = (template.asTest()) {
       deps {
-        "org.scalameta::munit::1.0.0"
+        "org.scalameta::munit::\(versions.munit)"
       }
       jvmOptions {
         "-Dconfig.override_with_env_vars=true"
@@ -202,7 +211,7 @@ local const examples = (baseTemplate) {
     tupsonSttpModules.jvm
   }
   deps {
-    "com.softwaremill.sttp.client4::core::\(sttpVersion)"
+    "com.softwaremill.sttp.client4::core::\(versions.sttp)"
   }
 }
 
@@ -214,7 +223,7 @@ local const benchmarks = new CreateScalaModules {
       tupsonModules.jvm
     }
     deps {
-      "org.openjdk.jmh:jmh-core:1.37"
+      "org.openjdk.jmh:jmh-core:\(versions.jmh)"
     }
   }
 }.get.main
