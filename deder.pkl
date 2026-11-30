@@ -207,7 +207,7 @@ local const examples = (baseTemplate) {
 }
 
 local const benchmarks = new CreateScalaModules {
-  root = "benchmarks-jmh"
+  root = "benchmarks/jmh"
   layout = "sbt"
   template = (baseTemplate) {
     moduleDeps {
