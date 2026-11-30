@@ -1,4 +1,5 @@
 ---
+layout: tutorial.html
 title: Streaming
 description: Reading and writing large JSON arrays and NDJSON with Tupson
 ---

@@ -1,4 +1,5 @@
 ---
+layout: howto.html
 title: Handling PATCH requests
 description: Model partial updates in Tupson
 ---

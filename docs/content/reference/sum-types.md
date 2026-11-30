@@ -1,4 +1,5 @@
 ---
+layout: reference.html
 title: Sum Types
 description: Working with Sum Types in Tupson
 ---

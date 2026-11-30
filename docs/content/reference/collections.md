@@ -1,4 +1,5 @@
 ---
+layout: reference.html
 title: Collections
 description: Working with Collections in Tupson
 ---

@@ -1,4 +1,5 @@
 ---
+layout: reference.html
 title: Maps
 description: Working with Maps in Tupson
 ---

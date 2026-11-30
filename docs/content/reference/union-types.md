@@ -1,4 +1,5 @@
 ---
+layout: reference.html
 title: Union Types
 description: Working with Union Types in Tupson
 ---

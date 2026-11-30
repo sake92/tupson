@@ -1,4 +1,5 @@
 ---
+layout: howto.html
 title: Using weird key names
 description: Using weird key names in Tupson
 ---

@@ -1,4 +1,5 @@
 ---
+layout: howto.html
 title: Maintaining backwards compatibility
 description: Maintaining backwards compatibility in Tupson
 ---

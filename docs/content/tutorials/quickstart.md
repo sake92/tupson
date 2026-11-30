@@ -1,4 +1,5 @@
 ---
+layout: tutorial.html
 title: Quickstart
 description: Tupson Quickstart
 ---
@@ -62,8 +63,6 @@ case class Const[T](value: T) extends Expr[T]
 case class Add[T](left: Expr[T], right: Expr[T]) extends Expr[T]
 ```
 
-This covers parameterized ADTs. True GADT case refinements still need a [custom codec](/howtos/plain-classes.html).
-
 ## Examples
 
 From a checkout of the [Tupson repository](https://github.com/sake92/tupson), run the [examples](https://github.com/sake92/tupson/tree/main/examples/src/main/scala) with Deder:
@@ -73,4 +72,4 @@ deder exec -m examples -t runMain write
 ```
 
 Available examples: `write`, `parse`, `roundtrip`, `backwards`, `patchExample`, `customCodecs`, `sumTypes`,
-`objectAnnotations`, `dynamic`, `streaming` and `sttpExample`.
+`flatten`, `otherFields`, `dynamic`, `streaming` and `sttpExample`.

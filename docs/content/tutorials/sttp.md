@@ -1,4 +1,5 @@
 ---
+layout: tutorial.html
 title: sttp client4
 description: sttp client4 integration
 ---

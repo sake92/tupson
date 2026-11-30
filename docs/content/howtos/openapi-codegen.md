@@ -1,4 +1,5 @@
 ---
+layout: howto.html
 title: Generate models from OpenAPI / JSON Schema
 description: Generating Tupson models from OpenAPI specs and JSON Schemas with openapi4s
 ---

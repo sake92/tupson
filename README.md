@@ -67,7 +67,7 @@ Payload(Seq("prod", "blue"), Some(8080), Map("safe" -> true)).toJson()
 **Missing keys** fall back to constructor defaults, then to empty values for `Option`, collections, `Map` and `Patch`.
 
 ```scala
-case class Conf(host: Option[String] = Some("localhost"), ports: Seq[Int] = Seq.empty, labels: Map[String, String] = Map.empty) derives JsonRW
+case class Conf(host: Option[String] = Some("localhost"), ports: Seq[Int], labels: Map[String, String]) derives JsonRW
 
 """{}""".parseJson[Conf]
 // Conf(Some("localhost"),List(),Map())
@@ -164,7 +164,7 @@ object Email:
 
 ```scala
 case class Event(kind: String, data: Json) derives JsonRW
-case class Doc(id: String, @other extra: Map[String, Json] = Map.empty) derives JsonRW
+case class Doc(id: String, @other extra: Map[String, Json]) derives JsonRW
 ```
 
 **@flatten** inlines a nested case class's fields into the parent object. See [flatten and other](https://sake92.github.io/tupson/reference/object-annotations.html).

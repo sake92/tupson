@@ -1,4 +1,5 @@
 ---
+layout: reference.html
 title: Named Tuples
 description: Working with Named Tuples in Tupson
 ---

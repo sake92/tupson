@@ -1,4 +1,5 @@
 ---
+layout: howto.html
 title: Codecs for plain classes
 description: Writing a JsonRW for a non-case class, or a validated wrapper type
 ---

@@ -7,26 +7,8 @@ pagination:
 
 # {{ page.title }}
 
-{%
-
-set references = [
-    { label: "Built-in Types", url: "/reference/index.html#built-in-types" },
-    { label: "Option", url: "/reference/option.html" },
-    { label: "Literal Types", url: "/reference/literal-types.html" },
-    { label: "Collections", url: "/reference/collections.html" },
-    { label: "Maps", url: "/reference/maps.html" },
-    { label: "Simple Enums", url: "/reference/simple-enums.html" },
-    { label: "Case Classes", url: "/reference/case-classes.html" },
-    { label: "Flatten and Other", url: "/reference/object-annotations.html" },
-    { label: "Sum Types", url: "/reference/sum-types.html" },
-    { label: "Union Types", url: "/reference/union-types.html" },
-    { label: "Named Tuples", url: "/reference/named-tuples.html" },
-    { label: "Dynamic Json", url: "/reference/dynamic-json.html" }
-]
-
-%}
-
-{% for reference in references %}- [{{ reference.label }}]({{ reference.url}})
+- [Built-in Types](#built-in-types)
+{% for reference in site.data.project.references %}- [{{ reference.label }}]({{ reference.url}})
 {% endfor %}
 
 ## API at a glance

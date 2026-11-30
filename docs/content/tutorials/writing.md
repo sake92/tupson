@@ -1,4 +1,5 @@
 ---
+layout: tutorial.html
 title: Writing
 description: Tupson Writing
 ---

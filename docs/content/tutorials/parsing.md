@@ -1,4 +1,5 @@
 ---
+layout: tutorial.html
 title: Parsing
 description: Tupson Parsing
 ---

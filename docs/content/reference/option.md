@@ -1,4 +1,5 @@
 ---
+layout: reference.html
 title: Option
 description: Working with Option in Tupson
 ---

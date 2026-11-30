@@ -1,4 +1,5 @@
 ---
+layout: tutorial.html
 title: Typesafe config
 description: Typesafe config integration
 ---

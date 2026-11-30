@@ -1,4 +1,5 @@
 ---
+layout: reference.html
 title: Simple Enums
 description: Working with Simple Enums in Tupson
 ---

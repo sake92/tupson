@@ -1,4 +1,5 @@
 ---
+layout: reference.html
 title: Dynamic JSON
 description: Working with Dynamic JSON in Tupson
 ---

@@ -1,4 +1,5 @@
 ---
+layout: reference.html
 title: Literal Types
 description: Working with Literal Types in Tupson
 ---

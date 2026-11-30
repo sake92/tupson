@@ -1,4 +1,5 @@
 ---
+layout: reference.html
 title: Case Classes
 description: Working with Case Classes in Tupson
 ---
