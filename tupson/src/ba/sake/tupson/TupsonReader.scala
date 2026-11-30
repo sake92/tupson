@@ -235,6 +235,13 @@ private[tupson] object TupsonReader {
 
     def errorLimitReached: Boolean = errorCount >= maxErrors
 
+    /** Runs `read`, then `onValid` on its result if `read` reported no new errors, otherwise returns `fallback`. */
+    inline def ifValid[A, B](inline read: A)(inline onValid: A => B)(inline fallback: B): B = {
+      val before = errorCount
+      val value = read
+      if errorCount == before then onValid(value) else fallback
+    }
+
     def duplicateKey(key: String): Nothing =
       withField(key) {
         val path = renderPath()

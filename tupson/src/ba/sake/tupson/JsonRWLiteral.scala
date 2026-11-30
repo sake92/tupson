@@ -21,9 +21,9 @@ private[tupson] object JsonRWLiteral {
       private val message = s"should be literal value '$expected'"
 
       private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = {
-        val before = ctx.errorCount
-        val value = codec.decode(in, ctx)
-        if ctx.errorCount == before && value != ev(expected) then ctx.fail(message, Some(value))
+        ctx.ifValid(codec.decode(in, ctx)) { value =>
+          if value != ev(expected) then ctx.fail(message, Some(value))
+        }(())
         expected
       }
 

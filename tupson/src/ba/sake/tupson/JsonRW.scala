@@ -59,12 +59,8 @@ abstract class JsonRW[A] private[tupson] () {
 
   private def mapped[B](read: (A, DecodeContext) => B, write: B => A): JsonRW[B] =
     new JsonRW[B] {
-      private[tupson] def decode(in: JsonReader, ctx: DecodeContext): B = {
-        val before = ctx.errorCount
-        val value = JsonRW.this.decode(in, ctx)
-        if ctx.errorCount == before then read(value, ctx)
-        else null.asInstanceOf[B]
-      }
+      private[tupson] def decode(in: JsonReader, ctx: DecodeContext): B =
+        ctx.ifValid(JsonRW.this.decode(in, ctx))(read(_, ctx))(null.asInstanceOf[B])
 
       private[tupson] def encode(value: B, out: JsonWriter, sort: Boolean): Unit =
         JsonRW.this.encode(write(value), out, sort)
@@ -195,9 +191,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
       if in.isNextToken('n') then in.readNullOrError(None, "expected null")
       else {
         in.rollbackToken()
-        val before = ctx.errorCount
-        val value = element.decode(in, ctx)
-        if ctx.errorCount == before then Option(value) else None
+        ctx.ifValid(element.decode(in, ctx))(Option(_))(None)
       }
     }
 

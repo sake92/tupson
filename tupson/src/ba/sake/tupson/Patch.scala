@@ -14,11 +14,8 @@ object Patch {
     override private[tupson] def default: Option[Patch[A]] = Some(Keep)
     override private[tupson] def shouldWriteField(value: Patch[A]): Boolean = value != Keep
 
-    private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Patch[A] = {
-      val before = ctx.errorCount
-      val value = element.decode(in, ctx)
-      if ctx.errorCount == before then Set(value) else Keep
-    }
+    private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Patch[A] =
+      ctx.ifValid(element.decode(in, ctx))(Set(_))(Keep)
 
     private[tupson] def encode(value: Patch[A], out: JsonWriter, sort: Boolean): Unit =
       value match {
