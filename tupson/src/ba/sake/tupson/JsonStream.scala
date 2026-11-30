@@ -1,7 +1,7 @@
 package ba.sake.tupson
 
 import java.io.InputStream
-import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonReaderException, ReaderConfig, TupsonInternal}
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonReaderException, ReaderConfig, TupsonJsoniterAccess}
 import TupsonReader.{DecodeContext, syntaxError}
 
 /** Lazily parses a sequence of JSON values from a stream, one value per `next()`.
@@ -18,7 +18,7 @@ final class JsonStream[A] private[tupson] (input: InputStream, rw: JsonRW[A], ar
       AutoCloseable {
   import JsonStream.*
 
-  private val in: JsonReader = TupsonInternal.streamReader(input, ReaderConfig)
+  private val in: JsonReader = TupsonJsoniterAccess.streamReader(input, ReaderConfig)
   private var state = Start
   private var index = 0
 
@@ -82,11 +82,11 @@ final class JsonStream[A] private[tupson] (input: InputStream, rw: JsonRW[A], ar
   }
 
   private def nextLine(): Unit =
-    state = if TupsonInternal.skipWhitespaces(in) then Ready else Done
+    state = if TupsonJsoniterAccess.skipWhitespaces(in) then Ready else Done
 
   private def finish(): Unit = {
     state = Done
-    TupsonInternal.endOfInputOrError(in)
+    TupsonJsoniterAccess.endOfInputOrError(in)
   }
 
   private inline def syntax[T](inline read: T): T =
