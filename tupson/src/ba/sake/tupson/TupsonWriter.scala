@@ -43,23 +43,23 @@ private[tupson] object TupsonWriter {
     override def initialValue(): StreamBuffer = new StreamBuffer
   }
 
-  private def writeToStream[A](value: A, out: OutputStream, config: WriterConfig)(using codec: JsonValueCodec[A])
-      : Unit = {
+  /** Runs `write` with this thread's stream buffer, or with a fresh one if that buffer is already in use. */
+  private inline def withStreamBuffer(inline write: Array[Byte] => Unit): Unit = {
     val buffer = streamBuffers.get()
-    if buffer.busy then writeToStreamReentrant(value, out, config)
+    if buffer.busy then write(new Array[Byte](streamBufSize))
     else {
       buffer.busy = true
-      try TupsonJsoniterAccess.writeToStream(codec, value, out, buffer.bytes, config)
+      try write(buffer.bytes)
       finally buffer.busy = false
     }
   }
 
+  private def writeToStream[A](value: A, out: OutputStream, config: WriterConfig)(using codec: JsonValueCodec[A])
+      : Unit =
+    withStreamBuffer(TupsonJsoniterAccess.writeToStream(codec, value, out, _, config))
+
   private def streamConfig(spaces: Int): WriterConfig =
     if spaces <= 0 then baseStreamConfig else baseStreamConfig.withIndentionStep(spaces)
-
-  // jsoniter's message when a value doesn't fit the array given to writeToSubArrayReentrant.
-  private val bufferExceeded = "`buf` length exceeded"
-  private val maxLineBuffer = 1 << 30
 
   def writeArray[A](values: Iterator[A], out: JsonWriter, sort: Boolean, element: JsonRW[A]): Unit = {
     out.writeArrayStart()
@@ -100,26 +100,17 @@ private[tupson] object TupsonWriter {
     out.flush()
   }
 
-  /** NDJSON. A single jsoniter writer would put commas between top-level values, so each value is written into
-    * one reused byte array, which grows when a value doesn't fit, and then copied to the stream with a newline.
-    * The stream is flushed once at the end.
+  /** NDJSON. A single jsoniter writer would put commas between top-level values, so each value gets its own writer
+    * pass through the shared stream buffer, followed by a newline. The stream is flushed once at the end.
     */
   def writeLines[A](values: IterableOnce[A], out: OutputStream, sort: Boolean, element: JsonRW[A]): Unit = {
     val codec = new TupsonWriter(element, sort)
-    var buf = new Array[Byte](1024)
     val it = values.iterator
-    while it.hasNext do {
-      val value = it.next()
-      var end = -1
-      while end < 0 do {
-        try end = writeToSubArrayReentrant(value, buf, 0, buf.length - 1)(using codec)
-        catch {
-          case e: ArrayIndexOutOfBoundsException if e.getMessage == bufferExceeded && buf.length < maxLineBuffer =>
-            buf = new Array[Byte](buf.length * 2)
-        }
+    withStreamBuffer { buf =>
+      while it.hasNext do {
+        TupsonJsoniterAccess.writeToStream(codec, it.next(), out, buf, baseStreamConfig)
+        out.write('\n')
       }
-      buf(end) = '\n'
-      out.write(buf, 0, end + 1)
     }
     out.flush()
   }

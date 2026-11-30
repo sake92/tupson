@@ -54,7 +54,7 @@ class JsonStreamWriteSuite extends munit.FunSuite {
     assertEquals(new ByteArrayInputStream(lines.toByteArray).parseJsonLines[Item].toList.map(_.id), List(0, 1, 2, 3, 4))
   }
 
-  test("grow the line buffer for values larger than it") {
+  test("write NDJSON values larger than the stream buffer") {
     val big = Item("x" * 5000, 1)
     val values = List(Item("a", 0), big, Item("b", 2), Item("é" * 3000, 3))
     val out = new RecordingStream
