@@ -2,7 +2,7 @@ package ba.sake.tupson
 
 import java.io.InputStream
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonReaderException, ReaderConfig, TupsonInternal}
-import TupsonReader.DecodeContext
+import TupsonReader.{DecodeContext, syntaxError}
 
 /** Lazily parses a sequence of JSON values from a stream, one value per `next()`.
   *
@@ -94,7 +94,7 @@ final class JsonStream[A] private[tupson] (input: InputStream, rw: JsonRW[A], ar
     catch {
       case e: JsonReaderException =>
         state = Done
-        throw TupsonException("JSON parsing exception", e)
+        throw syntaxError(e)
     }
 }
 

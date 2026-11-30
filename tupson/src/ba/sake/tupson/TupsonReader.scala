@@ -37,12 +37,16 @@ private[tupson] final class TupsonReader[A](codec: JsonRW[A]) extends ReadOnlyCo
         case Left(error)  => throw error
       }
     } catch {
-      case e: JsonReaderException => throw TupsonException("JSON parsing exception", e)
+      case e: JsonReaderException => throw TupsonReader.syntaxError(e)
     }
 }
 
 private[tupson] object TupsonReader {
   private val maxErrors = 10
+
+  /** Wraps a jsoniter syntax error; malformed JSON is always fatal. */
+  def syntaxError(cause: JsonReaderException): TupsonException =
+    TupsonException("JSON parsing exception", cause)
 
   def replay[A](json: Array[Byte], codec: JsonRW[A], ctx: DecodeContext): A =
     readFromArrayReentrant(json)(using new ReadOnlyCodec[A] {
