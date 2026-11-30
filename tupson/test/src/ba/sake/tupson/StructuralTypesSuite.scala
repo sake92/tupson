@@ -47,6 +47,9 @@ class StructuralTypesSuite extends munit.FunSuite {
     assertEquals(missing.errors, Seq(ParseError("$.value", "is missing")))
     assertEquals("""{"value":null}""".parseJson[(value: Option[Int])].value, None)
 
+    val notObject = intercept[ParsingException]("[]".parseJson[(value: Int)])
+    assertEquals(notObject.errors, Seq(ParseError("$", "should be Object but it is Array")))
+
     val invalid = intercept[ParsingException] {
       """{"details":{"id":"changed","person":{"name":"Ada","age":42}}}""".parseJson[Envelope]
     }

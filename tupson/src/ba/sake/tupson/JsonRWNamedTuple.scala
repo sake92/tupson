@@ -22,7 +22,7 @@ private[tupson] object JsonRWNamedTuple {
     private val sortedFieldOrder = fieldOrder.sortBy(names(_))
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
-      TupsonReader.readToken(in, ctx, "JObject", null.asInstanceOf[A])(_ == '{') {
+      TupsonReader.readToken(in, ctx, "Object", null.asInstanceOf[A])(_ == '{') {
         in.nextToken()
         val values = new Array[Any](names.length)
         val seen = new Array[Boolean](names.length)
