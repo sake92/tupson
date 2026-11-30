@@ -34,6 +34,13 @@ class PublicApiSuite extends munit.FunSuite {
     assert(errors.contains("constructor JsonRW cannot be accessed"), errors)
   }
 
+  test("keep exception construction internal") {
+    val tupson = compileErrors("""new ba.sake.tupson.TupsonException("boom")""")
+    assert(tupson.contains("constructor TupsonException cannot be accessed"), tupson)
+    val parsing = compileErrors("new ba.sake.tupson.ParsingException(Seq.empty)")
+    assert(parsing.contains("constructor ParsingException cannot be accessed"), parsing)
+  }
+
   test("parse a product whose codec callback parses nested JSON") {
     val json = """{"count":"42","name":"backup"}"""
     val bytes = json.getBytes(UTF_8)

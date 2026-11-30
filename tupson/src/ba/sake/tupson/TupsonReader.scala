@@ -265,7 +265,7 @@ private[tupson] object TupsonReader {
       }
 
     def result[A](value: A): Either[ParsingException, A] =
-      if errors.isEmpty then Right(value) else Left(ParsingException(errors))
+      if errors.isEmpty then Right(value) else Left(new ParsingException(errors))
 
     private inline def withPathEntry[A](field: String, index: Int)(inline read: A): A = {
       pushPathEntry(field, index)
