@@ -17,36 +17,21 @@ When a frontend sends a PATCH request without a field, it expects the existing v
 
 That distinction is awkward in many Scala JSON libraries. A field codec is often only asked to produce a JSON value, so it cannot say “omit my enclosing key” when the field should be left unchanged; doing so requires a custom product encoder.
 
-Use a two-state `Patch[T]` with Tupson. Its `shouldWriteField` hook lets the codec omit a `Keep` field when serializing an object. Use `Patch[String]` for required fields and `Patch[Option[String]]` for nullable fields, so JSON `null` becomes `Set(None)`.
+Tupson has a built-in two-state `Patch[T]` type for this:
 
-The following runnable example defines the codec, parses a request body, and writes a patch. A missing key becomes `Keep`. A present value becomes `Set`, including `Set(None)` for an explicit `null` in a nullable field.
+```scala
+enum Patch[+A]:
+  case Keep
+  case Set(value: A)
+```
+
+- A missing key parses as `Patch.Keep`, and a present value as `Patch.Set(value)`.
+- When writing an object, `Keep` fields are omitted entirely.
+- Use `Patch[String]` for required fields, and `Patch[Option[String]]` for nullable fields, so JSON `null` becomes `Set(None)`.
 
 <!-- example:start examples/src/main/scala/patch.scala -->
 ```scala
 import ba.sake.tupson.{*, given}
-import org.typelevel.jawn.ast.*
-
-/** A field update for a JSON PATCH-style API.
-  *
-  * A missing key is [[Patch.Keep]] and a present value is [[Patch.Set]]. Use `Patch[Option[T]]` for nullable fields.
-  */
-enum Patch[+T]:
-  case Set(value: T)
-  case Keep
-
-object Patch:
-  given [T](using valueRW: JsonRW[T]): JsonRW[Patch[T]] with
-    override def write(value: Patch[T]): JValue = value match
-      case Set(value) => valueRW.write(value)
-      case Keep =>
-        throw TupsonException("Patch.Keep can only be written as an object field")
-
-    override def shouldWriteField(value: Patch[T]): Boolean = value != Keep
-
-    override def parse(path: String, jValue: JValue): Patch[T] =
-      Set(valueRW.parse(path, jValue))
-
-    override def default: Option[Patch[T]] = Some(Keep)
 
 case class UserPatch(name: Patch[String], address: Patch[Option[String]]) derives JsonRW
 
@@ -55,11 +40,23 @@ case class UserPatch(name: Patch[String], address: Patch[Option[String]]) derive
   println(userPatch) // UserPatch(Set(Ada), Set(None))
 
   val nameOnly = UserPatch(Patch.Set("Ada"), Patch.Keep)
-  println(nameOnly.toJson(spaces = 0)) // {"name":"Ada"}
+  println(nameOnly.toJson()) // {"name":"Ada"}
 
   val noChanges = UserPatch(Patch.Keep, Patch.Keep)
-  println(noChanges.toJson(spaces = 0)) // {}
+  println(noChanges.toJson()) // {}
 ```
 <!-- example:end -->
+
+Applying the patch is then plain Scala:
+
+```scala
+case class User(name: String, address: Option[String])
+
+def applyPatch(user: User, patch: UserPatch): User =
+  user.copy(
+    name = patch.name match { case Patch.Set(v) => v; case Patch.Keep => user.name },
+    address = patch.address match { case Patch.Set(v) => v; case Patch.Keep => user.address }
+  )
+```
 
 Use `Patch` only as an object field. A top-level `Patch.Keep` has no JSON representation and fails to write.

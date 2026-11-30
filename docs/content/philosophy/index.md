@@ -1,6 +1,6 @@
 ---
-title: How Tos
-description: Tupson How Tos
+title: Philosophy
+description: Tupson design decisions
 pagination:
   enabled: false
 ---
@@ -20,3 +20,8 @@ Benefits of Tupson's simplistic approach:
 - your internal/domain models are separate from JSON, as they should be
 - mapping between models is explicit
   
+
+## Why no cursor API
+
+Tupson maps JSON straight to your types and back. When the shape is unknown, use the small [`Json`](/reference/dynamic-json.html) type.  
+There's no lens or cursor API to learn, and when data gets big, [streaming](/tutorials/streaming.html) works value by value with the same codecs.

@@ -6,10 +6,10 @@ description: Tupson Writing
 # {{ page.title }}
 
 Writing is really simple.  
-Just call `.toJson` on your data:
+Just call `.toJson()` on your data:
 
 ```scala
-import ba.sake.tupson.{given, *}
+import ba.sake.tupson.{*, given}
 
 case class WriteData(
   bln: Boolean,
@@ -21,37 +21,40 @@ case class WriteData(
 
 val data = WriteData(true, 5, 3.14, "xyz", Seq("a", "b"))
 
-data.toJson
-// {
-//   "bln": true,
-//   "dbl": 3.14,
-//   "int": 5,
-//   "list": [
-//     "a",
-//     "b"
-//   ],
-//   "str": "xyz"
-// }
+data.toJson()
+// {"bln":true,"int":5,"dbl":3.14,"str":"xyz","list":["a","b"]}
 ```
 
-By default the output is sorted and pretty-printed. You can still opt into dense or unsorted output:
+By default the output is compact, with keys in declaration order.  
+Pass `spaces` to pretty-print, and `sort = true` to sort object keys alphabetically:
 
 ```scala
-data.toJson(spaces = 0)
-// {"bln":true,"dbl":3.14,"int":5,"list":["a","b"],"str":"xyz"}
-
-data.toJson(sort = false)
+data.toJson(spaces = 2)
 // {
-//   "str": "xyz",
 //   "bln": true,
+//   "int": 5,
+//   "dbl": 3.14,
+//   "str": "xyz",
 //   "list": [
 //     "a",
 //     "b"
-//   ],
-//   "int": 5,
-//   "dbl": 3.14
+//   ]
 // }
 
-data.toJson(spaces = 4)
-// same data, with 4-space indentation and sorted keys
+data.toJson(sort = true)
+// {"bln":true,"dbl":3.14,"int":5,"list":["a","b"],"str":"xyz"}
 ```
+
+Sorted output is stable no matter how fields are declared, which is handy for snapshot tests and hashing.
+
+## Writing to an OutputStream
+
+To skip building a `String`, write UTF-8 bytes directly to a `java.io.OutputStream`:
+
+```scala
+data.writeJson(outputStream)
+data.writeJson(outputStream, spaces = 2, sort = true)
+```
+
+The stream is flushed but stays open.  
+To write many values one at a time, see [streaming](/tutorials/streaming.html).

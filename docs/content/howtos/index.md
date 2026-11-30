@@ -13,6 +13,7 @@ Here are some common questions and answers you might have when using Tupson.
 {%
 
 set howtos = [
+    { label: "Codecs for Plain Classes", url: "/howtos/plain-classes.html" },
     { label: "Weird Key Names", url: "/howtos/weird-key-names.html" },
     { label: "Backwards Compatibility", url: "/howtos/back-compat.html" },
     { label: "PATCH Requests", url: "/howtos/patch-requests.html" },
@@ -23,4 +24,3 @@ set howtos = [
 
 {% for howto in howtos %}- [{{ howto.label }}]({{ howto.url}})
 {% endfor %}
-

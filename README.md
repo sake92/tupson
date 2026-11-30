@@ -51,7 +51,7 @@ import ba.sake.tupson.{*, given}
 case class Address(street: String) derives JsonRW
 case class Person(name: String, age: Int, address: Address) derives JsonRW
 
-Person("Meho", 33, Address("Sebilj")).toJson(spaces = 0, sort = false)
+Person("Meho", 33, Address("Sebilj")).toJson()
 // {"name":"Meho","age":33,"address":{"street":"Sebilj"}}
 ```
 
@@ -60,11 +60,11 @@ Person("Meho", 33, Address("Sebilj")).toJson(spaces = 0, sort = false)
 ```scala
 case class Payload(tags: Seq[String], port: Option[Int], flags: Map[String, Boolean]) derives JsonRW
 
-Payload(Seq("prod", "blue"), Some(8080), Map("safe" -> true)).toJson(spaces = 0, sort = false)
+Payload(Seq("prod", "blue"), Some(8080), Map("safe" -> true)).toJson()
 // {"tags":["prod","blue"],"port":8080,"flags":{"safe":true}}
 ```
 
-**Missing keys** fall back to constructor defaults and built-in `JsonRW.default` values for types like `Option`, `Seq`, and `Map`.
+**Missing keys** fall back to constructor defaults, then to empty values for `Option`, collections, `Map` and `Patch`.
 
 ```scala
 case class Conf(host: Option[String] = Some("localhost"), ports: Seq[Int] = Seq.empty, labels: Map[String, String] = Map.empty) derives JsonRW
@@ -80,7 +80,7 @@ sealed trait Expr derives JsonRW
 case class Const(value: Int) extends Expr
 case class Add(left: Expr, right: Expr) extends Expr
 
-Add(Const(1), Const(2)).toJson(spaces = 0)
+Add(Const(1), Const(2)).toJson()
 // {"@type":"Add","left":{"@type":"Const","value":1},"right":{"@type":"Const","value":2}}
 ```
 
@@ -94,7 +94,7 @@ case class ConstT[T](value: T) extends ExprT[T]
 case class AddT[T](left: ExprT[T], right: ExprT[T]) extends ExprT[T]
 
 val expr: ExprT[Gen[Int]] = AddT(ConstT(Gen(1)), ConstT(Gen(2)))
-expr.toJson(spaces = 0)
+expr.toJson()
 // {"@type":"AddT","left":{"@type":"ConstT","value":{"value":1}},"right":{"@type":"ConstT","value":{"value":2}}}
 ```
 
@@ -104,7 +104,7 @@ expr.toJson(spaces = 0)
 enum Semaphore derives JsonRW:
   case Red, Yellow, Green
 
-Semaphore.Red.toJson
+Semaphore.Red.toJson()
 // "Red"
 ```
 
@@ -115,17 +115,17 @@ Semaphore.Red.toJson
 // (name = "Mujo", age = 35)
 
 val value: Int | String = "abc"
-value.toJson
+value.toJson()
 // "abc"
 ```
 
-**Named tuples** have experimental support, including literal members. See [named tuples](https://sake92.github.io/tupson/reference/named-tuples.html).
+**Named tuples** are written as JSON objects, including literal members. See [named tuples](https://sake92.github.io/tupson/reference/named-tuples.html).
 
 ```scala
 type PersonRow = (name: String, age: Int)
 
 val row: PersonRow = (name = "Mujo", age = 35)
-row.toJson(spaces = 0, sort = false)
+row.toJson()
 // {"name":"Mujo","age":35}
 ```
 
@@ -134,17 +134,56 @@ row.toJson(spaces = 0, sort = false)
 ```scala
 case class Marker(kind: "abc") derives JsonRW
 
-Marker("abc").toJson(spaces = 0, sort = true)
+Marker("abc").toJson()
 // {"kind":"abc"}
 
 """{"kind":"abc"}""".parseJson[Marker]
 // Marker("abc")
 ```
 
-**Dynamic JSON** is available through Jawn's `JValue` when one field needs to stay untyped. See [dynamic JSON](https://sake92.github.io/tupson/reference/dynamic-json.html).
+**Output format** is compact with keys in declaration order by default. Pass `spaces` to pretty-print and `sort = true` to sort keys. See [writing](https://sake92.github.io/tupson/tutorials/writing.html).
 
 ```scala
-import org.typelevel.jawn.ast.JValue
+Person("Meho", 33, Address("Sebilj")).toJson(spaces = 2, sort = true)
+```
 
-case class Event(kind: String, data: JValue) derives JsonRW
+**Plain classes and validated wrappers** get a codec by mapping an existing one with `bimap` / `emap`. See [plain classes](https://sake92.github.io/tupson/howtos/plain-classes.html).
+
+```scala
+class Money(val amount: Long, val currency: String)
+object Money:
+  given JsonRW[Money] = JsonRW[(amount: Long, currency: String)]
+    .bimap(t => Money(t.amount, t.currency))(m => (amount = m.amount, currency = m.currency))
+
+case class Email(value: String)
+object Email:
+  given JsonRW[Email] = JsonRW[String].emap(s => Either.cond(s.contains('@'), Email(s), "must contain @"))(_.value)
+```
+
+**Dynamic JSON** is available through the `Json` type when a field needs to stay untyped, and `@other` keeps unknown keys. See [dynamic JSON](https://sake92.github.io/tupson/reference/dynamic-json.html).
+
+```scala
+case class Event(kind: String, data: Json) derives JsonRW
+case class Doc(id: String, @other extra: Map[String, Json] = Map.empty) derives JsonRW
+```
+
+**@flatten** inlines a nested case class's fields into the parent object. See [flatten and other](https://sake92.github.io/tupson/reference/object-annotations.html).
+
+```scala
+case class Audit(createdBy: String) derives JsonRW
+case class Document(id: String, @flatten audit: Audit) derives JsonRW
+// {"id":"doc-1","createdBy":"ada"}
+```
+
+**PATCH requests** use the built-in `Patch[T]`: a missing key is `Patch.Keep` and is omitted when writing. See [PATCH requests](https://sake92.github.io/tupson/howtos/patch-requests.html).
+
+```scala
+case class UserPatch(name: Patch[String], address: Patch[Option[String]]) derives JsonRW
+```
+
+**Streaming** reads and writes large JSON arrays and NDJSON one value at a time. See [streaming](https://sake92.github.io/tupson/tutorials/streaming.html).
+
+```scala
+records.writeJsonLines(outputStream)
+val stream = inputStream.parseJsonLines[Record] // Iterator[Record] & AutoCloseable
 ```

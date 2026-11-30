@@ -21,4 +21,12 @@ When writing, Tupson will use its runtime type to determine how to write the val
 
 """ "bla" """.parseJson[Int | String | Boolean]
 // "bla": String
+
+val value: Int | String = "abc"
+value.toJson()
+// "abc"
 ```
+
+Order matters when alternatives overlap: put the more specific type first.  
+Union members need distinct runtime classes for writing, so prefer
+[literal types](/reference/literal-types.html) like `"on" | "off"` over generic types like `List[Int] | List[String]`.

@@ -15,7 +15,6 @@ Quickest way to start playing with Tupson is with this [Scastie example](https:/
 def mvnDeps = super.mvnDeps() ++ Seq(
   mvn"ba.sake::tupson:{{site.data.project.artifact.version}}"
 )
-def scalacOptions = super.scalacOptions() ++ Seq("-Yretain-trees")
 ```
 
 ## Sbt
@@ -24,37 +23,54 @@ def scalacOptions = super.scalacOptions() ++ Seq("-Yretain-trees")
 libraryDependencies ++= Seq(
   "ba.sake" %% "tupson" % "{{site.data.project.artifact.version}}"
 )
-scalacOptions ++= Seq("-Yretain-trees")
 ```
+
+For Scala.js and Scala Native use `%%%`.
 
 ## Scala CLI
 
 ```scala
 //> using dep ba.sake::tupson:{{site.data.project.artifact.version}}
-//> using option -Yretain-trees
 ```
 
-## Examples
+No extra compiler options are needed.
 
-From a checkout of the [Tupson repository](https://github.com/sake92/tupson), run the [examples](https://github.com/sake92/tupson/tree/main/examples/src/main/scala) with Deder.
+## First steps
 
-```sh
-deder exec -m examples -t runMain write
-```
-
-## Generic derives
-
-Parameterized products and sums can derive `JsonRW` too:
+Import everything from `ba.sake.tupson`, including the givens, and derive `JsonRW` for your types:
 
 ```scala
 import ba.sake.tupson.{*, given}
 
+case class Address(street: String) derives JsonRW
+case class Person(name: String, age: Int, address: Address) derives JsonRW
+
+val json = Person("Meho", 33, Address("Sebilj")).toJson()
+// {"name":"Meho","age":33,"address":{"street":"Sebilj"}}
+
+json.parseJson[Person]
+// Person(Meho,33,Address(Sebilj))
+```
+
+Parameterized products and sums can derive `JsonRW` too:
+
+```scala
 case class Gen[T](value: T) derives JsonRW
-case class Box[T](gen: Gen[T]) derives JsonRW
 
 sealed trait Expr[T] derives JsonRW
 case class Const[T](value: T) extends Expr[T]
 case class Add[T](left: Expr[T], right: Expr[T]) extends Expr[T]
 ```
 
-Note: this covers parameterized ADTs. Full true-GADT case refinements still require manual codecs.
+This covers parameterized ADTs. True GADT case refinements still need a [custom codec](/howtos/plain-classes.html).
+
+## Examples
+
+From a checkout of the [Tupson repository](https://github.com/sake92/tupson), run the [examples](https://github.com/sake92/tupson/tree/main/examples/src/main/scala) with Deder:
+
+```sh
+deder exec -m examples -t runMain write
+```
+
+Available examples: `write`, `parse`, `roundtrip`, `backwards`, `patchExample`, `customCodecs`, `sumTypes`,
+`objectAnnotations`, `dynamic`, `streaming` and `sttpExample`.

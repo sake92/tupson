@@ -15,9 +15,8 @@ You have 2 options:
 
 ## Using Option
 
-
 Using `Option[T]` is handy when you don't have a default value.  
-But it is a bit cumbersome to handle:
+A missing key parses as `None`, but it's a bit cumbersome to handle:
 ```scala
 case class MyConfig(url: String, port: Option[Int]) derives JsonRW
 parsedConfig.port.getOrElse(...)
@@ -31,3 +30,33 @@ It will make your life much easier, you can pretend it was always there:
 ```scala
 case class MyConfig(url: String, port: Int = 1234) derives JsonRW
 ```
+
+The same goes for collections and maps: a missing key parses as an empty one, no default needed.  
+Unknown keys are ignored, so *removing* a field is backwards compatible too.
+
+## Full example
+
+<!-- example:start examples/src/main/scala/backwards.scala -->
+```scala
+import ba.sake.tupson.{*, given}
+
+@main def backwards: Unit = {
+
+  val oldConfig = ConfigV1("http://example.com")
+  val oldConfigJson = oldConfig.toJson()
+  println(oldConfigJson)
+
+  val newConfig1 = oldConfigJson.parseJson[ConfigV2]
+  println(newConfig1.toJson())
+
+  val newConfig2 = oldConfigJson.parseJson[ConfigV3]
+  println(newConfig2.toJson())
+}
+
+case class ConfigV1(url: String) derives JsonRW
+
+case class ConfigV2(url: String, port: Option[Int]) derives JsonRW
+
+case class ConfigV3(url: String, port: Int = 1234) derives JsonRW
+```
+<!-- example:end -->

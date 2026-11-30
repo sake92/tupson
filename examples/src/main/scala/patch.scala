@@ -7,7 +7,7 @@ case class UserPatch(name: Patch[String], address: Patch[Option[String]]) derive
   println(userPatch) // UserPatch(Set(Ada), Set(None))
 
   val nameOnly = UserPatch(Patch.Set("Ada"), Patch.Keep)
-  println(nameOnly.toJson(spaces = 0)) // {"name":"Ada"}
+  println(nameOnly.toJson()) // {"name":"Ada"}
 
   val noChanges = UserPatch(Patch.Keep, Patch.Keep)
-  println(noChanges.toJson(spaces = 0)) // {}
+  println(noChanges.toJson()) // {}

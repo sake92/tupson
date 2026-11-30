@@ -45,8 +45,8 @@ trait SttpTupsonApi {
   def asJsonAlways[B: JsonRW: IsOption]: ResponseAs[Either[DeserializationException, B]] =
     asStringAlways.mapWithMetadata(ResponseAs.deserializeWithError(deserializeJson)).showAsJsonAlways
 
-  /** Tries to deserialize the body from a string into JSON, using different deserializers depending on the status
-    * code. Returns:
+  /** Tries to deserialize the body from a string into JSON, using different deserializers depending on the status code.
+    * Returns:
     *   - `Right(B)` if the response was 2xx and parsing was successful
     *   - `Left(UnexpectedStatusCode(E))` if the response was other than 2xx and parsing was successful
     *   - `Left(DeserializationException)` if there's an error during deserialization

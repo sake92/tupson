@@ -8,7 +8,7 @@ description: Tupson Parsing
 Let's start with a simple `case class MyData`.  
 The class needs to derive the `JsonRW` typeclass.
 ```scala
-import ba.sake.tupson.{given, *}
+import ba.sake.tupson.{*, given}
 
 case class MyData(
     bln: Boolean,
@@ -23,39 +23,49 @@ val res = """{ "bln":true, "int":5, "s":"dsds" }""".parseJson[MyData]
 // MyData(true,5,dsds)
 ```
 
-## General errors
+`parseJson[T]` also works on an `Array[Byte]` and a `java.io.InputStream` (read as UTF-8; the stream is left open).  
+For large arrays or NDJSON, see [streaming](/tutorials/streaming.html).
 
-If parsing fails you will get a `TupsonException`:
+## Malformed JSON
+
+If the input is not valid JSON, you will get a `TupsonException`:
 ```scala
 """{ "bln":true """.parseJson[MyData]
-// TupsonException: incomplete JSON
+// TupsonException: JSON parsing exception
 ```
+
+The underlying parser error, with its position, is available as the exception's `getCause`.
 
 ## Specific errors
 
-Tupson will give you the most specific error(s) as possible:
+If the JSON is valid but doesn't match the type, Tupson reports as many specific errors as it can,
+instead of stopping at the first one:
 ```scala
-"""{ "bln":123 }""" .parseJson[MyData]
-// Key '$.bln' with value '123' should be Boolean but it is Number; Key '$.int' is missing; Key '$.s' is missing
+"""{ "bln":123 }""".parseJson[MyData]
+// ParsingException: Key '$.bln' with value '123' should be Boolean but it is Number; Key '$.int' is missing; Key '$.s' is missing
 ```
+
+At most 10 errors are collected per document, so a huge bad input doesn't produce a huge exception.  
+A key that appears twice in the same object is always rejected.
 
 ## Collecting errors
 
 You can catch `ParsingException` to collect the errors.  
-This exception contains `errors: Seq[ParseError]`, list of errors that happened while parsing.  
-Every `ParseError` object contains a [JSONPath](https://www.ietf.org/archive/id/draft-goessner-dispatch-jsonpath-00.html#name-jsonpath-examples) path to the field which has errors in it.  
-You saw some of it in the error stacktrace above.
+This exception contains `errors: Seq[ParseError]`, the errors that happened while parsing.  
+Every `ParseError` contains a [JSONPath](https://www.ietf.org/archive/id/draft-goessner-dispatch-jsonpath-00.html#name-jsonpath-examples) path to the field which has errors in it.
 
 ```scala
 try {
-  """{ "bln":123 } """ .parseJson[MyData]
+  """{ "bln":123 }""".parseJson[MyData]
 } catch {
   case pe: ParsingException =>
-    val errors = pe.errors.mkString("\\n")
-    println(s"errors:\\n${errors}")
+    println(pe.errors.mkString("\n"))
 }
-// errors:
 // ParseError($.bln,should be Boolean but it is Number,Some(123))
 // ParseError($.int,is missing,None)
 // ParseError($.s,is missing,None)
 ```
+
+That makes it easy to map errors to form fields, or return them in an API response.
+
+Missing keys don't always fail: see [case classes](/reference/case-classes.html#missing-keys) for how defaults are filled in.

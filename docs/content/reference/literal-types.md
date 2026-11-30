@@ -5,10 +5,21 @@ description: Working with Literal Types in Tupson
 
 # {{ page.title }}
 
-```scala
-type Marker = (kind: "abc")
+Literal (singleton) types of `String`, `Char`, `Boolean`, `Int`, `Long`, `Float` and `Double` are supported.  
+Parsing only accepts that exact value.
 
-val marker: Marker = (kind = "abc")
-assert(marker.toJson(spaces = 0) == """{"kind":"abc"}""")
-assert("""{"kind":"abc"}""".parseJson[Marker] == marker)
+```scala
+case class Marker(kind: "abc") derives JsonRW
+
+Marker("abc").toJson()
+// {"kind":"abc"}
+
+"""{"kind":"abc"}""".parseJson[Marker]
+// Marker(abc)
+
+"""{"kind":"xyz"}""".parseJson[Marker]
+// ParsingException
 ```
+
+They work in case classes, [named tuples](/reference/named-tuples.html) and [union types](/reference/union-types.html),
+e.g. `"on" | "off"` or `200 | 404`.

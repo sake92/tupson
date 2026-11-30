@@ -5,13 +5,13 @@ description: Working with Maps in Tupson
 
 # {{ page.title }}
 
-`Map[String, T]` work as you expect. 
+`Map[String, T]` is written as a JSON object.
         
 ```scala
 Map(
-    "a" -> 5,
-    "b" -> 123
-).toJson
+  "a" -> 5,
+  "b" -> 123
+).toJson()
 // {"a":5,"b":123}
 ```
 
@@ -20,6 +20,7 @@ Map(
 // Map(a -> 5, b -> 123)
 ```
 
-Maps are limited in the sense that the values have to be of same type.  
-If you need them different, consider using [case classes](${CaseClasses.ref}) or [dynamic JSON values](${DynamicJson.ref}).
+Duplicate keys are rejected, and a missing `Map` field in a case class parses as an empty map.
 
+Maps are limited in the sense that the values have to be of the same type.  
+If you need them different, consider using [case classes](/reference/case-classes.html) or [dynamic JSON values](/reference/dynamic-json.html).

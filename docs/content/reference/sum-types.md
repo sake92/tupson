@@ -13,26 +13,96 @@ The default discriminator Tupson uses is the `@type` key.
 Its value is the *simple type name* of class or enum case.  
 This makes JSON independent of scala/java package and it is more readable.
 
-Example:
 ```scala
 enum Color derives JsonRW:
   case Hex(num: String)
   case Yellow
 
-val color = Color.Hex("FFF")
+(Color.Hex("FFF"): Color).toJson()
+// {"@type":"Hex","num":"FFF"}
 
-println(color.toJson)
-// { "@type":"Hex", "num":"FFF" }
+(Color.Yellow: Color).toJson()
+// {"@type":"Yellow"}
+```
+
+Case objects and parameterless enum cases are written as an object with only the discriminator.  
+The discriminator may appear anywhere in the object when parsing, not only first.  
+Only the sealed parent needs `derives JsonRW`; the subtypes get their codecs automatically.
+
+An unknown discriminator value is reported like any other parse error:
+
+```scala
+"""{"@type":"Triangle"}""".parseJson[Shape]
+// ParsingException: Key '$.@type' with value 'Triangle' should be one of 'Circle', 'Rectangle', 'Point'
 ```
 
 ## Custom discriminator key
 
-You can use some other key by annotating the sum type with `@discriminator`:".md,
+You can use some other key by annotating the sum type with `@discriminator`:
 
 ```scala
-@discriminator("myOtherKey")
-enum Color derives JsonRW ...
+@discriminator("kind")
+enum Notification derives JsonRW:
+  case Email(to: String)
+  case Sms(phone: String)
 
-println(color.toJson)
-// { "myOtherKey":"Hex", "num":"FFF" }
+(Notification.Sms("+387 61 000 000"): Notification).toJson()
+// {"kind":"Sms","phone":"+387 61 000 000"}
 ```
+
+A subtype field with the same name as the discriminator is a compile error.
+
+## Generic sum types
+
+Parameterized sum types derive too:
+
+```scala
+sealed trait Expr[T] derives JsonRW
+case class Const[T](value: T) extends Expr[T]
+case class Add[T](left: Expr[T], right: Expr[T]) extends Expr[T]
+```
+
+True GADTs, where a case refines the type parameter (e.g. `case class IntLit(i: Int) extends Expr[Int]`), need a [custom codec](/howtos/plain-classes.html).
+
+## Full example
+
+<!-- example:start examples/src/main/scala/sumTypes.scala -->
+```scala
+import ba.sake.tupson.{*, given}
+
+// Simple enum: written as a JSON string.
+enum Semaphore derives JsonRW {
+  case Red, Yellow, Green
+}
+
+// Sealed trait: written as an object with a "@type" discriminator.
+sealed trait Shape derives JsonRW
+case class Circle(radius: Double) extends Shape
+case class Rectangle(width: Double, height: Double) extends Shape
+case object Point extends Shape
+
+// Custom discriminator key.
+@discriminator("kind")
+enum Notification derives JsonRW {
+  case Email(to: String)
+  case Sms(phone: String)
+}
+
+@main def sumTypes: Unit = {
+  println(Semaphore.Red.toJson()) // "Red"
+  println("\"Green\"".parseJson[Semaphore]) // Green
+
+  val shapes: List[Shape] = List(Circle(1.5), Rectangle(2, 3), Point)
+  println(shapes.toJson())
+  // [{"@type":"Circle","radius":1.5},{"@type":"Rectangle","width":2.0,"height":3.0},{"@type":"Point"}]
+  println(shapes.toJson().parseJson[List[Shape]] == shapes) // true
+
+  val notification: Notification = Notification.Sms("+387 61 000 000")
+  println(notification.toJson()) // {"kind":"Sms","phone":"+387 61 000 000"}
+
+  try """{"@type":"Triangle"}""".parseJson[Shape]
+  catch { case e: ParsingException => println(e.getMessage) }
+  // Key '$.@type' with value 'Triangle' should be one of 'Circle', 'Rectangle', 'Point'
+}
+```
+<!-- example:end -->
