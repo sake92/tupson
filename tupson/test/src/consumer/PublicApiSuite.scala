@@ -23,6 +23,12 @@ class PublicApiSuite extends munit.FunSuite {
     assertEquals(writeBody(sequence), expected)
   }
 
+  test("derive and use a union codec from a consumer package") {
+    assertEquals("42".parseJson[Int | String], 42)
+    assertEquals("\"x\"".parseJson[Int | String], "x")
+    assertEquals((42: Int | String).toJson(), "42")
+  }
+
   test("keep raw codec construction internal") {
     val errors = compileErrors("new ba.sake.tupson.JsonRW[Int]() {}")
     assert(errors.contains("constructor JsonRW cannot be accessed"), errors)

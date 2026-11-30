@@ -5,9 +5,9 @@ import scala.quoted.*
 // stolen from https://github.com/iRevive/union-derivation/blob/main/modules/core/src/main/scala/io/github/irevive/union/derivation/IsUnion.scala
 
 @annotation.implicitNotFound("${A} is not a union type")
-trait IsUnion[A]
+private[tupson] trait IsUnion[A]
 
-object IsUnion {
+private[tupson] object IsUnion {
 
   // the only instance for IsUnion used to avoid overhead
   val singleton: IsUnion[Any] = new IsUnion[Any] {}
