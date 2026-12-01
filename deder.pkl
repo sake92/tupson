@@ -34,7 +34,7 @@ plugins {
   }
 }
 
-local const publishRepo = if (read?("env:DEDER_PUBLISH_SNAPSHOT") == "true")
+local const publishRepo = if (read?("env:DEDER_VERSION_SNAPSHOT") == "true")
   new SonatypeSnapshotRepo { id = "sonatype" }
 else
   new SonatypeCentralRepo { id = "sonatype" }

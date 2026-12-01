@@ -11,8 +11,6 @@ jobs:
   test:
     name: test
     runs-on: ubuntu-latest
-    outputs:
-      snapshot: ${{ steps.version.outputs.snapshot }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -29,7 +27,6 @@ jobs:
       - name: Install deder
         run: brew install sake92/tap/deder
       - name: Check versions
-        id: version
         shell: bash
         run: |
           versions=$(deder exec -t version)
@@ -38,11 +35,6 @@ jobs:
           if [[ -z "$version" || "$version" == *$'\n'* ]]; then
             echo "Expected one version across all modules"
             exit 1
-          fi
-          if [[ "$version" == *-SNAPSHOT ]]; then
-            echo "snapshot=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "snapshot=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Install system libraries
         # sttp native artifacts link against libidn2 at native link time
@@ -54,11 +46,17 @@ jobs:
 
   publish-snapshots:
     name: publish snapshots
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.snapshot == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
+    # Queue snapshot publishes so an older commit can't overwrite a newer one mid-flight.
+    concurrency:
+      group: publish-snapshots
+      cancel-in-progress: false
     env:
-      DEDER_PUBLISH_SNAPSHOT: ${{ needs.test.outputs.snapshot }}
+      # Git-derived version is always -SNAPSHOT (even on a tagged commit), and publishes go to the snapshot repo.
+      # Releases are published only by release.yml, so a tag pushed mid-run can't turn this into a release.
+      DEDER_VERSION_SNAPSHOT: true
       DEDER_SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
       DEDER_SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
     steps:
