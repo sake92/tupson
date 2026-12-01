@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Tupson How Tos">
-  <title>How Tos | Tupson Documentation</title>
+  <meta name="description" content="Tupson design decisions">
+  <title>Philosophy | Tupson Documentation</title>
   <link rel="shortcut icon" href="https://sake92.github.io/tupson/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -38,7 +38,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   <main class="pico container">
    <div>
     <div class="content">
-     <h1 id="how-tos">How Tos<a href="#how-tos" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <h1 id="philosophy">Philosophy<a href="#philosophy" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <h2 id="why-not-implicit-config">Why not implicit config<a href="#why-not-implicit-config" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Circe for example is using an <code>implicit</code> configuration, where you can tell it to map camelCase to snake_case etc.
       <br>
@@ -52,15 +52,20 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <li>your internal/domain models are separate from JSON, as they should be</li>
       <li>mapping between models is explicit</li>
      </ul>
+     <h2 id="why-no-cursor-api">Why no cursor API<a href="#why-no-cursor-api" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Tupson maps JSON straight to your types and back. When the shape is unknown, use the small <a href="https://sake92.github.io/tupson/reference/dynamic-json.html"><code>Json</code></a> type.
+      <br>
+      There's no lens or cursor API to learn, and when data gets big, <a href="https://sake92.github.io/tupson/tutorials/streaming.html">streaming</a> works value by value with the same codecs.</p>
     </div>
     <aside aria-label="On this page">
      <details open>
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#how-tos">How Tos</a>
+        <li><a href="#philosophy">Philosophy</a>
          <ul>
           <li><a href="#why-not-implicit-config">Why not implicit config</a></li>
+          <li><a href="#why-no-cursor-api">Why no cursor API</a></li>
          </ul></li>
        </ul>
       </nav>

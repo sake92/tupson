@@ -39,25 +39,57 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="case-classes">Case Classes<a href="#case-classes" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Case classes are (de)serialized as JSON objects:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{<span class="hljs-keyword">given</span>, *}
+     <p>Case classes are (de)serialized as JSON objects, with keys in declaration order:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Address</span>(<span class="hljs-params">street: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Person</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, age: <span class="hljs-type">Int</span>, address: <span class="hljs-type">Address</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 
-<span class="hljs-keyword">val</span> person = <span class="hljs-type">Person</span>(<span class="hljs-string">"Meho"</span>, <span class="hljs-number">33</span>, <span class="hljs-type">Address</span>(<span class="hljs-string">"Sebilj"</span>))
-
-println(person.toJson)
-<span class="hljs-comment">// { "age":33, "name":"Meho", "address": { "street":"Sebilj" } }</span>
+<span class="hljs-type">Person</span>(<span class="hljs-string">"Meho"</span>, <span class="hljs-number">33</span>, <span class="hljs-type">Address</span>(<span class="hljs-string">"Sebilj"</span>)).toJson()
+<span class="hljs-comment">// {"name":"Meho","age":33,"address":{"street":"Sebilj"}}</span>
 </code>
           </pre>
+     <p>Recursive, mutually recursive and generic case classes (<code>case class Box[T](value: T)</code>) derive too.
+      <br>
+      Use backticks for <a href="https://sake92.github.io/tupson/howtos/weird-key-names.html">unusual key names</a>.</p>
+     <h2 id="missing-keys">Missing keys<a href="#missing-keys" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>When a key is missing, Tupson uses, in order:</p>
+     <ol>
+      <li>the constructor default argument, if any (evaluated each time it's needed)</li>
+      <li>an empty value for <code>Option</code>, <code>Seq</code>/<code>List</code>/<code>Set</code>/<code>Array</code>, <code>Map</code> and <code>Patch</code> (<code>None</code>, empty, <code>Patch.Keep</code>)</li>
+      <li>otherwise, an <code>is missing</code> error</li>
+     </ol>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Job</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, retries: <span class="hljs-type">Int</span> = 3, email: <span class="hljs-type">Option</span>[<span class="hljs-type">String</span>], tags: <span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-string">"""{"name":"backup"}"""</span>.parseJson[<span class="hljs-type">Job</span>]
+<span class="hljs-comment">// Job(backup,3,None,List())</span>
+</code>
+          </pre>
+     <p>See <a href="https://sake92.github.io/tupson/howtos/back-compat.html">backwards compatibility</a> for how to use this when evolving a model.</p>
+     <h2 id="unknown-and-duplicate-keys">Unknown and duplicate keys<a href="#unknown-and-duplicate-keys" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Unknown keys are ignored. Keep them with an <a href="https://sake92.github.io/tupson/reference/object-annotations.html"><code>@other</code></a> field.
+      <br>
+      A key that appears twice is rejected with a <code>TupsonException</code>.</p>
+     <h2 id="nesting-without-nesting">Nesting without nesting<a href="#nesting-without-nesting" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><a href="https://sake92.github.io/tupson/reference/object-annotations.html"><code>@flatten</code></a> inlines the fields of a nested case class into the parent object.</p>
+     <h2 id="plain-classes">Plain classes<a href="#plain-classes" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>derives JsonRW</code> needs a case class. For a normal <code>class</code>, see <a href="https://sake92.github.io/tupson/howtos/plain-classes.html">codecs for plain classes</a>.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/reference/simple-enums.html">⬅️ Simple Enums</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/object-annotations.html">Flatten and Other ➡️</a>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#case-classes">Case Classes</a></li>
+        <li><a href="#case-classes">Case Classes</a>
+         <ul>
+          <li><a href="#missing-keys">Missing keys</a></li>
+          <li><a href="#unknown-and-duplicate-keys">Unknown and duplicate keys</a></li>
+          <li><a href="#nesting-without-nesting">Nesting without nesting</a></li>
+          <li><a href="#plain-classes">Plain classes</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>

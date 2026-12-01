@@ -50,7 +50,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h2 id="using-option">Using Option<a href="#using-option" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Using <code>Option[T]</code> is handy when you don't have a default value.
       <br>
-      But it is a bit cumbersome to handle:</p>
+      A missing key parses as <code>None</code>, but it's a bit cumbersome to handle:</p>
      <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MyConfig</span>(<span class="hljs-params">url: <span class="hljs-type">String</span>, port: <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 parsedConfig.port.getOrElse(...)
 </code>
@@ -62,6 +62,37 @@ parsedConfig.port.getOrElse(...)
      <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MyConfig</span>(<span class="hljs-params">url: <span class="hljs-type">String</span>, port: <span class="hljs-type">Int</span> = 1234</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 </code>
           </pre>
+     <p>The same goes for collections and maps: a missing key parses as an empty one, no default needed.
+      <br>
+      Unknown keys are ignored, so <em>removing</em> a field is backwards compatible too.</p>
+     <h2 id="full-example">Full example<a href="#full-example" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <!-- example:start examples/src/main/scala/backwards.scala -->
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">backwards</span></span>: <span class="hljs-type">Unit</span> = {
+
+  <span class="hljs-keyword">val</span> oldConfig = <span class="hljs-type">ConfigV1</span>(<span class="hljs-string">"http://example.com"</span>)
+  <span class="hljs-keyword">val</span> oldConfigJson = oldConfig.toJson()
+  println(oldConfigJson)
+
+  <span class="hljs-keyword">val</span> newConfig1 = oldConfigJson.parseJson[<span class="hljs-type">ConfigV2</span>]
+  println(newConfig1.toJson())
+
+  <span class="hljs-keyword">val</span> newConfig2 = oldConfigJson.parseJson[<span class="hljs-type">ConfigV3</span>]
+  println(newConfig2.toJson())
+}
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ConfigV1</span>(<span class="hljs-params">url: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ConfigV2</span>(<span class="hljs-params">url: <span class="hljs-type">String</span>, port: <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ConfigV3</span>(<span class="hljs-params">url: <span class="hljs-type">String</span>, port: <span class="hljs-type">Int</span> = 1234</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+</code>
+          </pre>
+     <!-- example:end -->
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/howtos/weird-key-names.html">⬅️ Weird Key Names</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/howtos/patch-requests.html">PATCH Requests ➡️</a>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>
@@ -72,6 +103,7 @@ parsedConfig.port.getOrElse(...)
          <ul>
           <li><a href="#using-option">Using Option</a></li>
           <li><a href="#using-default-value">Using default value</a></li>
+          <li><a href="#full-example">Full example</a></li>
          </ul></li>
        </ul>
       </nav>

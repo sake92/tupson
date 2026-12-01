@@ -43,15 +43,24 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <br>
       By "simple" we mean an enum that only has "singleton cases" as defined in the <a href="https://docs.scala-lang.org/scala3/reference/enums/desugarEnums.html">docs</a>.
       <br>
-      That is, enum who's <code>case</code>s don't have a parameter clause.</p>
+      That is, an enum whose <code>case</code>s don't have a parameter clause.</p>
      <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">enum</span> <span class="hljs-type">Semaphore</span> derives <span class="hljs-type">JsonRW</span>:
   <span class="hljs-keyword">case</span> <span class="hljs-type">Red</span>, <span class="hljs-type">Yellow</span>, <span class="hljs-type">Green</span>
 
-<span class="hljs-keyword">val</span> semaphore = <span class="hljs-type">Semaphore</span>.<span class="hljs-type">Red</span>
-println(semaphore.toJson)
+<span class="hljs-type">Semaphore</span>.<span class="hljs-type">Red</span>.toJson()
 <span class="hljs-comment">// "Red"</span>
+
+<span class="hljs-string">""" "Green" """</span>.parseJson[<span class="hljs-type">Semaphore</span>]
+<span class="hljs-comment">// Green</span>
+
+<span class="hljs-string">""" "Blue" """</span>.parseJson[<span class="hljs-type">Semaphore</span>]
+<span class="hljs-comment">// ParsingException: Key '$' with value 'Blue' should be one of 'Red', 'Yellow', 'Green'</span>
 </code>
           </pre>
+     <p>If any case has parameters, the whole enum is a <a href="https://sake92.github.io/tupson/reference/sum-types.html">sum type</a> and uses a discriminator object instead.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/reference/maps.html">⬅️ Maps</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/case-classes.html">Case Classes ➡️</a>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>

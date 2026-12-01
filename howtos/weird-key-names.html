@@ -46,10 +46,16 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 <span class="hljs-keyword">val</span> address = <span class="hljs-type">Address</span>(<span class="hljs-string">"My Street 123"</span>)
 
-println(address.toJson)
+println(address.toJson())
 <span class="hljs-comment">// {"street no":"My Street 123"}</span>
 </code>
           </pre>
+     <p>Tupson has no field renaming annotations or naming strategies (see <a href="https://sake92.github.io/tupson/philosophy">philosophy</a>).
+      <br>
+      If your JSON uses <code>snake_case</code>, either name the fields that way, or keep a separate JSON model and map it to your domain model.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/howtos/other-fields.html">⬅️ Keeping Unknown Fields with @other</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/howtos/back-compat.html">Backwards Compatibility ➡️</a>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>

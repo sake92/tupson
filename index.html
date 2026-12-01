@@ -39,8 +39,27 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="tupson">Tupson<a href="#tupson" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Tupson is a minimalistic Scala 3 web framework.</p>
-     <p>It only does <code>String</code> &lt;=&gt; <code>T</code> conversions, no streaming.</p>
+     <p>Tupson is a minimalistic Scala 3 library for writing and reading JSON.
+      <br>
+      It runs on the JVM, Scala.js and Scala Native.</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Person</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, age: <span class="hljs-type">Int</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-type">Person</span>(<span class="hljs-string">"Meho"</span>, <span class="hljs-number">33</span>).toJson()
+<span class="hljs-comment">// {"name":"Meho","age":33}</span>
+
+<span class="hljs-string">"""{"name":"Meho","age":33}"""</span>.parseJson[<span class="hljs-type">Person</span>]
+<span class="hljs-comment">// Person(Meho,33)</span>
+</code>
+          </pre>
+     <ul>
+      <li><code>derives JsonRW</code> for case classes, enums and sealed traits. No implicit configuration.</li>
+      <li>Path-aware errors that report every problem at once: <code>Key '$.address.street' is missing</code>.</li>
+      <li>Fast, using <a href="https://github.com/plokhotnyuk/jsoniter-scala">jsoniter-scala</a> under the hood.</li>
+      <li><code>String</code>, <code>Array[Byte]</code> and <code>InputStream</code> input, plus <a href="https://sake92.github.io/tupson/tutorials/streaming.html">streaming</a> of large arrays and NDJSON.</li>
+      <li>Integrations for <a href="https://sake92.github.io/tupson/tutorials/parsing-config.html">Typesafe Config</a> and <a href="https://sake92.github.io/tupson/tutorials/sttp.html">sttp client4</a>.</li>
+     </ul>
      <p>Jump right into:</p>
      <ul>
       <li><a href="https://sake92.github.io/tupson/tutorials">Tutorials</a> to get you started</li>
@@ -48,9 +67,6 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <li><a href="https://sake92.github.io/tupson/reference">Reference</a> to see detailed information</li>
       <li><a href="https://sake92.github.io/tupson/philosophy">Philosophy</a> to get insights into design decisions</li>
      </ul>
-     <hr>
-     <p>Site map:</p>
-     <p>TODO</p>
     </div>
     <aside aria-label="On this page">
      <details open>

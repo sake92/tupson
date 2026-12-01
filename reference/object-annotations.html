@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Inlining nested fields with @flatten and keeping unknown keys with @other">
+  <title>Flatten and Other | Tupson Documentation</title>
+  <link rel="shortcut icon" href="https://sake92.github.io/tupson/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/tupson/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/tupson/">Tupson Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/tupson/tutorials">Tutorials</a> <a href="https://sake92.github.io/tupson/howtos">How-Tos</a> <a href="https://sake92.github.io/tupson/reference">Reference</a> <a href="https://sake92.github.io/tupson/philosophy">Philosophy</a>
+    </div>
+    <form action="https://sake92.github.io/tupson/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="flatten-and-other">Flatten and Other<a href="#flatten-and-other" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Two annotations on case class parameters change how an object maps to JSON.</p>
+     <h2 id="flatten">@flatten<a href="#flatten" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>@flatten</code> writes the fields of a nested case class directly into the enclosing JSON object, and reads them back from there:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Audit</span>(<span class="hljs-params">createdBy: <span class="hljs-type">String</span>, version: <span class="hljs-type">Int</span> = 1</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Document</span>(<span class="hljs-params">id: <span class="hljs-type">String</span>, @flatten audit: <span class="hljs-type">Audit</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-type">Document</span>(<span class="hljs-string">"doc-1"</span>, <span class="hljs-type">Audit</span>(<span class="hljs-string">"ada"</span>, <span class="hljs-number">2</span>)).toJson()
+<span class="hljs-comment">// {"id":"doc-1","createdBy":"ada","version":2}</span>
+</code>
+          </pre>
+     <ul>
+      <li>Error paths point at the real JSON keys, e.g. <code>$.createdBy</code>.</li>
+      <li>Defaults of the flattened fields work as usual. A default on the <code>@flatten</code> parameter itself is used only if <em>none</em> of its fields are present.</li>
+      <li>The flattened type must be a case class. Nesting <code>@flatten</code> works, but recursion doesn't.</li>
+      <li>Duplicate keys (e.g. both classes having an <code>id</code>) are rejected at <strong>compile time</strong>, as is a field clashing with a sum type's discriminator.</li>
+     </ul>
+     <h2 id="other">@other<a href="#other" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>@other</code> on a <code>Map[String, Json]</code> parameter collects every key that no other field claims.
+      <br>
+      When writing, those keys are written back as normal fields. This lets you round-trip JSON with fields you don't model:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Document</span>(<span class="hljs-params">
+    id: <span class="hljs-type">String</span>,
+    @other extra: <span class="hljs-type">Map</span>[<span class="hljs-type">String</span>, <span class="hljs-type">Json</span>]
+</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+</code>
+          </pre>
+     <ul>
+      <li>Only one <code>@other</code> field is allowed per class, and it can't sit inside a <code>@flatten</code>ed class.</li>
+      <li>Writing fails with a <code>TupsonException</code> if <code>extra</code> contains a key that's also a declared field.</li>
+      <li>Values are <a href="https://sake92.github.io/tupson/reference/dynamic-json.html">dynamic JSON</a> and keep their original key order.</li>
+     </ul>
+     <h2 id="how-tos">How-tos<a href="#how-tos" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><a href="https://sake92.github.io/tupson/howtos/flatten.html">Sharing fields with @flatten</a></li>
+      <li><a href="https://sake92.github.io/tupson/howtos/other-fields.html">Keeping unknown fields with @other</a></li>
+     </ul>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/reference/case-classes.html">⬅️ Case Classes</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/sum-types.html">Sum Types ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#flatten-and-other">Flatten and Other</a>
+         <ul>
+          <li><a href="#flatten">@flatten</a></li>
+          <li><a href="#other">@other</a></li>
+          <li><a href="#how-tos">How-tos</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Tupson Documentation</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/tupson/scripts/code-copy.js"></script>
+ </body>
+</html>

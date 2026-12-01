@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Round-trip JSON objects with fields you don't model, or detect unexpected keys">
+  <title>Keeping unknown fields with @other | Tupson Documentation</title>
+  <link rel="shortcut icon" href="https://sake92.github.io/tupson/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/tupson/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/tupson/">Tupson Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/tupson/tutorials">Tutorials</a> <a href="https://sake92.github.io/tupson/howtos">How-Tos</a> <a href="https://sake92.github.io/tupson/reference">Reference</a> <a href="https://sake92.github.io/tupson/philosophy">Philosophy</a>
+    </div>
+    <form action="https://sake92.github.io/tupson/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="keeping-unknown-fields-with-other">Keeping unknown fields with @other<a href="#keeping-unknown-fields-with-other" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>By default Tupson ignores keys that your case class doesn't declare.
+      <br>
+      That's usually what you want, but it <strong>loses data</strong> when you read an object, change it, and write it back.
+      <br>
+      For example, a settings file that a newer version of your app has added keys to, or a document you proxy to another service.</p>
+     <p>Add a <code>Map[String, Json]</code> field annotated with <code>@other</code>. It collects every key that no other field claims, and writes them back as normal sibling keys:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Settings</span>(<span class="hljs-params">
+    theme: <span class="hljs-type">String</span>,
+    @other rest: <span class="hljs-type">Map</span>[<span class="hljs-type">String</span>, <span class="hljs-type">Json</span>]
+</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-keyword">val</span> settings = stored.parseJson[<span class="hljs-type">Settings</span>]
+settings.copy(theme = <span class="hljs-string">"dark"</span>).toJson() <span class="hljs-comment">// all unknown keys are still there</span>
+</code>
+          </pre>
+     <p>The values are <a href="https://sake92.github.io/tupson/reference/dynamic-json.html">dynamic JSON</a>, so you can inspect them too. That also gives you a <strong>strict mode</strong>: check <code>rest</code> and reject keys you don't expect.</p>
+     <p>Things to know:</p>
+     <ul>
+      <li>With no unknown keys, the field is simply an empty map.</li>
+      <li>The field must be exactly <code>Map[String, Json]</code>. Any other type, e.g. <code>Map[String, Int]</code> or <code>Json</code>, is a compile error.</li>
+      <li>Only one <code>@other</code> field is allowed per class.</li>
+      <li>The keys keep their original order.</li>
+      <li>Writing fails with a <code>TupsonException</code> if the map contains a key that's also a declared field.</li>
+     </ul>
+     <h2 id="full-example">Full example<a href="#full-example" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <!-- example:start examples/src/main/scala/otherFields.scala -->
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+
+<span class="hljs-comment">// We only care about `theme`, but the settings file has many more keys,</span>
+<span class="hljs-comment">// some written by newer versions of the app.</span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Settings</span>(<span class="hljs-params">
+    theme: <span class="hljs-type">String</span>,
+    @other rest: <span class="hljs-type">Map</span>[<span class="hljs-type">String</span>, <span class="hljs-type">Json</span>]
+</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">otherFields</span></span>: <span class="hljs-type">Unit</span> = {
+  <span class="hljs-keyword">val</span> stored = <span class="hljs-string">"""{"theme":"light","fontSize":14,"plugins":["git"],"beta":{"newEditor":true}}"""</span>
+
+  <span class="hljs-keyword">val</span> settings = stored.parseJson[<span class="hljs-type">Settings</span>]
+  println(settings.rest.keys.mkString(<span class="hljs-string">", "</span>))
+  <span class="hljs-comment">// fontSize, plugins, beta</span>
+
+  <span class="hljs-comment">// Change what we know, write everything back: unknown keys survive the round trip.</span>
+  println(settings.copy(theme = <span class="hljs-string">"dark"</span>).toJson())
+  <span class="hljs-comment">// {"theme":"dark","fontSize":14,"plugins":["git"],"beta":{"newEditor":true}}</span>
+
+  <span class="hljs-comment">// Or be strict, and reject keys you don't expect.</span>
+  <span class="hljs-keyword">val</span> unexpected = settings.rest.keySet -- <span class="hljs-type">Set</span>(<span class="hljs-string">"fontSize"</span>, <span class="hljs-string">"plugins"</span>)
+  <span class="hljs-keyword">if</span> unexpected.nonEmpty <span class="hljs-keyword">then</span> println(<span class="hljs-string">s"Unknown settings: <span class="hljs-subst">${unexpected.mkString(", ")}</span>"</span>)
+  <span class="hljs-comment">// Unknown settings: beta</span>
+}
+</code>
+          </pre>
+     <!-- example:end -->
+     <p>See also the <a href="https://sake92.github.io/tupson/reference/object-annotations.html">reference</a> for all the rules.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/howtos/flatten.html">⬅️ Sharing Fields with @flatten</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/howtos/weird-key-names.html">Weird Key Names ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#keeping-unknown-fields-with-other">Keeping unknown fields with @other</a>
+         <ul>
+          <li><a href="#full-example">Full example</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Tupson Documentation</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/tupson/scripts/code-copy.js"></script>
+ </body>
+</html>

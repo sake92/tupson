@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Writing a JsonRW for a non-case class, or a validated wrapper type">
+  <title>Codecs for plain classes | Tupson Documentation</title>
+  <link rel="shortcut icon" href="https://sake92.github.io/tupson/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/tupson/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/tupson/">Tupson Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/tupson/tutorials">Tutorials</a> <a href="https://sake92.github.io/tupson/howtos">How-Tos</a> <a href="https://sake92.github.io/tupson/reference">Reference</a> <a href="https://sake92.github.io/tupson/philosophy">Philosophy</a>
+    </div>
+    <form action="https://sake92.github.io/tupson/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="codecs-for-plain-classes">Codecs for plain classes<a href="#codecs-for-plain-classes" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p><code>derives JsonRW</code> works for case classes, enums and sealed traits.
+      <br>
+      A "normal" class like <code>class Money(val amount: Long, val currency: String)</code> has no <code>Mirror</code>, so it can't derive a codec.</p>
+     <p>Instead, take a codec Tupson already has and <strong>map</strong> it:</p>
+     <ul>
+      <li><code>bimap(read)(write)</code> converts in both directions. Use it when every value of the source type is valid.</li>
+      <li><code>emap(read)(write)</code> is the same, but <code>read</code> returns <code>Either[String, B]</code>. A <code>Left(message)</code> becomes a normal path-aware <code>ParseError</code>, so validation errors are collected together with other field errors.</li>
+     </ul>
+     <p>Put the <code>given</code> in the companion object, so it's found without any import.</p>
+     <h2 id="a-plain-class-as-a-json-object">A plain class as a JSON object<a href="#a-plain-class-as-a-json-object" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Pick a type with the JSON shape you want. A <a href="https://sake92.github.io/tupson/reference/named-tuples.html">named tuple</a> works well, because it needs no extra declarations:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Money</span>(<span class="hljs-params">val amount: <span class="hljs-type">Long</span>, val currency: <span class="hljs-type">String</span></span>)</span>
+
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Money</span> </span>{
+  <span class="hljs-keyword">given</span> <span class="hljs-type">JsonRW</span>[<span class="hljs-type">Money</span>] =
+    <span class="hljs-type">JsonRW</span>[(amount: <span class="hljs-type">Long</span>, currency: <span class="hljs-type">String</span>)].bimap(t =&gt; <span class="hljs-type">Money</span>(t.amount, t.currency))(m =&gt;
+      (amount = m.amount, currency = m.currency)
+    )
+}
+</code>
+          </pre>
+     <p>A private case class works just as well:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Money</span> </span>{
+  <span class="hljs-keyword">private</span> <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MoneyJson</span>(<span class="hljs-params">amount: <span class="hljs-type">Long</span>, currency: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+  <span class="hljs-keyword">given</span> <span class="hljs-type">JsonRW</span>[<span class="hljs-type">Money</span>] =
+    <span class="hljs-type">JsonRW</span>[<span class="hljs-type">MoneyJson</span>].bimap(j =&gt; <span class="hljs-type">Money</span>(j.amount, j.currency))(m =&gt; <span class="hljs-type">MoneyJson</span>(m.amount, m.currency))
+}
+</code>
+          </pre>
+     <h2 id="a-wrapper-as-a-json-string">A wrapper as a JSON string<a href="#a-wrapper-as-a-json-string" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Map a scalar codec to write a wrapper type as a bare value, with validation:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Email</span>(<span class="hljs-params">value: <span class="hljs-type">String</span></span>)</span>
+
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Email</span> </span>{
+  <span class="hljs-keyword">given</span> <span class="hljs-type">JsonRW</span>[<span class="hljs-type">Email</span>] = <span class="hljs-type">JsonRW</span>[<span class="hljs-type">String</span>].emap { value =&gt;
+    <span class="hljs-keyword">if</span> value.contains('@') <span class="hljs-keyword">then</span> <span class="hljs-type">Right</span>(<span class="hljs-type">Email</span>(value)) <span class="hljs-keyword">else</span> <span class="hljs-type">Left</span>(<span class="hljs-string">"must contain @"</span>)
+  }(_.value)
+}
+</code>
+          </pre>
+     <p>The same works for opaque types and Scala 2-style value classes.</p>
+     <h2 id="full-example">Full example<a href="#full-example" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Custom codecs compose with derived ones: <code>Invoice</code> derives its codec, and uses <code>Money</code>, <code>Email</code> and the built-in <code>LocalDate</code> codec for its fields.</p>
+     <!-- example:start examples/src/main/scala/customCodecs.scala -->
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.time.<span class="hljs-type">LocalDate</span>
+<span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+
+<span class="hljs-comment">// A plain (non-case) class: `derives JsonRW` only works for case classes,</span>
+<span class="hljs-comment">// so we map it to and from a shape Tupson already knows.</span>
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Money</span>(<span class="hljs-params">val amount: <span class="hljs-type">Long</span>, val currency: <span class="hljs-type">String</span></span>) </span>{
+  <span class="hljs-keyword">override</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">toString</span></span>: <span class="hljs-type">String</span> = <span class="hljs-string">s"Money(<span class="hljs-subst">$amount</span>, <span class="hljs-subst">$currency</span>)"</span>
+}
+
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Money</span> </span>{
+  <span class="hljs-comment">// Reuse a derived codec of a named tuple with the same fields.</span>
+  <span class="hljs-keyword">given</span> <span class="hljs-type">JsonRW</span>[<span class="hljs-type">Money</span>] =
+    <span class="hljs-type">JsonRW</span>[(amount: <span class="hljs-type">Long</span>, currency: <span class="hljs-type">String</span>)].bimap(t =&gt; <span class="hljs-type">Money</span>(t.amount, t.currency))(m =&gt;
+      (amount = m.amount, currency = m.currency)
+    )
+}
+
+<span class="hljs-comment">// A wrapper that should be written as a plain JSON string, with validation.</span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Email</span>(<span class="hljs-params">value: <span class="hljs-type">String</span></span>)</span>
+
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Email</span> </span>{
+  <span class="hljs-keyword">given</span> <span class="hljs-type">JsonRW</span>[<span class="hljs-type">Email</span>] = <span class="hljs-type">JsonRW</span>[<span class="hljs-type">String</span>].emap { value =&gt;
+    <span class="hljs-keyword">if</span> value.contains('@') <span class="hljs-keyword">then</span> <span class="hljs-type">Right</span>(<span class="hljs-type">Email</span>(value)) <span class="hljs-keyword">else</span> <span class="hljs-type">Left</span>(<span class="hljs-string">"must contain @"</span>)
+  }(_.value)
+}
+
+<span class="hljs-comment">// Custom codecs compose with derived ones.</span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Invoice</span>(<span class="hljs-params">to: <span class="hljs-type">Email</span>, total: <span class="hljs-type">Money</span>, due: <span class="hljs-type">LocalDate</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">customCodecs</span></span>: <span class="hljs-type">Unit</span> = {
+  <span class="hljs-keyword">val</span> invoice = <span class="hljs-type">Invoice</span>(<span class="hljs-type">Email</span>(<span class="hljs-string">"ada@example.org"</span>), <span class="hljs-type">Money</span>(<span class="hljs-number">4200</span>, <span class="hljs-string">"EUR"</span>), <span class="hljs-type">LocalDate</span>.of(<span class="hljs-number">2026</span>, <span class="hljs-number">12</span>, <span class="hljs-number">31</span>))
+  <span class="hljs-keyword">val</span> json = invoice.toJson()
+  println(json)
+  <span class="hljs-comment">// {"to":"ada@example.org","total":{"amount":4200,"currency":"EUR"},"due":"2026-12-31"}</span>
+
+  println(json.parseJson[<span class="hljs-type">Invoice</span>])
+  <span class="hljs-comment">// Invoice(Email(ada@example.org),Money(4200, EUR),2026-12-31)</span>
+
+  <span class="hljs-keyword">try</span> <span class="hljs-string">"""{"to":"ada","total":{"amount":1,"currency":"EUR"},"due":"2026-12-31"}"""</span>.parseJson[<span class="hljs-type">Invoice</span>]
+  <span class="hljs-keyword">catch</span> { <span class="hljs-keyword">case</span> e: <span class="hljs-type">ParsingException</span> =&gt; println(e.errors) }
+  <span class="hljs-comment">// Vector(ParseError($.to,must contain @,None))</span>
+}
+</code>
+          </pre>
+     <!-- example:end -->
+     <div role="group">
+      <span></span> <span></span> <a role="button" href="https://sake92.github.io/tupson/howtos/flatten.html">Sharing Fields with @flatten ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#codecs-for-plain-classes">Codecs for plain classes</a>
+         <ul>
+          <li><a href="#a-plain-class-as-a-json-object">A plain class as a JSON object</a></li>
+          <li><a href="#a-wrapper-as-a-json-string">A wrapper as a JSON string</a></li>
+          <li><a href="#full-example">Full example</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Tupson Documentation</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/tupson/scripts/code-copy.js"></script>
+ </body>
+</html>

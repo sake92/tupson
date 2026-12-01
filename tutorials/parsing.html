@@ -42,7 +42,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Let's start with a simple <code>case class MyData</code>.
       <br>
       The class needs to derive the <code>JsonRW</code> typeclass.</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{<span class="hljs-keyword">given</span>, *}
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MyData</span>(<span class="hljs-params">
     bln: <span class="hljs-type">Boolean</span>,
@@ -56,39 +56,47 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 <span class="hljs-comment">// MyData(true,5,dsds)</span>
 </code>
           </pre>
-     <h2 id="general-errors">General errors<a href="#general-errors" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>If parsing fails you will get a <code>TupsonException</code>:</p>
+     <p><code>parseJson[T]</code> also works on an <code>Array[Byte]</code> and a <code>java.io.InputStream</code> (read as UTF-8; the stream is left open).
+      <br>
+      For large arrays or NDJSON, see <a href="https://sake92.github.io/tupson/tutorials/streaming.html">streaming</a>.</p>
+     <h2 id="malformed-json">Malformed JSON<a href="#malformed-json" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>If the input is not valid JSON, you will get a <code>TupsonException</code>:</p>
      <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">"""{ "bln":true """</span>.parseJson[<span class="hljs-type">MyData</span>]
-<span class="hljs-comment">// TupsonException: incomplete JSON</span>
+<span class="hljs-comment">// TupsonException: JSON parsing exception</span>
 </code>
           </pre>
+     <p>The underlying parser error, with its position, is available as the exception's <code>getCause</code>.</p>
      <h2 id="specific-errors">Specific errors<a href="#specific-errors" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Tupson will give you the most specific error(s) as possible:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">"""{ "bln":123 }"""</span> .parseJson[<span class="hljs-type">MyData</span>]
-<span class="hljs-comment">// Key '$.bln' with value '123' should be Boolean but it is Number; Key '$.int' is missing; Key '$.s' is missing</span>
+     <p>If the JSON is valid but doesn't match the type, Tupson reports as many specific errors as it can, instead of stopping at the first one:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">"""{ "bln":123 }"""</span>.parseJson[<span class="hljs-type">MyData</span>]
+<span class="hljs-comment">// ParsingException: Key '$.bln' with value '123' should be Boolean but it is Number; Key '$.int' is missing; Key '$.s' is missing</span>
 </code>
           </pre>
+     <p>At most 10 errors are collected per document, so a huge bad input doesn't produce a huge exception.
+      <br>
+      A key that appears twice in the same object is always rejected.</p>
      <h2 id="collecting-errors">Collecting errors<a href="#collecting-errors" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>You can catch <code>ParsingException</code> to collect the errors.
       <br>
-      This exception contains <code>errors: Seq[ParseError]</code>, list of errors that happened while parsing.
+      This exception contains <code>errors: Seq[ParseError]</code>, the errors that happened while parsing.
       <br>
-      Every <code>ParseError</code> object contains a <a href="https://www.ietf.org/archive/id/draft-goessner-dispatch-jsonpath-00.html#name-jsonpath-examples">JSONPath</a> path to the field which has errors in it.
-      <br>
-      You saw some of it in the error stacktrace above.</p>
+      Every <code>ParseError</code> contains a <a href="https://www.ietf.org/archive/id/draft-goessner-dispatch-jsonpath-00.html#name-jsonpath-examples">JSONPath</a> path to the field which has errors in it.</p>
      <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">try</span> {
-  <span class="hljs-string">"""{ "bln":123 } """</span> .parseJson[<span class="hljs-type">MyData</span>]
+  <span class="hljs-string">"""{ "bln":123 }"""</span>.parseJson[<span class="hljs-type">MyData</span>]
 } <span class="hljs-keyword">catch</span> {
   <span class="hljs-keyword">case</span> pe: <span class="hljs-type">ParsingException</span> =&gt;
-    <span class="hljs-keyword">val</span> errors = pe.errors.mkString(<span class="hljs-string">"\\n"</span>)
-    println(<span class="hljs-string">s"errors:\\n<span class="hljs-subst">${errors}</span>"</span>)
+    println(pe.errors.mkString(<span class="hljs-string">"\n"</span>))
 }
-<span class="hljs-comment">// errors:</span>
 <span class="hljs-comment">// ParseError($.bln,should be Boolean but it is Number,Some(123))</span>
 <span class="hljs-comment">// ParseError($.int,is missing,None)</span>
 <span class="hljs-comment">// ParseError($.s,is missing,None)</span>
 </code>
           </pre>
+     <p>That makes it easy to map errors to form fields, or return them in an API response.</p>
+     <p>Missing keys don't always fail: see <a href="https://sake92.github.io/tupson/reference/case-classes.html#missing-keys">case classes</a> for how defaults are filled in.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/tutorials/writing.html">⬅️ Writing</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/tutorials/streaming.html">Streaming ➡️</a>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>
@@ -97,7 +105,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <ul>
         <li><a href="#parsing">Parsing</a>
          <ul>
-          <li><a href="#general-errors">General errors</a></li>
+          <li><a href="#malformed-json">Malformed JSON</a></li>
           <li><a href="#specific-errors">Specific errors</a></li>
           <li><a href="#collecting-errors">Collecting errors</a></li>
          </ul></li>

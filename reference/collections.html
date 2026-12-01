@@ -39,28 +39,53 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="collections">Collections<a href="#collections" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p><code>Seq[T]</code>, <code>List[T]</code>, <code>Set[T]</code>, <code>Array[T]</code> are supported.</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-type">Seq</span>.empty[<span class="hljs-type">String</span>].toJson
+     <p><code>Seq[T]</code>, <code>List[T]</code>, <code>Set[T]</code> and <code>Array[T]</code> are written as JSON arrays.</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-type">Seq</span>.empty[<span class="hljs-type">String</span>].toJson()
 <span class="hljs-comment">// []</span>
 
-<span class="hljs-type">Seq</span>(<span class="hljs-string">"a"</span>, <span class="hljs-string">"b"</span>).toJson
+<span class="hljs-type">Seq</span>(<span class="hljs-string">"a"</span>, <span class="hljs-string">"b"</span>).toJson()
 <span class="hljs-comment">// ["a","b"]</span>
 </code>
           </pre>
      <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">""" [] """</span>.parseJson[<span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>]]
-<span class="hljs-comment">// Seq()</span>
+<span class="hljs-comment">// List()</span>
 
 <span class="hljs-string">""" ["a","b"] """</span>.parseJson[<span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>]]
-<span class="hljs-comment">// Seq(a,b)</span>
+<span class="hljs-comment">// List(a, b)</span>
 </code>
           </pre>
+     <p>Errors point at the failing element:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">""" [1, "two", 3] """</span>.parseJson[<span class="hljs-type">List</span>[<span class="hljs-type">Int</span>]]
+<span class="hljs-comment">// ParsingException: Key '$[1]' with value '"two"' should be Int but it is String</span>
+</code>
+          </pre>
+     <h2 id="missing-vs-null">Missing vs null<a href="#missing-vs-null" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>As a case class field, a <strong>missing</strong> collection key parses as an empty collection.
+      <br>
+      An explicit <code>null</code> is an error, since <code>null</code> is not an array. Use <code>Option[Seq[T]]</code> if you need to tell them apart.</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Batch</span>(<span class="hljs-params">items: <span class="hljs-type">List</span>[<span class="hljs-type">Int</span>]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-string">"{}"</span>.parseJson[<span class="hljs-type">Batch</span>]
+<span class="hljs-comment">// Batch(List())</span>
+
+<span class="hljs-string">"""{"items":null}"""</span>.parseJson[<span class="hljs-type">Batch</span>]
+<span class="hljs-comment">// ParsingException: Key '$.items' with value 'null' should be List but it is Null</span>
+</code>
+          </pre>
+     <p>For very large top-level arrays, see <a href="https://sake92.github.io/tupson/tutorials/streaming.html">streaming</a>.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/reference/literal-types.html">⬅️ Literal Types</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/maps.html">Maps ➡️</a>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#collections">Collections</a></li>
+        <li><a href="#collections">Collections</a>
+         <ul>
+          <li><a href="#missing-vs-null">Missing vs null</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>

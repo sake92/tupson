@@ -51,8 +51,18 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 <span class="hljs-string">""" "bla" """</span>.parseJson[<span class="hljs-type">Int</span> | <span class="hljs-type">String</span> | <span class="hljs-type">Boolean</span>]
 <span class="hljs-comment">// "bla": String</span>
+
+<span class="hljs-keyword">val</span> value: <span class="hljs-type">Int</span> | <span class="hljs-type">String</span> = <span class="hljs-string">"abc"</span>
+value.toJson()
+<span class="hljs-comment">// "abc"</span>
 </code>
           </pre>
+     <p>Order matters when alternatives overlap: put the more specific type first.
+      <br>
+      Union members need distinct runtime classes for writing, so prefer <a href="https://sake92.github.io/tupson/reference/literal-types.html">literal types</a> like <code>"on" | "off"</code> over generic types like <code>List[Int] | List[String]</code>.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/reference/sum-types.html">⬅️ Sum Types</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/named-tuples.html">Named Tuples ➡️</a>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>

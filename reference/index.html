@@ -40,36 +40,93 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="reference">Reference<a href="#reference" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <ul>
+      <li><a href="#built-in-types">Built-in Types</a></li>
       <li><a href="https://sake92.github.io/tupson/reference/option.html">Option</a></li>
       <li><a href="https://sake92.github.io/tupson/reference/literal-types.html">Literal Types</a></li>
       <li><a href="https://sake92.github.io/tupson/reference/collections.html">Collections</a></li>
       <li><a href="https://sake92.github.io/tupson/reference/maps.html">Maps</a></li>
       <li><a href="https://sake92.github.io/tupson/reference/simple-enums.html">Simple Enums</a></li>
       <li><a href="https://sake92.github.io/tupson/reference/case-classes.html">Case Classes</a></li>
+      <li><a href="https://sake92.github.io/tupson/reference/object-annotations.html">Flatten and Other</a></li>
       <li><a href="https://sake92.github.io/tupson/reference/sum-types.html">Sum Types</a></li>
       <li><a href="https://sake92.github.io/tupson/reference/union-types.html">Union Types</a></li>
       <li><a href="https://sake92.github.io/tupson/reference/named-tuples.html">Named Tuples</a></li>
       <li><a href="https://sake92.github.io/tupson/reference/dynamic-json.html">Dynamic Json</a></li>
      </ul>
-     <p>Simple types: <code>Int</code>, <code>Double</code>, <code>Boolean</code>, <code>String</code> etc work out of the box.</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{<span class="hljs-keyword">given</span>, *}
-
-<span class="hljs-comment">// write a value to JSON string</span>
-<span class="hljs-keyword">val</span> myValue = <span class="hljs-number">123</span>
-println(<span class="hljs-number">123.</span>toJson) <span class="hljs-comment">// 123</span>
-
-<span class="hljs-comment">// parse a value from JSON string</span>
-<span class="hljs-keyword">val</span> myParsedValue = <span class="hljs-string">"""123"""</span>.parseJson[<span class="hljs-type">Int</span>]
-println(myParsedValue) <span class="hljs-comment">// 123</span>
+     <h2 id="api-at-a-glance">API at a glance<a href="#api-at-a-glance" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>All of it comes from one import:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 </code>
           </pre>
+     <table>
+      <thead>
+       <tr>
+        <th>Call</th>
+        <th>What it does</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>value.toJson(spaces = 0, sort = false)</code></td>
+        <td>write to a <code>String</code>; compact and in declaration order by default</td>
+       </tr>
+       <tr>
+        <td><code>value.writeJson(out, spaces, sort)</code></td>
+        <td>write UTF-8 to an <code>OutputStream</code> (flushed, not closed)</td>
+       </tr>
+       <tr>
+        <td><code>values.writeJsonArray(out)</code> / <code>values.writeJsonLines(out)</code></td>
+        <td><a href="https://sake92.github.io/tupson/tutorials/streaming.html">stream</a> a JSON array / NDJSON</td>
+       </tr>
+       <tr>
+        <td><code>string.parseJson[T]</code></td>
+        <td>parse a <code>String</code>; also works on <code>Array[Byte]</code> and <code>InputStream</code></td>
+       </tr>
+       <tr>
+        <td><code>in.parseJsonArray[T]</code> / <code>in.parseJsonLines[T]</code></td>
+        <td>lazily <a href="https://sake92.github.io/tupson/tutorials/streaming.html">stream</a> values from an <code>InputStream</code></td>
+       </tr>
+       <tr>
+        <td><code>JsonRW[A].bimap(...)(...)</code> / <code>.emap(...)(...)</code></td>
+        <td>build a <a href="https://sake92.github.io/tupson/howtos/plain-classes.html">custom codec</a> from an existing one</td>
+       </tr>
+      </tbody>
+     </table>
+     <h2 id="built-in-types">Built-in types<a href="#built-in-types" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>These work out of the box, on JVM, Scala.js and Scala Native unless noted:</p>
+     <ul>
+      <li><code>String</code>, <code>Char</code>, <code>Boolean</code>, <code>Int</code>, <code>Long</code>, <code>Float</code>, <code>Double</code></li>
+      <li><code>java.math.BigDecimal</code>, <code>java.math.BigInteger</code> (exact, written as JSON numbers)</li>
+      <li><code>java.util.UUID</code>, <code>java.net.URI</code>, <code>java.net.URL</code></li>
+      <li><code>java.util.Currency</code>, <code>java.util.Locale</code> (JVM only)</li>
+      <li><code>java.time</code>: <code>Instant</code>, <code>Duration</code>, <code>Period</code>, <code>LocalDate</code>, <code>LocalTime</code>, <code>LocalDateTime</code>, <code>OffsetDateTime</code>, <code>OffsetTime</code>, <code>ZonedDateTime</code>, <code>ZoneId</code>, <code>ZoneOffset</code>, <code>YearMonth</code>, <code>MonthDay</code>, <code>Year</code>, <code>Month</code>, <code>DayOfWeek</code>, written as their ISO-8601 strings (on Scala.js/Native this needs <a href="https://github.com/cquiroz/scala-java-time">scala-java-time</a>)</li>
+      <li><code>Option</code>, <code>Seq</code>, <code>List</code>, <code>Set</code>, <code>Array</code>, <code>Map[String, T]</code></li>
+      <li><code>Json</code>, <code>Patch[T]</code>, literal types, union types, named tuples</li>
+     </ul>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-number">123.</span>toJson() <span class="hljs-comment">// 123</span>
+<span class="hljs-string">"""123"""</span>.parseJson[<span class="hljs-type">Int</span>] <span class="hljs-comment">// 123</span>
+
+java.time.<span class="hljs-type">LocalDate</span>.of(<span class="hljs-number">2026</span>, <span class="hljs-number">12</span>, <span class="hljs-number">31</span>).toJson() <span class="hljs-comment">// "2026-12-31"</span>
+</code>
+          </pre>
+     <h2 id="errors">Errors<a href="#errors" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Parsing throws a <code>TupsonException</code>:</p>
+     <ul>
+      <li>malformed JSON throws a plain <code>TupsonException("JSON parsing exception")</code>, with the underlying cause attached</li>
+      <li>JSON that doesn't fit the type throws a <code>ParsingException</code> (a subclass), with <code>errors: Seq[ParseError]</code>. Each <code>ParseError(path, msg, value)</code> has a <a href="https://www.ietf.org/archive/id/draft-goessner-dispatch-jsonpath-00.html">JSONPath</a> like <code>$.items[2].name</code>. At most 10 errors are collected per document.</li>
+     </ul>
     </div>
     <aside aria-label="On this page">
      <details open>
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#reference">Reference</a></li>
+        <li><a href="#reference">Reference</a>
+         <ul>
+          <li><a href="#api-at-a-glance">API at a glance</a></li>
+          <li><a href="#built-in-types">Built-in types</a></li>
+          <li><a href="#errors">Errors</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>

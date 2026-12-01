@@ -39,11 +39,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="maps">Maps<a href="#maps" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p><code>Map[String, T]</code> work as you expect.</p>
+     <p><code>Map[String, T]</code> is written as a JSON object.</p>
      <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-type">Map</span>(
-    <span class="hljs-string">"a"</span> -&gt; <span class="hljs-number">5</span>,
-    <span class="hljs-string">"b"</span> -&gt; <span class="hljs-number">123</span>
-).toJson
+  <span class="hljs-string">"a"</span> -&gt; <span class="hljs-number">5</span>,
+  <span class="hljs-string">"b"</span> -&gt; <span class="hljs-number">123</span>
+).toJson()
 <span class="hljs-comment">// {"a":5,"b":123}</span>
 </code>
           </pre>
@@ -51,9 +51,13 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 <span class="hljs-comment">// Map(a -&gt; 5, b -&gt; 123)</span>
 </code>
           </pre>
-     <p>Maps are limited in the sense that the values have to be of same type.
+     <p>Duplicate keys are rejected, and a missing <code>Map</code> field in a case class parses as an empty map.</p>
+     <p>Maps are limited in the sense that the values have to be of the same type.
       <br>
-      If you need them different, consider using <a href="${CaseClasses.ref}">case classes</a> or <a href="${DynamicJson.ref}">dynamic JSON values</a>.</p>
+      If you need them different, consider using <a href="https://sake92.github.io/tupson/reference/case-classes.html">case classes</a> or <a href="https://sake92.github.io/tupson/reference/dynamic-json.html">dynamic JSON values</a>.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/reference/collections.html">⬅️ Collections</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/simple-enums.html">Simple Enums ➡️</a>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>

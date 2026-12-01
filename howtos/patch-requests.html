@@ -47,33 +47,19 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
           </pre>
      <p>When a frontend sends a PATCH request without a field, it expects the existing value to remain unchanged. Model whether a field was sent separately from whether its value is nullable.</p>
      <p>That distinction is awkward in many Scala JSON libraries. A field codec is often only asked to produce a JSON value, so it cannot say “omit my enclosing key” when the field should be left unchanged; doing so requires a custom product encoder.</p>
-     <p>Use a two-state <code>Patch[T]</code> with Tupson. Its <code>shouldWriteField</code> hook lets the codec omit a <code>Keep</code> field when serializing an object. Use <code>Patch[String]</code> for required fields and <code>Patch[Option[String]]</code> for nullable fields, so JSON <code>null</code> becomes <code>Set(None)</code>.</p>
-     <p>The following runnable example defines the codec, parses a request body, and writes a patch. A missing key becomes <code>Keep</code>. A present value becomes <code>Set</code>, including <code>Set(None)</code> for an explicit <code>null</code> in a nullable field.</p>
+     <p>Tupson has a built-in two-state <code>Patch[T]</code> type for this:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">enum</span> <span class="hljs-type">Patch</span>[+<span class="hljs-type">A</span>]:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Keep</span>
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Set</span>(value: <span class="hljs-type">A</span>)
+</code>
+          </pre>
+     <ul>
+      <li>A missing key parses as <code>Patch.Keep</code>, and a present value as <code>Patch.Set(value)</code>.</li>
+      <li>When writing an object, <code>Keep</code> fields are omitted entirely.</li>
+      <li>Use <code>Patch[String]</code> for required fields, and <code>Patch[Option[String]]</code> for nullable fields, so JSON <code>null</code> becomes <code>Set(None)</code>.</li>
+     </ul>
      <!-- example:start examples/src/main/scala/patch.scala -->
      <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
-<span class="hljs-keyword">import</span> org.typelevel.jawn.ast.*
-
-<span class="hljs-comment">/** A field update for a JSON PATCH-style API.
-  *
-  * A missing key is [[Patch.Keep]] and a present value is [[Patch.Set]]. Use `Patch[Option[T]]` for nullable fields.
-  */</span>
-<span class="hljs-keyword">enum</span> <span class="hljs-type">Patch</span>[+<span class="hljs-type">T</span>]:
-  <span class="hljs-keyword">case</span> <span class="hljs-type">Set</span>(value: <span class="hljs-type">T</span>)
-  <span class="hljs-keyword">case</span> <span class="hljs-type">Keep</span>
-
-<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Patch</span></span>:
-  <span class="hljs-keyword">given</span> [<span class="hljs-type">T</span>](<span class="hljs-keyword">using</span> valueRW: <span class="hljs-type">JsonRW</span>[<span class="hljs-type">T</span>]): <span class="hljs-type">JsonRW</span>[<span class="hljs-type">Patch</span>[<span class="hljs-type">T</span>]] <span class="hljs-keyword">with</span>
-    <span class="hljs-keyword">override</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">write</span></span>(value: <span class="hljs-type">Patch</span>[<span class="hljs-type">T</span>]): <span class="hljs-type">JValue</span> = value <span class="hljs-keyword">match</span>
-      <span class="hljs-keyword">case</span> <span class="hljs-type">Set</span>(value) =&gt; valueRW.write(value)
-      <span class="hljs-keyword">case</span> <span class="hljs-type">Keep</span> =&gt;
-        <span class="hljs-keyword">throw</span> <span class="hljs-type">TupsonException</span>(<span class="hljs-string">"Patch.Keep can only be written as an object field"</span>)
-
-    <span class="hljs-keyword">override</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">shouldWriteField</span></span>(value: <span class="hljs-type">Patch</span>[<span class="hljs-type">T</span>]): <span class="hljs-type">Boolean</span> = value != <span class="hljs-type">Keep</span>
-
-    <span class="hljs-keyword">override</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">parse</span></span>(path: <span class="hljs-type">String</span>, jValue: <span class="hljs-type">JValue</span>): <span class="hljs-type">Patch</span>[<span class="hljs-type">T</span>] =
-      <span class="hljs-type">Set</span>(valueRW.parse(path, jValue))
-
-    <span class="hljs-keyword">override</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">default</span></span>: <span class="hljs-type">Option</span>[<span class="hljs-type">Patch</span>[<span class="hljs-type">T</span>]] = <span class="hljs-type">Some</span>(<span class="hljs-type">Keep</span>)
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">UserPatch</span>(<span class="hljs-params">name: <span class="hljs-type">Patch</span>[<span class="hljs-type">String</span>], address: <span class="hljs-type">Patch</span>[<span class="hljs-type">Option</span>[<span class="hljs-type">String</span>]]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 
@@ -82,14 +68,27 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   println(userPatch) <span class="hljs-comment">// UserPatch(Set(Ada), Set(None))</span>
 
   <span class="hljs-keyword">val</span> nameOnly = <span class="hljs-type">UserPatch</span>(<span class="hljs-type">Patch</span>.<span class="hljs-type">Set</span>(<span class="hljs-string">"Ada"</span>), <span class="hljs-type">Patch</span>.<span class="hljs-type">Keep</span>)
-  println(nameOnly.toJson(spaces = <span class="hljs-number">0</span>)) <span class="hljs-comment">// {"name":"Ada"}</span>
+  println(nameOnly.toJson()) <span class="hljs-comment">// {"name":"Ada"}</span>
 
   <span class="hljs-keyword">val</span> noChanges = <span class="hljs-type">UserPatch</span>(<span class="hljs-type">Patch</span>.<span class="hljs-type">Keep</span>, <span class="hljs-type">Patch</span>.<span class="hljs-type">Keep</span>)
-  println(noChanges.toJson(spaces = <span class="hljs-number">0</span>)) <span class="hljs-comment">// {}</span>
+  println(noChanges.toJson()) <span class="hljs-comment">// {}</span>
 </code>
           </pre>
      <!-- example:end -->
+     <p>Applying the patch is then plain Scala:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">User</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, address: <span class="hljs-type">Option</span>[<span class="hljs-type">String</span>]</span>)</span>
+
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">applyPatch</span></span>(user: <span class="hljs-type">User</span>, patch: <span class="hljs-type">UserPatch</span>): <span class="hljs-type">User</span> =
+  user.copy(
+    name = patch.name <span class="hljs-keyword">match</span> { <span class="hljs-keyword">case</span> <span class="hljs-type">Patch</span>.<span class="hljs-type">Set</span>(v) =&gt; v; <span class="hljs-keyword">case</span> <span class="hljs-type">Patch</span>.<span class="hljs-type">Keep</span> =&gt; user.name },
+    address = patch.address <span class="hljs-keyword">match</span> { <span class="hljs-keyword">case</span> <span class="hljs-type">Patch</span>.<span class="hljs-type">Set</span>(v) =&gt; v; <span class="hljs-keyword">case</span> <span class="hljs-type">Patch</span>.<span class="hljs-type">Keep</span> =&gt; user.address }
+  )
+</code>
+          </pre>
      <p>Use <code>Patch</code> only as an object field. A top-level <code>Patch.Keep</code> has no JSON representation and fails to write.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/howtos/back-compat.html">⬅️ Backwards Compatibility</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/howtos/openapi-codegen.html">Generate Models from OpenAPI / JSON Schema ➡️</a>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>

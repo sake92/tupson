@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Reading and writing large JSON arrays and NDJSON with Tupson">
+  <title>Streaming | Tupson Documentation</title>
+  <link rel="shortcut icon" href="https://sake92.github.io/tupson/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/tupson/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/tupson/">Tupson Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/tupson/tutorials">Tutorials</a> <a href="https://sake92.github.io/tupson/howtos">How-Tos</a> <a href="https://sake92.github.io/tupson/reference">Reference</a> <a href="https://sake92.github.io/tupson/philosophy">Philosophy</a>
+    </div>
+    <form action="https://sake92.github.io/tupson/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="streaming">Streaming<a href="#streaming" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p><code>toJson()</code> and <code>parseJson[T]</code> work on whole documents in memory.
+      <br>
+      For big exports, log files or HTTP bodies with thousands of records, Tupson can stream values one at a time over <code>java.io.InputStream</code> / <code>OutputStream</code>.
+      <br>
+      Memory use is bounded by the largest <em>single value</em>, not the whole input.</p>
+     <p>Two layouts are supported:</p>
+     <ul>
+      <li>a top-level JSON <strong>array</strong>: <code>[{...},{...},...]</code></li>
+      <li><strong>NDJSON</strong> (newline-delimited JSON, also known as JSON Lines): one value per line</li>
+     </ul>
+     <h2 id="writing">Writing<a href="#writing" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Call <code>writeJsonArray</code> or <code>writeJsonLines</code> on any <code>Iterator</code> / <code>Iterable</code>. Values are encoded one by one, so an <code>Iterator</code> coming from a database cursor is never fully materialized.</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.nio.file.{<span class="hljs-type">Files</span>, <span class="hljs-type">Path</span>}
+<span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">LogEntry</span>(<span class="hljs-params">level: <span class="hljs-type">String</span>, message: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-keyword">val</span> entries: <span class="hljs-type">Iterator</span>[<span class="hljs-type">LogEntry</span>] = ???
+
+<span class="hljs-keyword">val</span> out = <span class="hljs-type">Files</span>.newOutputStream(<span class="hljs-type">Path</span>.of(<span class="hljs-string">"logs.ndjson"</span>))
+<span class="hljs-keyword">try</span> entries.writeJsonLines(out)
+<span class="hljs-keyword">finally</span> out.close()
+</code>
+          </pre>
+     <p>Both methods flush the stream at the end but <strong>do not close it</strong>, so you can keep writing to it (e.g. an HTTP response).
+      <br>
+      <code>writeJsonArray</code> accepts the same <code>spaces</code> and <code>sort</code> options as <code>toJson()</code>. <code>writeJsonLines</code> always writes compact values.</p>
+     <h2 id="reading">Reading<a href="#reading" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Call <code>parseJsonArray[T]</code> or <code>parseJsonLines[T]</code> on an <code>InputStream</code>.
+      <br>
+      You get back a <code>JsonStream[T]</code>, which is an <code>Iterator[T]</code> and an <code>AutoCloseable</code>:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> in = <span class="hljs-type">Files</span>.newInputStream(<span class="hljs-type">Path</span>.of(<span class="hljs-string">"logs.ndjson"</span>))
+<span class="hljs-keyword">val</span> stream = in.parseJsonLines[<span class="hljs-type">LogEntry</span>]
+<span class="hljs-keyword">try</span> stream.filter(_.level == <span class="hljs-string">"ERROR"</span>).foreach(println)
+<span class="hljs-keyword">finally</span> stream.close() <span class="hljs-comment">// also closes the InputStream</span>
+</code>
+          </pre>
+     <p>Nothing is read until you ask for the first value.
+      <br>
+      For NDJSON, blank lines are ignored, and any whitespace may separate the values.</p>
+     <h2 id="handling-invalid-values">Handling invalid values<a href="#handling-invalid-values" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>By default <code>next()</code> throws a <code>ParsingException</code> for the first value that doesn't match <code>T</code>.
+      <br>
+      Error paths include the value's position in the stream, e.g. <code>$[1].level</code>.</p>
+     <p>If you'd rather skip bad records and keep going, iterate over <code>results</code> instead.
+      <br>
+      It yields an <code>Either[ParsingException, T]</code> for every value:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes">stream.results.foreach {
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Right</span>(entry) =&gt; println(<span class="hljs-string">s"ok: <span class="hljs-subst">$entry</span>"</span>)
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Left</span>(error)  =&gt; println(<span class="hljs-string">s"skipped: <span class="hljs-subst">${error.getMessage}</span>"</span>)
+}
+</code>
+          </pre>
+     <p>Malformed JSON (a syntax error, not just a wrong type) always ends the stream with a <code>TupsonException</code>, because there's no reliable way to find where the next value starts.</p>
+     <h2 id="single-documents">Single documents<a href="#single-documents" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>For a single JSON document you can skip the <code>String</code> too:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> config = <span class="hljs-type">Files</span>.newInputStream(<span class="hljs-type">Path</span>.of(<span class="hljs-string">"config.json"</span>)).parseJson[<span class="hljs-type">MyConfig</span>] <span class="hljs-comment">// stream stays open</span>
+myConfig.writeJson(outputStream, spaces = <span class="hljs-number">2</span>) <span class="hljs-comment">// flushed, stays open</span>
+</code>
+          </pre>
+     <p><code>Array[Byte]</code> works as well: <code>bytes.parseJson[MyConfig]</code>.</p>
+     <h2 id="full-example">Full example<a href="#full-example" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <!-- example:start examples/src/main/scala/streaming.scala -->
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.io.{<span class="hljs-type">ByteArrayInputStream</span>, <span class="hljs-type">ByteArrayOutputStream</span>}
+<span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">LogEntry</span>(<span class="hljs-params">level: <span class="hljs-type">String</span>, message: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">streaming</span></span>: <span class="hljs-type">Unit</span> = {
+  <span class="hljs-comment">// Any Iterator/Iterable is written one value at a time, without building the whole JSON string.</span>
+  <span class="hljs-keyword">val</span> entries = <span class="hljs-type">Iterator</span>.tabulate(<span class="hljs-number">3</span>)(i =&gt; <span class="hljs-type">LogEntry</span>(<span class="hljs-string">"INFO"</span>, <span class="hljs-string">s"event <span class="hljs-subst">$i</span>"</span>))
+
+  <span class="hljs-keyword">val</span> ndjson = <span class="hljs-keyword">new</span> <span class="hljs-type">ByteArrayOutputStream</span>()
+  entries.writeJsonLines(ndjson)
+  println(ndjson.toString(<span class="hljs-string">"UTF-8"</span>))
+  <span class="hljs-comment">// {"level":"INFO","message":"event 0"}</span>
+  <span class="hljs-comment">// {"level":"INFO","message":"event 1"}</span>
+  <span class="hljs-comment">// {"level":"INFO","message":"event 2"}</span>
+
+  <span class="hljs-comment">// Read NDJSON lazily: memory use is bounded by the largest single value.</span>
+  <span class="hljs-keyword">val</span> lines = <span class="hljs-keyword">new</span> <span class="hljs-type">ByteArrayInputStream</span>(ndjson.toByteArray).parseJsonLines[<span class="hljs-type">LogEntry</span>]
+  <span class="hljs-keyword">try</span> lines.foreach(println)
+  <span class="hljs-keyword">finally</span> lines.close()
+
+  <span class="hljs-comment">// The same works for one big top-level JSON array.</span>
+  <span class="hljs-keyword">val</span> array = <span class="hljs-keyword">new</span> <span class="hljs-type">ByteArrayOutputStream</span>()
+  <span class="hljs-type">List</span>(<span class="hljs-type">LogEntry</span>(<span class="hljs-string">"WARN"</span>, <span class="hljs-string">"disk"</span>), <span class="hljs-type">LogEntry</span>(<span class="hljs-string">"ERROR"</span>, <span class="hljs-string">"boom"</span>)).writeJsonArray(array)
+  println(array.toString(<span class="hljs-string">"UTF-8"</span>))
+  <span class="hljs-comment">// [{"level":"WARN","message":"disk"},{"level":"ERROR","message":"boom"}]</span>
+
+  <span class="hljs-keyword">val</span> parsed = <span class="hljs-keyword">new</span> <span class="hljs-type">ByteArrayInputStream</span>(array.toByteArray).parseJsonArray[<span class="hljs-type">LogEntry</span>]
+  println(parsed.map(_.level).toList)
+  <span class="hljs-comment">// List(WARN, ERROR)</span>
+
+  <span class="hljs-comment">// Use `results` to keep going past invalid values, instead of throwing on the first one.</span>
+  <span class="hljs-keyword">val</span> messy = <span class="hljs-string">"{\"level\":\"INFO\",\"message\":\"ok\"}\n{\"level\":1}\n{\"level\":\"INFO\",\"message\":\"ok again\"}\n"</span>
+  <span class="hljs-keyword">new</span> <span class="hljs-type">ByteArrayInputStream</span>(messy.getBytes(<span class="hljs-string">"UTF-8"</span>)).parseJsonLines[<span class="hljs-type">LogEntry</span>].results.foreach {
+    <span class="hljs-keyword">case</span> <span class="hljs-type">Right</span>(entry) =&gt; println(<span class="hljs-string">s"ok: <span class="hljs-subst">$entry</span>"</span>)
+    <span class="hljs-keyword">case</span> <span class="hljs-type">Left</span>(error)  =&gt; println(<span class="hljs-string">s"skipped: <span class="hljs-subst">${error.getMessage}</span>"</span>)
+  }
+  <span class="hljs-comment">// ok: LogEntry(INFO,ok)</span>
+  <span class="hljs-comment">// skipped: Key '$[1].level' with value '1' should be String but it is Number; Key '$[1].message' is missing</span>
+  <span class="hljs-comment">// ok: LogEntry(INFO,ok again)</span>
+}
+</code>
+          </pre>
+     <!-- example:end -->
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/tutorials/parsing.html">⬅️ Parsing</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/tutorials/parsing-config.html">Typesafe Config ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#streaming">Streaming</a>
+         <ul>
+          <li><a href="#writing">Writing</a></li>
+          <li><a href="#reading">Reading</a></li>
+          <li><a href="#handling-invalid-values">Handling invalid values</a></li>
+          <li><a href="#single-documents">Single documents</a></li>
+          <li><a href="#full-example">Full example</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container">Tupson Documentation</footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/tupson/scripts/code-copy.js"></script>
+ </body>
+</html>

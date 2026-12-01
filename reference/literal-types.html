@@ -39,13 +39,25 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="literal-types">Literal Types<a href="#literal-types" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">type</span> <span class="hljs-title">Marker</span> </span>= (kind: <span class="hljs-string">"abc"</span>)
+     <p>Literal (singleton) types of <code>String</code>, <code>Char</code>, <code>Boolean</code>, <code>Int</code>, <code>Long</code>, <code>Float</code> and <code>Double</code> are supported.
+      <br>
+      Parsing only accepts that exact value.</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Marker</span>(<span class="hljs-params">kind: "abc"</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 
-<span class="hljs-keyword">val</span> marker: <span class="hljs-type">Marker</span> = (kind = <span class="hljs-string">"abc"</span>)
-assert(marker.toJson(spaces = <span class="hljs-number">0</span>) == <span class="hljs-string">"""{"kind":"abc"}"""</span>)
-assert(<span class="hljs-string">"""{"kind":"abc"}"""</span>.parseJson[<span class="hljs-type">Marker</span>] == marker)
+<span class="hljs-type">Marker</span>(<span class="hljs-string">"abc"</span>).toJson()
+<span class="hljs-comment">// {"kind":"abc"}</span>
+
+<span class="hljs-string">"""{"kind":"abc"}"""</span>.parseJson[<span class="hljs-type">Marker</span>]
+<span class="hljs-comment">// Marker(abc)</span>
+
+<span class="hljs-string">"""{"kind":"xyz"}"""</span>.parseJson[<span class="hljs-type">Marker</span>]
+<span class="hljs-comment">// ParsingException</span>
 </code>
           </pre>
+     <p>They work in case classes, <a href="https://sake92.github.io/tupson/reference/named-tuples.html">named tuples</a> and <a href="https://sake92.github.io/tupson/reference/union-types.html">union types</a>, e.g. <code>"on" | "off"</code> or <code>200 | 404</code>.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/reference/option.html">⬅️ Option</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/collections.html">Collections ➡️</a>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>

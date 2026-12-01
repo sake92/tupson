@@ -47,26 +47,91 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       Its value is the <em>simple type name</em> of class or enum case.
       <br>
       This makes JSON independent of scala/java package and it is more readable.</p>
-     <p>Example:</p>
      <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">enum</span> <span class="hljs-type">Color</span> derives <span class="hljs-type">JsonRW</span>:
   <span class="hljs-keyword">case</span> <span class="hljs-type">Hex</span>(num: <span class="hljs-type">String</span>)
   <span class="hljs-keyword">case</span> <span class="hljs-type">Yellow</span>
 
-<span class="hljs-keyword">val</span> color = <span class="hljs-type">Color</span>.<span class="hljs-type">Hex</span>(<span class="hljs-string">"FFF"</span>)
+(<span class="hljs-type">Color</span>.<span class="hljs-type">Hex</span>(<span class="hljs-string">"FFF"</span>): <span class="hljs-type">Color</span>).toJson()
+<span class="hljs-comment">// {"@type":"Hex","num":"FFF"}</span>
 
-println(color.toJson)
-<span class="hljs-comment">// { "@type":"Hex", "num":"FFF" }</span>
+(<span class="hljs-type">Color</span>.<span class="hljs-type">Yellow</span>: <span class="hljs-type">Color</span>).toJson()
+<span class="hljs-comment">// {"@type":"Yellow"}</span>
+</code>
+          </pre>
+     <p>Case objects and parameterless enum cases are written as an object with only the discriminator.
+      <br>
+      The discriminator may appear anywhere in the object when parsing, not only first.
+      <br>
+      Only the sealed parent needs <code>derives JsonRW</code>; the subtypes get their codecs automatically.</p>
+     <p>An unknown discriminator value is reported like any other parse error:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">"""{"@type":"Triangle"}"""</span>.parseJson[<span class="hljs-type">Shape</span>]
+<span class="hljs-comment">// ParsingException: Key '$.@type' with value 'Triangle' should be one of 'Circle', 'Rectangle', 'Point'</span>
 </code>
           </pre>
      <h2 id="custom-discriminator-key">Custom discriminator key<a href="#custom-discriminator-key" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>You can use some other key by annotating the sum type with <code>@discriminator</code>:".md,</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-meta">@discriminator</span>(<span class="hljs-string">"myOtherKey"</span>)
-<span class="hljs-keyword">enum</span> <span class="hljs-type">Color</span> derives <span class="hljs-type">JsonRW</span> ...
+     <p>You can use some other key by annotating the sum type with <code>@discriminator</code>:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-meta">@discriminator</span>(<span class="hljs-string">"kind"</span>)
+<span class="hljs-keyword">enum</span> <span class="hljs-type">Notification</span> derives <span class="hljs-type">JsonRW</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Email</span>(to: <span class="hljs-type">String</span>)
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Sms</span>(phone: <span class="hljs-type">String</span>)
 
-println(color.toJson)
-<span class="hljs-comment">// { "myOtherKey":"Hex", "num":"FFF" }</span>
+(<span class="hljs-type">Notification</span>.<span class="hljs-type">Sms</span>(<span class="hljs-string">"+387 61 000 000"</span>): <span class="hljs-type">Notification</span>).toJson()
+<span class="hljs-comment">// {"kind":"Sms","phone":"+387 61 000 000"}</span>
 </code>
           </pre>
+     <p>A subtype field with the same name as the discriminator is a compile error.</p>
+     <h2 id="generic-sum-types">Generic sum types<a href="#generic-sum-types" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Parameterized sum types derive too:</p>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">sealed</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Expr</span>[<span class="hljs-type">T</span>] <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Const</span>[<span class="hljs-type">T</span>](<span class="hljs-params">value: <span class="hljs-type">T</span></span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Expr</span>[<span class="hljs-type">T</span>]</span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Add</span>[<span class="hljs-type">T</span>](<span class="hljs-params">left: <span class="hljs-type">Expr</span>[<span class="hljs-type">T</span>], right: <span class="hljs-type">Expr</span>[<span class="hljs-type">T</span>]</span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Expr</span>[<span class="hljs-type">T</span>]</span>
+</code>
+          </pre>
+     <p>True GADTs, where a case refines the type parameter (e.g. <code>case class IntLit(i: Int) extends Expr[Int]</code>), need a <a href="https://sake92.github.io/tupson/howtos/plain-classes.html">custom codec</a>.</p>
+     <h2 id="full-example">Full example<a href="#full-example" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <!-- example:start examples/src/main/scala/sumTypes.scala -->
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+
+<span class="hljs-comment">// Simple enum: written as a JSON string.</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-type">Semaphore</span> derives <span class="hljs-type">JsonRW</span> {
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Red</span>, <span class="hljs-type">Yellow</span>, <span class="hljs-type">Green</span>
+}
+
+<span class="hljs-comment">// Sealed trait: written as an object with a "@type" discriminator.</span>
+<span class="hljs-keyword">sealed</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Shape</span> <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Circle</span>(<span class="hljs-params">radius: <span class="hljs-type">Double</span></span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Shape</span></span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Rectangle</span>(<span class="hljs-params">width: <span class="hljs-type">Double</span>, height: <span class="hljs-type">Double</span></span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Shape</span></span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Point</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">Shape</span></span>
+
+<span class="hljs-comment">// Custom discriminator key.</span>
+<span class="hljs-meta">@discriminator</span>(<span class="hljs-string">"kind"</span>)
+<span class="hljs-keyword">enum</span> <span class="hljs-type">Notification</span> derives <span class="hljs-type">JsonRW</span> {
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Email</span>(to: <span class="hljs-type">String</span>)
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Sms</span>(phone: <span class="hljs-type">String</span>)
+}
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">sumTypes</span></span>: <span class="hljs-type">Unit</span> = {
+  println(<span class="hljs-type">Semaphore</span>.<span class="hljs-type">Red</span>.toJson()) <span class="hljs-comment">// "Red"</span>
+  println(<span class="hljs-string">"\"Green\""</span>.parseJson[<span class="hljs-type">Semaphore</span>]) <span class="hljs-comment">// Green</span>
+
+  <span class="hljs-keyword">val</span> shapes: <span class="hljs-type">List</span>[<span class="hljs-type">Shape</span>] = <span class="hljs-type">List</span>(<span class="hljs-type">Circle</span>(<span class="hljs-number">1.5</span>), <span class="hljs-type">Rectangle</span>(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>), <span class="hljs-type">Point</span>)
+  println(shapes.toJson())
+  <span class="hljs-comment">// [{"@type":"Circle","radius":1.5},{"@type":"Rectangle","width":2.0,"height":3.0},{"@type":"Point"}]</span>
+  println(shapes.toJson().parseJson[<span class="hljs-type">List</span>[<span class="hljs-type">Shape</span>]] == shapes) <span class="hljs-comment">// true</span>
+
+  <span class="hljs-keyword">val</span> notification: <span class="hljs-type">Notification</span> = <span class="hljs-type">Notification</span>.<span class="hljs-type">Sms</span>(<span class="hljs-string">"+387 61 000 000"</span>)
+  println(notification.toJson()) <span class="hljs-comment">// {"kind":"Sms","phone":"+387 61 000 000"}</span>
+
+  <span class="hljs-keyword">try</span> <span class="hljs-string">"""{"@type":"Triangle"}"""</span>.parseJson[<span class="hljs-type">Shape</span>]
+  <span class="hljs-keyword">catch</span> { <span class="hljs-keyword">case</span> e: <span class="hljs-type">ParsingException</span> =&gt; println(e.getMessage) }
+  <span class="hljs-comment">// Key '$.@type' with value 'Triangle' should be one of 'Circle', 'Rectangle', 'Point'</span>
+}
+</code>
+          </pre>
+     <!-- example:end -->
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/reference/object-annotations.html">⬅️ Flatten and Other</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/union-types.html">Union Types ➡️</a>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>
@@ -76,6 +141,8 @@ println(color.toJson)
         <li><a href="#sum-types">Sum Types</a>
          <ul>
           <li><a href="#custom-discriminator-key">Custom discriminator key</a></li>
+          <li><a href="#generic-sum-types">Generic sum types</a></li>
+          <li><a href="#full-example">Full example</a></li>
          </ul></li>
        </ul>
       </nav>

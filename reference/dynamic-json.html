@@ -39,24 +39,97 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="dynamic-json">Dynamic JSON<a href="#dynamic-json" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Sometimes you don't know exactly the structure of incoming JSON payload.
+     <p>Sometimes you don't know the structure of an incoming JSON payload.
       <br>
-      Since Tupson uses <a href="https://github.com/typelevel/jawn">Jawn's</a> under cover, you can use its <code>JValue</code> directly:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> org.typelevel.jawn.ast.<span class="hljs-type">JValue</span>
-
-<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MyData</span>(<span class="hljs-params">
+      Use Tupson's <code>Json</code> type for those parts. It's a small sealed trait with a case per JSON value kind:</p>
+     <table>
+      <thead>
+       <tr>
+        <th>JSON</th>
+        <th><code>Json</code> case</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>null</code></td>
+        <td><code>Json.Null</code></td>
+       </tr>
+       <tr>
+        <td><code>true</code>/<code>false</code></td>
+        <td><code>Json.Bool(value: Boolean)</code></td>
+       </tr>
+       <tr>
+        <td>number</td>
+        <td><code>Json.Num(raw: String)</code></td>
+       </tr>
+       <tr>
+        <td>string</td>
+        <td><code>Json.Str(value: String)</code></td>
+       </tr>
+       <tr>
+        <td>array</td>
+        <td><code>Json.Arr(values: Vector[Json])</code></td>
+       </tr>
+       <tr>
+        <td>object</td>
+        <td><code>Json.Obj(fields: VectorMap[String, Json])</code></td>
+       </tr>
+      </tbody>
+     </table>
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MyData</span>(<span class="hljs-params">
   str: <span class="hljs-type">String</span>,
-  dynamic: <span class="hljs-type">JValue</span> <span class="hljs-comment">// this key's data can be anything: null, string, object, sequence...</span>
+  dynamic: <span class="hljs-type">Json</span> <span class="hljs-comment">// this key's data can be anything: null, string, object, array...</span>
 </span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 </code>
           </pre>
+     <p>A few things to know:</p>
+     <ul>
+      <li>Numbers are kept as their exact text, so big or precise numbers don't lose anything. Convert them yourself, e.g. <code>BigDecimal(num.raw)</code>.</li>
+      <li>Objects keep their key order, and duplicate keys are rejected.</li>
+      <li>The codec is a <code>JsonRW[Json]</code>, so type a hand-built value as <code>Json</code>, not as <code>Json.Obj</code>.</li>
+      <li>Use an <a href="https://sake92.github.io/tupson/reference/object-annotations.html"><code>@other</code></a> field to keep only the <em>unknown</em> keys of an object dynamic.</li>
+     </ul>
+     <h2 id="full-example">Full example<a href="#full-example" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <!-- example:start examples/src/main/scala/dynamic.scala -->
+     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> scala.collection.immutable.<span class="hljs-type">VectorMap</span>
+<span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Event</span>(<span class="hljs-params">kind: <span class="hljs-type">String</span>, payload: <span class="hljs-type">Json</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">dynamic</span></span>: <span class="hljs-type">Unit</span> = {
+  <span class="hljs-keyword">val</span> event = <span class="hljs-string">"""{"kind":"click","payload":{"x":10,"y":20.5,"tags":["a"],"meta":null}}"""</span>.parseJson[<span class="hljs-type">Event</span>]
+  println(event.payload)
+  <span class="hljs-comment">// Obj(VectorMap(x -&gt; Num(10), y -&gt; Num(20.5), tags -&gt; Arr(Vector(Str(a))), meta -&gt; Null))</span>
+
+  event.payload <span class="hljs-keyword">match</span> {
+    <span class="hljs-keyword">case</span> <span class="hljs-type">Json</span>.<span class="hljs-type">Obj</span>(fields) =&gt; println(fields.keys.mkString(<span class="hljs-string">", "</span>)) <span class="hljs-comment">// x, y, tags, meta</span>
+    <span class="hljs-keyword">case</span> _                =&gt; println(<span class="hljs-string">"not an object"</span>)
+  }
+
+  <span class="hljs-comment">// Build JSON by hand. Numbers keep their exact textual form.</span>
+  <span class="hljs-comment">// Type it as `Json`: there is a codec for `Json`, not for each case like `Json.Obj`.</span>
+  <span class="hljs-keyword">val</span> built: <span class="hljs-type">Json</span> = <span class="hljs-type">Json</span>.<span class="hljs-type">Obj</span>(<span class="hljs-type">VectorMap</span>(<span class="hljs-string">"id"</span> -&gt; <span class="hljs-type">Json</span>.<span class="hljs-type">Num</span>(<span class="hljs-string">"12345678901234567890"</span>), <span class="hljs-string">"ok"</span> -&gt; <span class="hljs-type">Json</span>.<span class="hljs-type">Bool</span>(<span class="hljs-literal">true</span>)))
+  println(built.toJson()) <span class="hljs-comment">// {"id":12345678901234567890,"ok":true}</span>
+
+  <span class="hljs-comment">// Parse any JSON document without a schema.</span>
+  println(<span class="hljs-string">"[1, \"two\", false]"</span>.parseJson[<span class="hljs-type">Json</span>]) <span class="hljs-comment">// Arr(Vector(Num(1), Str(two), Bool(false)))</span>
+}
+</code>
+          </pre>
+     <!-- example:end -->
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/tupson/reference/named-tuples.html">⬅️ Named Tuples</a> <span></span> <span></span>
+     </div>
     </div>
     <aside aria-label="On this page">
      <details open>
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#dynamic-json">Dynamic JSON</a></li>
+        <li><a href="#dynamic-json">Dynamic JSON</a>
+         <ul>
+          <li><a href="#full-example">Full example</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>
