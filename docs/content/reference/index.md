@@ -34,7 +34,8 @@ These work out of the box, on JVM, Scala.js and Scala Native unless noted:
 
 - `String`, `Char`, `Boolean`, `Int`, `Long`, `Float`, `Double`
 - `java.math.BigDecimal`, `java.math.BigInteger` (exact, written as JSON numbers)
-- `java.util.UUID`, `java.net.URI`, `java.net.URL`
+- `java.util.UUID`, `java.net.URI`
+- `java.net.URL` (JVM and Scala Native only)
 - `java.util.Currency`, `java.util.Locale` (JVM only)
 - `java.time`: `Instant`, `Duration`, `Period`, `LocalDate`, `LocalTime`, `LocalDateTime`, `OffsetDateTime`, `OffsetTime`,
   `ZonedDateTime`, `ZoneId`, `ZoneOffset`, `YearMonth`, `MonthDay`, `Year`, `Month`, `DayOfWeek`,

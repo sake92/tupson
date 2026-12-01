@@ -7,7 +7,7 @@ description: Working with Maps in Tupson
 # {{ page.title }}
 
 `Map[String, T]` is written as a JSON object.
-        
+
 ```scala
 Map(
   "a" -> 5,

@@ -11,12 +11,12 @@ Tupson integrates with the awesome [Typesafe config library](https://github.com/
 
 You will need to add this dependency:
 ```scala
-ba.sake::tupson-config:{{site.data.project.artifact.version}} // scala-cli
-
-mvn"ba.sake::tupson-config:{{site.data.project.artifact.version}}" // mill
-
-"ba.sake" %% "tupson-config" % "{{site.data.project.artifact.version}}" // sbt
-
+// Mill
+mvn"ba.sake::tupson-config:{{site.data.project.artifact.version}}"
+// sbt
+"ba.sake" %% "tupson-config" % "{{site.data.project.artifact.version}}"
+// Scala CLI
+//> using dep ba.sake::tupson-config:{{site.data.project.artifact.version}}
 ```
 
 > Real-world example in [sharaf-petclinic](https://github.com/sake92/sharaf-petclinic/blob/main/app/src/ba/sake/sharaf/petclinic/PetclinicConfig.scala)

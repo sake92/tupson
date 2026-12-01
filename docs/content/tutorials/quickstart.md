@@ -6,35 +6,18 @@ description: Tupson Quickstart
 
 # {{ page.title }}
 
-## Scastie
-
-Quickest way to start playing with Tupson is with this [Scastie example](https://scastie.scala-lang.org/KQfj7lUST0i2Iz4lZOEwOQ).
-
-## Mill
+## Install
 
 ```scala
-def mvnDeps = super.mvnDeps() ++ Seq(
-  mvn"ba.sake::tupson:{{site.data.project.artifact.version}}"
-)
-```
-
-## Sbt
-
-```scala
-libraryDependencies ++= Seq(
-  "ba.sake" %% "tupson" % "{{site.data.project.artifact.version}}"
-)
-```
-
-For Scala.js and Scala Native use `%%%`.
-
-## Scala CLI
-
-```scala
+// Mill
+mvn"ba.sake::tupson:{{site.data.project.artifact.version}}"
+// sbt (use %%% for Scala.js / Scala Native)
+"ba.sake" %% "tupson" % "{{site.data.project.artifact.version}}"
+// Scala CLI
 //> using dep ba.sake::tupson:{{site.data.project.artifact.version}}
 ```
 
-No extra compiler options are needed.
+Tupson requires Scala 3.9 or newer. No extra compiler options are needed.
 
 ## First steps
 

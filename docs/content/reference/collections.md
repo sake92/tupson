@@ -7,7 +7,7 @@ description: Working with Collections in Tupson
 # {{ page.title }}
 
 `Seq[T]`, `List[T]`, `Set[T]` and `Array[T]` are written as JSON arrays.
-        
+
 ```scala
 Seq.empty[String].toJson()
 // []

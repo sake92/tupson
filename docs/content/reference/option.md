@@ -7,7 +7,7 @@ description: Working with Option in Tupson
 # {{ page.title }}
 
 `None` corresponds to JSON's `null`.  
-    
+
 ```scala
 Option.empty[String].toJson()
 // null

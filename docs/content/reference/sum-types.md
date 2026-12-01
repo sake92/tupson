@@ -28,7 +28,8 @@ enum Color derives JsonRW:
 
 Case objects and parameterless enum cases are written as an object with only the discriminator.  
 The discriminator may appear anywhere in the object when parsing, not only first.  
-Only the sealed parent needs `derives JsonRW`; the subtypes get their codecs automatically.
+Only the sealed parent needs `derives JsonRW`. The subtypes don't get a codec of their own,
+so type a value as the parent before writing it, e.g. `(Circle(1.5): Shape).toJson()`.
 
 An unknown discriminator value is reported like any other parse error:
 

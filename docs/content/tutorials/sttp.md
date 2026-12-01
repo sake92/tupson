@@ -8,12 +8,18 @@ description: sttp client4 integration
 
 Tupson integrates with the awesome [sttp client4](https://sttp.softwaremill.com/en/latest/) library.  
 
-You will need to add these dependencies:
+You will need to add this dependency:
 ```scala
-ba.sake::tupson-sttp:{{site.data.project.artifact.version}} // in addition to ba.sake::tupson:...
-
-"com.softwaremill.sttp.client4" %% "core" % "4.0.27" // or e.g. "zio", "cats", ...
+// Mill
+mvn"ba.sake::tupson-sttp:{{site.data.project.artifact.version}}"
+// sbt (use %%% for Scala.js / Scala Native)
+"ba.sake" %% "tupson-sttp" % "{{site.data.project.artifact.version}}"
+// Scala CLI
+//> using dep ba.sake::tupson-sttp:{{site.data.project.artifact.version}}
 ```
+
+`tupson-sttp` depends on `tupson` and sttp client4 `core`, so you don't need to add those yourself.
+Add another sttp backend module (e.g. `zio`, `cats`) only if you use one.
 
 > Real-world example in [sharaf](https://github.com/sake92/sharaf)
 

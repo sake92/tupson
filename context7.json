@@ -3,11 +3,11 @@
   "projectTitle": "Tupson",
   "description": "A minimal Scala 3 library for reading and writing JSON, cross-built for JVM, Scala.js, and Scala Native.",
   "rules": [
-    "Use Scala 3 and keep the application’s existing build tool. No extra compiler flags are needed.",
+    "Use Scala 3.9 or newer and keep the application’s existing build tool. No extra compiler flags are needed.",
     "Prefer derives JsonRW for case classes and enums. Import ba.sake.tupson.{*, given} and use toJson() and parseJson[T]; toJson() writes compact, unsorted JSON unless spaces/sort are given.",
     "For plain (non-case) classes or validated wrappers, build a codec from an existing one with JsonRW[X].bimap(read)(write) or JsonRW[X].emap(validate)(write).",
     "Missing object fields use constructor defaults, then empty values for Option, collections, Map and Patch. JSON null parses as None for Option fields.",
-    "Use @type as the default sum-type discriminator and @discriminator(\"key\") to customize the field name.",
+    "Use @type as the default sum-type discriminator and @discriminator(\"key\") to customize the field name. Only the sealed parent derives JsonRW, so ascribe subtype values to the parent before writing: (Circle(1): Shape).toJson().",
     "Use @flatten to inline a nested case class's fields and @other on a Map[String, Json] field to keep unknown keys. Use Json for untyped values.",
     "Stream large inputs with InputStream.parseJsonArray[T] / parseJsonLines[T] and outputs with writeJsonArray / writeJsonLines.",
     "Catch ParsingException to inspect the aggregated, path-aware ParseErrors.",

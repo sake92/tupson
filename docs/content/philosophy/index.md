@@ -19,7 +19,7 @@ Benefits of Tupson's simplistic approach:
 - no mismatch between serialized version and your code
 - your internal/domain models are separate from JSON, as they should be
 - mapping between models is explicit
-  
+
 
 ## Why no cursor API
 

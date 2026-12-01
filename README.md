@@ -15,6 +15,8 @@ Stupid simple, minimalistic Scala 3 library for writing and reading JSON.
 
 ## Install
 
+Requires Scala 3.9 or newer (Tupson is published with Scala 3.9.0).
+
 ```scala
 // Mill
 mvn"ba.sake::tupson:0.33.0"
@@ -80,7 +82,7 @@ sealed trait Expr derives JsonRW
 case class Const(value: Int) extends Expr
 case class Add(left: Expr, right: Expr) extends Expr
 
-Add(Const(1), Const(2)).toJson()
+(Add(Const(1), Const(2)): Expr).toJson() // ascribe the sealed parent: subtypes have no codec of their own
 // {"@type":"Add","left":{"@type":"Const","value":1},"right":{"@type":"Const","value":2}}
 ```
 
