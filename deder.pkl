@@ -58,8 +58,6 @@ local const baseTemplate: ScalaModule = new {
 
 local const basePomSettings: PomSettings = new {
   groupId = "ba.sake"
-  // Unset: Deder derives the version from git tags. Set it for local publishes, e.g. TUPSON_VERSION=0.32.2-LOCAL-SNAPSHOT.
-  version = read?("env:TUPSON_VERSION")
   url = "https://github.com/sake92/tupson"
   licenses {
     new PomLicense {
