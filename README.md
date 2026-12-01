@@ -1,12 +1,40 @@
-
-
 # tupson
 
-Stupid simple, minimalistic, Scala 3 library for writing and reading JSON.
+Stupid simple, minimalistic Scala 3 library for writing and reading JSON.
 
-Docs at https://sake92.github.io/tupson
+## Highlights
 
-Supports Scala, ScalaJS and ScalaNative.
+- **Simple**: add `derives JsonRW`, then call `.toJson` and `.parseJson[T]`. No codecs to wire up by hand.
+- **Cross-platform**: one API on the JVM, Scala.js and Scala Native.
+- **Built for Scala 3**: case classes, sealed traits, enums, union types, named tuples and literal types.
+- **Fast**: built on [jsoniter-scala](https://github.com/plokhotnyuk/jsoniter-scala)'s core reader/writer. On the JVM a nested object decodes in ~0.4 µs, and 10,000 records encode in ~2 ms ([benchmarks](benchmarks/README.md)).
+- **Helpful errors**: parsing reports every problem at once, with a JSON path for each (`$.address.street`).
+- **Sensible defaults**: missing keys fall back to constructor defaults, `None`, empty collections.
+- **Integrations**: [Typesafe Config](https://sake92.github.io/tupson/tutorials/parsing-config.html) (`tupson-config`, JVM) and [sttp client4](https://sake92.github.io/tupson/tutorials/sttp.html) (`tupson-sttp`, JVM/JS/Native).
+
+## Install
+
+```scala
+// Mill
+mvn"ba.sake::tupson:0.33.0"
+// sbt
+"ba.sake" %%% "tupson" % "0.33.0"
+// Scala CLI
+//> using dep ba.sake::tupson:0.33.0
+```
+
+## Docs
+
+Full documentation lives at https://sake92.github.io/tupson:
+[quickstart](https://sake92.github.io/tupson/tutorials/quickstart.html),
+[tutorials](https://sake92.github.io/tupson/tutorials/),
+[how-tos](https://sake92.github.io/tupson/howtos/) and
+[reference](https://sake92.github.io/tupson/reference/).
+
+## Benchmarks
+
+Benchmarks run on the JVM, Scala Native and Scala.js. See [benchmarks/README.md](benchmarks/README.md) for
+reference results and how to run them.
 
 ## Cheatsheet
 
@@ -119,5 +147,3 @@ import org.typelevel.jawn.ast.JValue
 
 case class Event(kind: String, data: JValue) derives JsonRW
 ```
-
-**Platform support** covers JVM, Scala.js, and Scala Native. The JVM-only `tupson-config` module adds `parseConfig[T]` for Typesafe Config, and the cross-built `tupson-sttp` module integrates with [sttp client4](https://sttp.softwaremill.com/en/latest/) so `JsonRW` values can be sent and received over HTTP. See [quickstart](https://sake92.github.io/tupson/tutorials/quickstart.html), [Typesafe Config](https://sake92.github.io/tupson/tutorials/parsing-config.html) and [sttp client4](https://sake92.github.io/tupson/tutorials/sttp.html).

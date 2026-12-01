@@ -37,7 +37,7 @@ This repository uses **Deder** (`deder.pkl`) for contributor workflows.
 ## Key conventions
 
 - Prefer `derives JsonRW` on case classes and enums. Add a manual `given JsonRW[...]` only when derivation is not enough.
-- Keep `-Yretain-trees` enabled anywhere Tupson is compiled. The build config and consumer docs both preserve it because derived parsing relies on retained trees for constructor default arguments.
+- `-Yretain-trees` is not needed since 0.33.0: derived parsing reads constructor defaults by calling the compiler-generated `<init>$default$N` getters on the companion (see `JsonRWProduct.scala`), not from retained trees. Versions before 0.33.0 required it.
 - Sum types use `@type` as the default discriminator field. Override it with `@discriminator("...")`; tests rely on that behavior.
 - Preserve Tupson's path-aware error style: parsing starts at `$`, nested keys append to that path, and multi-field failures are reported as aggregated `ParseError`s inside `ParsingException`.
 - Examples and tests use `import ba.sake.tupson.{*, given}` so extension methods and givens are both in scope. Follow that style in new examples/tests unless there is a reason not to.

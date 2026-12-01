@@ -49,7 +49,6 @@ local const baseTemplate: ScalaModule = new {
   scalaVersion = versions.scala
   publish = false
   scalacOptions {
-    "-Yretain-trees" // required for default arguments
     "-deprecation"
     "-Xcheck-macros"
   }
@@ -223,7 +222,6 @@ local const examples = (baseTemplate) {
 // SMH's harness macro builds quotes outside their splice, which -Xcheck-macros rejects.
 local const smhTemplate = (baseTemplate) {
   scalacOptions = new Listing {
-    "-Yretain-trees"
     "-deprecation"
   }
 }
