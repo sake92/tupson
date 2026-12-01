@@ -1,6 +1,6 @@
 amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
 
-import "https://sake92.github.io/deder-plugins/config/deder-jmh/early-access/JmhPlugin.pkl" as Jmh
+import "https://sake92.github.io/deder-plugins/config/deder-microbench/early-access/MicrobenchPlugin.pkl" as Microbench
 
 local const versions = new Dynamic {
   scala = "3.9.0"
@@ -13,8 +13,8 @@ local const versions = new Dynamic {
   sttp = "4.0.27"
   typesafeConfig = "1.4.10"
   munit = "1.3.6"
-  jmh = "1.37"
-  dederJmhPlugin = "0.7.1-SNAPSHOT"
+  microbench = "1.0.1"
+  dederPlugins = "0.7.1-SNAPSHOT"
 }
 
 repositories {
@@ -23,15 +23,21 @@ repositories {
   }
 }
 
-plugins {
-  new Jmh.JmhPlugin {
-    version = versions.dederJmhPlugin
-    config {
-      modules {
-        ["benchmarks-jmh"] = new Jmh.ModuleOverride { enabled = true }
-      }
+// SMH runs the same JMH-style benchmarks on the JVM, Native and JS.
+local const microbench = new Microbench.MicrobenchPlugin {
+  version = versions.dederPlugins
+  config {
+    defaults { microbenchVersion = versions.microbench }
+    modules {
+      ["benchmarks-jvm"] { enabled = true }
+      ["benchmarks-native"] { enabled = true }
+      ["benchmarks-js"] { enabled = true }
     }
   }
+}
+
+plugins {
+  microbench
 }
 
 local const publishRepo = if (read?("env:DEDER_VERSION_SNAPSHOT") == "true")
@@ -215,23 +221,57 @@ local const examples = (baseTemplate) {
   }
 }
 
-local const benchmarks = new CreateScalaModules {
-  root = "benchmarks/jmh"
-  layout = "sbt"
-  template = (baseTemplate) {
-    moduleDeps {
-      tupsonModules.jvm
-    }
-    deps {
-      "org.openjdk.jmh:jmh-core:\(versions.jmh)"
-    }
+// One set of benchmark sources (benchmarks/src), run on every platform.
+// SMH's harness macro builds quotes outside their splice, which -Xcheck-macros rejects.
+local const smhTemplate = (baseTemplate) {
+  scalacOptions = new Listing {
+    "-Yretain-trees"
+    "-deprecation"
   }
-}.get.main
+}
+
+local const benchmarksJvm = (smhTemplate) {
+  id = "benchmarks-jvm"
+  root = "benchmarks"
+  moduleDeps {
+    tupsonModules.jvm
+  }
+  deps {
+    ...microbench.deps()
+  }
+}
+
+local const benchmarksNative = (smhTemplate.asNative()) {
+  id = "benchmarks-native"
+  root = "benchmarks"
+  scalaNativeVersion = versions.scalaNative
+  multithreading = true
+  moduleDeps {
+    tupsonModules.native
+  }
+  deps {
+    ...microbench.deps()
+  }
+}
+
+local const benchmarksJs = (smhTemplate.asJs()) {
+  id = "benchmarks-js"
+  root = "benchmarks"
+  scalaJsVersion = versions.scalaJs
+  moduleDeps {
+    tupsonModules.js
+  }
+  deps {
+    ...microbench.deps()
+  }
+}
 
 modules {
   ...tupsonModules.all
   ...tupsonConfigModules.all
   ...tupsonSttpModules.all
   examples
-  benchmarks
+  benchmarksJvm
+  benchmarksNative
+  benchmarksJs
 }

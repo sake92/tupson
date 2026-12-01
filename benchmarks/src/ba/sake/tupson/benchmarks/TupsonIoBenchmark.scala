@@ -5,7 +5,7 @@ import java.util.concurrent.TimeUnit
 import java.nio.charset.StandardCharsets.UTF_8
 import com.github.plokhotnyuk.jsoniter_scala.core.scanJsonArrayFromStreamReentrant
 import ba.sake.tupson.*
-import org.openjdk.jmh.annotations.*
+import microbench.*
 
 // Shaped like the HttpArena JSON workload.
 private object Arena {

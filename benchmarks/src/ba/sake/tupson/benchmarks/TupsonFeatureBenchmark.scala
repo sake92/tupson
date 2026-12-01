@@ -2,7 +2,7 @@ package ba.sake.tupson.benchmarks
 
 import java.util.concurrent.TimeUnit
 import ba.sake.tupson.{Json, JsonRW, parseJson, toJson}
-import org.openjdk.jmh.annotations.*
+import microbench.*
 
 private object BenchmarkData {
   case class Location(city: String, zip: Int) derives JsonRW
@@ -51,7 +51,7 @@ class TupsonFeatureBenchmark {
   @Param(Array("small", "nested", "large", "escaped", "numbers", "tag-first", "tag-last", "union", "named-tuple", "dynamic"))
   var scenario: String = ""
 
-  private var read: () => Any = null
+  private var read: () => AnyRef = null
   private var write: () => String = null
 
   @Setup
@@ -82,12 +82,12 @@ class TupsonFeatureBenchmark {
     case other => throw new IllegalArgumentException(s"Unknown benchmark scenario '$other'")
   }
 
-  @Benchmark def decode(): Any = read()
+  @Benchmark def decode(): AnyRef = read()
   @Benchmark def encode(): String = write()
 
   private def prepare[A: JsonRW](value: A, input: Option[String] = None): Unit = {
     val json = input.getOrElse(value.toJson())
-    read = () => json.parseJson[A]
+    read = () => json.parseJson[A].asInstanceOf[AnyRef]
     write = () => value.toJson()
 
     require(read() == value, s"Mismatched decoded value for '$scenario'")
