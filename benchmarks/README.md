@@ -38,20 +38,23 @@ time in µs/op.
 
 Past results live in [`results/`](results/).
 
-Streaming at 1,000 items, measured with upstream JMH and `-prof gc` before the switch to SMH ([`18ec525`](results/2026-11-27-18ec525-jdk21.json), JDK 21, i7-1165G7):
+Reference run at [`17ff4a8`](results/) on an Apple M1 Pro (macOS): JDK 21.0.13, Scala Native 0.5.13, Node.js
+22.23.5; 1 fork, 3×1 s warmup, 5×1 s measurement. Average time per operation:
 
-| Operation | Time | Allocated |
-|---|---:|---:|
-| Read array, whole: `in.parseJson[Seq[A]]` | 533 µs | 447 KB |
-| Read array, iterator: `in.parseJsonArray[A]` | 579 µs | 600 KB |
-| Read array, jsoniter callback: `scanJsonArrayFromStream` | 552 µs | 576 KB |
-| Read NDJSON, iterator: `in.parseJsonLines[A]` | 572 µs | 600 KB |
-| Write array, whole: `seq.writeJson(out)` | 249 µs | 17 KB |
-| Write array, streaming: `values.writeJsonArray(out)` | 251 µs | 17 KB |
-| Write NDJSON, streaming: `values.writeJsonLines(out)` | 245 µs | 65 KB |
-| Write NDJSON, loop of `writeJson` + `\n` | 270 µs | 1,104 KB |
+| Benchmark | JVM | Native | JS |
+|---|---:|---:|---:|
+| `decode nested` | 0.39 µs | 1.05 µs | 1.57 µs |
+| `encode nested` | 0.21 µs | 0.70 µs | 2.22 µs |
+| `decode large` (10,000 accounts) | 3.75 ms | 11.8 ms | 18.8 ms |
+| `encode large` (10,000 accounts) | 2.00 ms | 4.76 ms | 64.8 ms |
+| `decodeInvalid` (error path) | 1.5 µs | 151 µs | 9.9 µs |
+| `readArrayWhole`, 1,000 items | 345 µs | 677 µs | 1,159 µs |
+| `writeArrayWhole`, 1,000 items | 190 µs | 357 µs | 484 µs |
+| `toJsonString`, 1,000 items | 217 µs | 564 µs | 1,443 µs |
 
-Allocation is the total per call. Streaming keeps only one value in memory at a time, which these numbers don't show.
+Native is usually 1.6–3.5× slower than the JVM. JS is 2–5× slower, except for `toJson()` to a `String`, which is
+6–32× slower while writing to a stream stays about 2.5× slower. The error path on Native (`decodeInvalid`, which
+throws `ParsingException`) is about 100× slower than on the JVM.
 
 To check a change for regressions, benchmark it against a base commit on the same machine (the platform defaults
 to `jvm`):

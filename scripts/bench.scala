@@ -13,7 +13,7 @@
 //     Diffs two result files written with `-rf json` (raw or stripped).
 //
 //   scala-cli scripts/bench.scala -- strip RAW.json OUT.json
-//     Keeps only the fields `diff` needs plus the runtime version. Raw results
+//     Keeps only the fields `diff` needs plus the platform and runtime version. Raw results
 //     record local paths (the JVM binary), so commit only stripped files.
 //
 // Time is only comparable between runs on the same machine, platform runtime and settings.
@@ -25,6 +25,7 @@ case class Result(
     benchmark: String,
     jmhVersion: String = "",
     jdkVersion: String = "",
+    vmVersion: String = "",
     forks: Int = 0,
     warmupIterations: Int = 0,
     measurementIterations: Int = 0,
