@@ -7,6 +7,11 @@ if [[ -z "$VERSION" ]]; then
     exit 1
 fi
 
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Error: Version must be X.Y.Z, got '$VERSION'"
+    exit 1
+fi
+
 if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
     echo "Tag '$VERSION' already exists!"
     exit 1
