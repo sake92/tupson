@@ -11,6 +11,7 @@ Stupid simple, minimalistic Scala 3 library for writing and reading JSON.
 - **Helpful errors**: parsing reports every problem at once, with a JSON path for each (`$.address.street`).
 - **Sensible defaults**: missing keys fall back to constructor defaults, `None`, empty collections.
 - **Integrations**: [Typesafe Config](https://sake92.github.io/tupson/tutorials/parsing-config.html) (`tupson-config`, JVM) and [sttp client4](https://sake92.github.io/tupson/tutorials/sttp.html) (`tupson-sttp`, JVM/JS/Native).
+- **Code generation**: [openapi4s](https://github.com/sake92/openapi4s) generates Scala 3 models (plus routes, clients and validators) from OpenAPI 3.0/3.1 specs and plain JSON Schemas ([how-to](https://sake92.github.io/tupson/howtos/openapi-codegen.html)).
 
 ## Install
 
