@@ -42,7 +42,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Literal (singleton) types of <code>String</code>, <code>Char</code>, <code>Boolean</code>, <code>Int</code>, <code>Long</code>, <code>Float</code> and <code>Double</code> are supported.
       <br>
       Parsing only accepts that exact value.</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Marker</span>(<span class="hljs-params">kind: "abc"</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Marker</span>(<span class="hljs-params">kind: "abc"</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 
 <span class="hljs-type">Marker</span>(<span class="hljs-string">"abc"</span>).toJson()
 <span class="hljs-comment">// {"kind":"abc"}</span>
@@ -52,8 +52,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 <span class="hljs-string">"""{"kind":"xyz"}"""</span>.parseJson[<span class="hljs-type">Marker</span>]
 <span class="hljs-comment">// ParsingException</span>
-</code>
-          </pre>
+</code></pre>
      <p>They work in case classes, <a href="https://sake92.github.io/tupson/reference/named-tuples.html">named tuples</a> and <a href="https://sake92.github.io/tupson/reference/union-types.html">union types</a>, e.g. <code>"on" | "off"</code> or <code>200 | 404</code>.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/tupson/reference/option.html">⬅️ Option</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/collections.html">Collections ➡️</a>

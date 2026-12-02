@@ -46,7 +46,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>When parsing, Tupson will try all types (left to right) until it finds one that parses correctly.
       <br>
       When writing, Tupson will use its runtime type to determine how to write the value.</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">"1"</span>.parseJson[<span class="hljs-type">Int</span> | <span class="hljs-type">String</span> | <span class="hljs-type">Boolean</span>]
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">"1"</span>.parseJson[<span class="hljs-type">Int</span> | <span class="hljs-type">String</span> | <span class="hljs-type">Boolean</span>]
 <span class="hljs-comment">// 1: Int</span>
 
 <span class="hljs-string">""" "bla" """</span>.parseJson[<span class="hljs-type">Int</span> | <span class="hljs-type">String</span> | <span class="hljs-type">Boolean</span>]
@@ -55,8 +55,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 <span class="hljs-keyword">val</span> value: <span class="hljs-type">Int</span> | <span class="hljs-type">String</span> = <span class="hljs-string">"abc"</span>
 value.toJson()
 <span class="hljs-comment">// "abc"</span>
-</code>
-          </pre>
+</code></pre>
      <p>Order matters when alternatives overlap: put the more specific type first.
       <br>
       Union members need distinct runtime classes for writing, so prefer <a href="https://sake92.github.io/tupson/reference/literal-types.html">literal types</a> like <code>"on" | "off"</code> over generic types like <code>List[Int] | List[String]</code>.</p>

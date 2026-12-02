@@ -51,7 +51,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      </ul>
      <h2 id="writing">Writing<a href="#writing" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Call <code>writeJsonArray</code> or <code>writeJsonLines</code> on any <code>Iterator</code> / <code>Iterable</code>. Values are encoded one by one, so an <code>Iterator</code> coming from a database cursor is never fully materialized.</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.nio.file.{<span class="hljs-type">Files</span>, <span class="hljs-type">Path</span>}
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.nio.file.{<span class="hljs-type">Files</span>, <span class="hljs-type">Path</span>}
 <span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">LogEntry</span>(<span class="hljs-params">level: <span class="hljs-type">String</span>, message: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
@@ -61,8 +61,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 <span class="hljs-keyword">val</span> out = <span class="hljs-type">Files</span>.newOutputStream(<span class="hljs-type">Path</span>.of(<span class="hljs-string">"logs.ndjson"</span>))
 <span class="hljs-keyword">try</span> entries.writeJsonLines(out)
 <span class="hljs-keyword">finally</span> out.close()
-</code>
-          </pre>
+</code></pre>
      <p>Both methods flush the stream at the end but <strong>do not close it</strong>, so you can keep writing to it (e.g. an HTTP response).
       <br>
       <code>writeJsonArray</code> accepts the same <code>spaces</code> and <code>sort</code> options as <code>toJson()</code>. <code>writeJsonLines</code> always writes compact values.</p>
@@ -70,12 +69,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Call <code>parseJsonArray[T]</code> or <code>parseJsonLines[T]</code> on an <code>InputStream</code>.
       <br>
       You get back a <code>JsonStream[T]</code>, which is an <code>Iterator[T]</code> and an <code>AutoCloseable</code>:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> in = <span class="hljs-type">Files</span>.newInputStream(<span class="hljs-type">Path</span>.of(<span class="hljs-string">"logs.ndjson"</span>))
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> in = <span class="hljs-type">Files</span>.newInputStream(<span class="hljs-type">Path</span>.of(<span class="hljs-string">"logs.ndjson"</span>))
 <span class="hljs-keyword">val</span> stream = in.parseJsonLines[<span class="hljs-type">LogEntry</span>]
 <span class="hljs-keyword">try</span> stream.filter(_.level == <span class="hljs-string">"ERROR"</span>).foreach(println)
 <span class="hljs-keyword">finally</span> stream.close() <span class="hljs-comment">// also closes the InputStream</span>
-</code>
-          </pre>
+</code></pre>
      <p>Nothing is read until you ask for the first value.
       <br>
       For NDJSON, blank lines are ignored, and any whitespace may separate the values.</p>
@@ -86,23 +84,21 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>If you'd rather skip bad records and keep going, iterate over <code>results</code> instead.
       <br>
       It yields an <code>Either[ParsingException, T]</code> for every value:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes">stream.results.foreach {
+     <pre><code class="language-scala hljs" data-highlighted="yes">stream.results.foreach {
   <span class="hljs-keyword">case</span> <span class="hljs-type">Right</span>(entry) =&gt; println(<span class="hljs-string">s"ok: <span class="hljs-subst">$entry</span>"</span>)
   <span class="hljs-keyword">case</span> <span class="hljs-type">Left</span>(error)  =&gt; println(<span class="hljs-string">s"skipped: <span class="hljs-subst">${error.getMessage}</span>"</span>)
 }
-</code>
-          </pre>
+</code></pre>
      <p>Malformed JSON (a syntax error, not just a wrong type) always ends the stream with a <code>TupsonException</code>, because there's no reliable way to find where the next value starts.</p>
      <h2 id="single-documents">Single documents<a href="#single-documents" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>For a single JSON document you can skip the <code>String</code> too:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> config = <span class="hljs-type">Files</span>.newInputStream(<span class="hljs-type">Path</span>.of(<span class="hljs-string">"config.json"</span>)).parseJson[<span class="hljs-type">MyConfig</span>] <span class="hljs-comment">// stream stays open</span>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> config = <span class="hljs-type">Files</span>.newInputStream(<span class="hljs-type">Path</span>.of(<span class="hljs-string">"config.json"</span>)).parseJson[<span class="hljs-type">MyConfig</span>] <span class="hljs-comment">// stream stays open</span>
 myConfig.writeJson(outputStream, spaces = <span class="hljs-number">2</span>) <span class="hljs-comment">// flushed, stays open</span>
-</code>
-          </pre>
+</code></pre>
      <p><code>Array[Byte]</code> works as well: <code>bytes.parseJson[MyConfig]</code>.</p>
      <h2 id="full-example">Full example<a href="#full-example" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <!-- example:start examples/src/main/scala/streaming.scala -->
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.io.{<span class="hljs-type">ByteArrayInputStream</span>, <span class="hljs-type">ByteArrayOutputStream</span>}
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.io.{<span class="hljs-type">ByteArrayInputStream</span>, <span class="hljs-type">ByteArrayOutputStream</span>}
 <span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">LogEntry</span>(<span class="hljs-params">level: <span class="hljs-type">String</span>, message: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
@@ -143,8 +139,7 @@ myConfig.writeJson(outputStream, spaces = <span class="hljs-number">2</span>) <s
   <span class="hljs-comment">// skipped: Key '$[1].level' with value '1' should be String but it is Number; Key '$[1].message' is missing</span>
   <span class="hljs-comment">// ok: LogEntry(INFO,ok again)</span>
 }
-</code>
-          </pre>
+</code></pre>
      <!-- example:end -->
      <div role="group">
       <a role="button" href="https://sake92.github.io/tupson/tutorials/parsing.html">⬅️ Parsing</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/tutorials/parsing-config.html">Typesafe Config ➡️</a>

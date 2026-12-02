@@ -42,13 +42,12 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Two annotations on case class parameters change how an object maps to JSON.</p>
      <h2 id="flatten">@flatten<a href="#flatten" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p><code>@flatten</code> writes the fields of a nested case class directly into the enclosing JSON object, and reads them back from there:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Audit</span>(<span class="hljs-params">createdBy: <span class="hljs-type">String</span>, version: <span class="hljs-type">Int</span> = 1</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Audit</span>(<span class="hljs-params">createdBy: <span class="hljs-type">String</span>, version: <span class="hljs-type">Int</span> = 1</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Document</span>(<span class="hljs-params">id: <span class="hljs-type">String</span>, @flatten audit: <span class="hljs-type">Audit</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 
 <span class="hljs-type">Document</span>(<span class="hljs-string">"doc-1"</span>, <span class="hljs-type">Audit</span>(<span class="hljs-string">"ada"</span>, <span class="hljs-number">2</span>)).toJson()
 <span class="hljs-comment">// {"id":"doc-1","createdBy":"ada","version":2}</span>
-</code>
-          </pre>
+</code></pre>
      <ul>
       <li>Error paths point at the real JSON keys, e.g. <code>$.createdBy</code>.</li>
       <li>Defaults of the flattened fields work as usual. A default on the <code>@flatten</code> parameter itself is used only if <em>none</em> of its fields are present.</li>
@@ -59,12 +58,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p><code>@other</code> on a <code>Map[String, Json]</code> parameter collects every key that no other field claims.
       <br>
       When writing, those keys are written back as normal fields. This lets you round-trip JSON with fields you don't model:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Document</span>(<span class="hljs-params">
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Document</span>(<span class="hljs-params">
     id: <span class="hljs-type">String</span>,
     @other extra: <span class="hljs-type">Map</span>[<span class="hljs-type">String</span>, <span class="hljs-type">Json</span>]
 </span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
-</code>
-          </pre>
+</code></pre>
      <ul>
       <li>Only one <code>@other</code> field is allowed per class, and it can't sit inside a <code>@flatten</code>ed class.</li>
       <li>Writing fails with a <code>TupsonException</code> if <code>extra</code> contains a key that's also a declared field.</li>

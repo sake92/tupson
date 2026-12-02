@@ -76,12 +76,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
       </tbody>
      </table>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MyData</span>(<span class="hljs-params">
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MyData</span>(<span class="hljs-params">
   str: <span class="hljs-type">String</span>,
   dynamic: <span class="hljs-type">Json</span> <span class="hljs-comment">// this key's data can be anything: null, string, object, array...</span>
 </span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
-</code>
-          </pre>
+</code></pre>
      <p>A few things to know:</p>
      <ul>
       <li>Numbers are kept as their exact text, so big or precise numbers don't lose anything. Convert them yourself, e.g. <code>BigDecimal(num.raw)</code>.</li>
@@ -91,7 +90,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      </ul>
      <h2 id="full-example">Full example<a href="#full-example" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <!-- example:start examples/src/main/scala/dynamic.scala -->
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> scala.collection.immutable.<span class="hljs-type">VectorMap</span>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> scala.collection.immutable.<span class="hljs-type">VectorMap</span>
 <span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Event</span>(<span class="hljs-params">kind: <span class="hljs-type">String</span>, payload: <span class="hljs-type">Json</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
@@ -114,8 +113,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   <span class="hljs-comment">// Parse any JSON document without a schema.</span>
   println(<span class="hljs-string">"[1, \"two\", false]"</span>.parseJson[<span class="hljs-type">Json</span>]) <span class="hljs-comment">// Arr(Vector(Num(1), Str(two), Bool(false)))</span>
 }
-</code>
-          </pre>
+</code></pre>
      <!-- example:end -->
      <div role="group">
       <a role="button" href="https://sake92.github.io/tupson/reference/named-tuples.html">⬅️ Named Tuples</a> <span></span> <span></span>

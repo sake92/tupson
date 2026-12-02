@@ -39,29 +39,18 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="quickstart">Quickstart<a href="#quickstart" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <h2 id="scastie">Scastie<a href="#scastie" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Quickest way to start playing with Tupson is with this <a href="https://scastie.scala-lang.org/KQfj7lUST0i2Iz4lZOEwOQ">Scastie example</a>.</p>
-     <h2 id="mill">Mill<a href="#mill" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">mvnDeps</span> </span>= <span class="hljs-keyword">super</span>.mvnDeps() ++ <span class="hljs-type">Seq</span>(
-  <span class="hljs-string">mvn"ba.sake::tupson:0.33.0"</span>
-)
-</code>
-          </pre>
-     <h2 id="sbt">Sbt<a href="#sbt" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes">libraryDependencies ++= <span class="hljs-type">Seq</span>(
-  <span class="hljs-string">"ba.sake"</span> %% <span class="hljs-string">"tupson"</span> % <span class="hljs-string">"0.33.0"</span>
-)
-</code>
-          </pre>
-     <p>For Scala.js and Scala Native use <code>%%%</code>.</p>
-     <h2 id="scala-cli">Scala CLI<a href="#scala-cli" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::tupson:0.33.0</span>
-</code>
-          </pre>
-     <p>No extra compiler options are needed.</p>
+     <h2 id="install">Install<a href="#install" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">// Mill</span>
+<span class="hljs-string">mvn"ba.sake::tupson:0.33.0"</span>
+<span class="hljs-comment">// sbt (use %%% for Scala.js / Scala Native)</span>
+<span class="hljs-string">"ba.sake"</span> %% <span class="hljs-string">"tupson"</span> % <span class="hljs-string">"0.33.0"</span>
+<span class="hljs-comment">// Scala CLI</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::tupson:0.33.0</span>
+</code></pre>
+     <p>Tupson requires Scala 3.9 or newer. No extra compiler options are needed.</p>
      <h2 id="first-steps">First steps<a href="#first-steps" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Import everything from <code>ba.sake.tupson</code>, including the givens, and derive <code>JsonRW</code> for your types:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Address</span>(<span class="hljs-params">street: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Person</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, age: <span class="hljs-type">Int</span>, address: <span class="hljs-type">Address</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
@@ -71,21 +60,18 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 json.parseJson[<span class="hljs-type">Person</span>]
 <span class="hljs-comment">// Person(Meho,33,Address(Sebilj))</span>
-</code>
-          </pre>
+</code></pre>
      <p>Parameterized products and sums can derive <code>JsonRW</code> too:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Gen</span>[<span class="hljs-type">T</span>](<span class="hljs-params">value: <span class="hljs-type">T</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Gen</span>[<span class="hljs-type">T</span>](<span class="hljs-params">value: <span class="hljs-type">T</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 
 <span class="hljs-keyword">sealed</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Expr</span>[<span class="hljs-type">T</span>] <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Const</span>[<span class="hljs-type">T</span>](<span class="hljs-params">value: <span class="hljs-type">T</span></span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Expr</span>[<span class="hljs-type">T</span>]</span>
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Add</span>[<span class="hljs-type">T</span>](<span class="hljs-params">left: <span class="hljs-type">Expr</span>[<span class="hljs-type">T</span>], right: <span class="hljs-type">Expr</span>[<span class="hljs-type">T</span>]</span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Expr</span>[<span class="hljs-type">T</span>]</span>
-</code>
-          </pre>
+</code></pre>
      <h2 id="examples">Examples<a href="#examples" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>From a checkout of the <a href="https://github.com/sake92/tupson">Tupson repository</a>, run the <a href="https://github.com/sake92/tupson/tree/main/examples/src/main/scala">examples</a> with Deder:</p>
-     <pre>            <code class="language-sh hljs language-bash" data-highlighted="yes">deder <span class="hljs-built_in">exec</span> -m examples -t runMain write
-</code>
-          </pre>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">deder <span class="hljs-built_in">exec</span> -m examples -t runMain write
+</code></pre>
      <p>Available examples: <code>write</code>, <code>parse</code>, <code>roundtrip</code>, <code>backwards</code>, <code>patchExample</code>, <code>customCodecs</code>, <code>sumTypes</code>, <code>flatten</code>, <code>otherFields</code>, <code>dynamic</code>, <code>streaming</code> and <code>sttpExample</code>.</p>
      <div role="group">
       <span></span> <span></span> <a role="button" href="https://sake92.github.io/tupson/tutorials/writing.html">Writing ➡️</a>
@@ -98,10 +84,7 @@ json.parseJson[<span class="hljs-type">Person</span>]
        <ul>
         <li><a href="#quickstart">Quickstart</a>
          <ul>
-          <li><a href="#scastie">Scastie</a></li>
-          <li><a href="#mill">Mill</a></li>
-          <li><a href="#sbt">Sbt</a></li>
-          <li><a href="#scala-cli">Scala CLI</a></li>
+          <li><a href="#install">Install</a></li>
           <li><a href="#first-steps">First steps</a></li>
           <li><a href="#examples">Examples</a></li>
          </ul></li>

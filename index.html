@@ -42,7 +42,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Tupson is a minimalistic Scala 3 library for writing and reading JSON.
       <br>
       It runs on the JVM, Scala.js and Scala Native.</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Person</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, age: <span class="hljs-type">Int</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 
@@ -51,8 +51,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 <span class="hljs-string">"""{"name":"Meho","age":33}"""</span>.parseJson[<span class="hljs-type">Person</span>]
 <span class="hljs-comment">// Person(Meho,33)</span>
-</code>
-          </pre>
+</code></pre>
      <ul>
       <li><code>derives JsonRW</code> for case classes, enums and sealed traits. No implicit configuration.</li>
       <li>Path-aware errors that report every problem at once: <code>Key '$.address.street' is missing</code>.</li>

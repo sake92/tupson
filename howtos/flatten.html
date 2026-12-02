@@ -40,15 +40,14 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="sharing-fields-with-flatten">Sharing fields with @flatten<a href="#sharing-fields-with-flatten" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Many APIs repeat the same group of fields at the <strong>top level</strong> of different objects: pagination info, audit timestamps, tracing ids...</p>
-     <pre>            <code class="language-json hljs" data-highlighted="yes"><span class="hljs-punctuation">{</span> <span class="hljs-attr">"titles"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"Dune"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"page"</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"total"</span><span class="hljs-punctuation">:</span> <span class="hljs-number">41</span> <span class="hljs-punctuation">}</span>
-</code>
-          </pre>
+     <pre><code class="language-json hljs" data-highlighted="yes"><span class="hljs-punctuation">{</span> <span class="hljs-attr">"titles"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"Dune"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"page"</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"total"</span><span class="hljs-punctuation">:</span> <span class="hljs-number">41</span> <span class="hljs-punctuation">}</span>
+</code></pre>
      <p>Copying <code>page</code> and <code>total</code> into every case class is tedious and easy to get out of sync.
       <br>
       A plain nested field (<code>paging: Paging</code>) would expect <code>{"paging": {...}}</code> instead, which is not the JSON you have.</p>
      <p>Annotate the field with <code>@flatten</code>. The fields of the nested case class are then read from, and written to, the enclosing object:</p>
      <!-- example:start examples/src/main/scala/flatten.scala -->
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Paging</span>(<span class="hljs-params">page: <span class="hljs-type">Int</span>, total: <span class="hljs-type">Long</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">BookPage</span>(<span class="hljs-params">titles: <span class="hljs-type">List</span>[<span class="hljs-type">String</span>], @flatten paging: <span class="hljs-type">Paging</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
@@ -58,8 +57,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   println(json) <span class="hljs-comment">// {"titles":["Dune"],"page":1,"total":41}</span>
   println(json.parseJson[<span class="hljs-type">BookPage</span>]) <span class="hljs-comment">// BookPage(List(Dune),Paging(1,41))</span>
 }
-</code>
-          </pre>
+</code></pre>
      <!-- example:end -->
      <p>In Scala you still work with a proper <code>Paging</code> value (<code>bookPage.paging.total</code>), and can pass it around or reuse logic for it.</p>
      <p>Things to know:</p>

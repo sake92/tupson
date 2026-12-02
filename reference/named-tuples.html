@@ -42,7 +42,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>In Scala 3 you can use named tuples in the form <code>(a = "mystring", b = 123)</code>.
       <br>
       They are (de)serialized as JSON objects, just like case classes, without needing a <code>derives</code> clause.</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">type</span> <span class="hljs-title">Person</span> </span>= (name: <span class="hljs-type">String</span>, age: <span class="hljs-type">Int</span>)
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">type</span> <span class="hljs-title">Person</span> </span>= (name: <span class="hljs-type">String</span>, age: <span class="hljs-type">Int</span>)
 
 <span class="hljs-keyword">val</span> nt1: <span class="hljs-type">Person</span> = (name = <span class="hljs-string">"Mujo"</span>, age = <span class="hljs-number">35</span>)
 nt1.toJson()
@@ -50,17 +50,15 @@ nt1.toJson()
 
 <span class="hljs-string">""" { "name": "Mujo", "age": 35 } """</span>.parseJson[<span class="hljs-type">Person</span>]
 <span class="hljs-comment">// (Mujo,35)</span>
-</code>
-          </pre>
+</code></pre>
      <p>Named tuples are handy for one-off shapes, and as the JSON form of a <a href="https://sake92.github.io/tupson/howtos/plain-classes.html">plain class</a>.</p>
      <p>Singleton <a href="https://sake92.github.io/tupson/reference/literal-types.html">literal</a> members are supported too:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">type</span> <span class="hljs-title">Marker</span> </span>= (kind: <span class="hljs-string">"abc"</span>)
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">type</span> <span class="hljs-title">Marker</span> </span>= (kind: <span class="hljs-string">"abc"</span>)
 
 <span class="hljs-keyword">val</span> marker: <span class="hljs-type">Marker</span> = (kind = <span class="hljs-string">"abc"</span>)
 marker.toJson()
 <span class="hljs-comment">// {"kind":"abc"}</span>
-</code>
-          </pre>
+</code></pre>
      <div role="group">
       <a role="button" href="https://sake92.github.io/tupson/reference/union-types.html">⬅️ Union Types</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/dynamic-json.html">Dynamic Json ➡️</a>
      </div>

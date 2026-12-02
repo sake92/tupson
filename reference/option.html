@@ -40,31 +40,28 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="option">Option<a href="#option" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p><code>None</code> corresponds to JSON's <code>null</code>.</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-type">Option</span>.empty[<span class="hljs-type">String</span>].toJson()
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-type">Option</span>.empty[<span class="hljs-type">String</span>].toJson()
 <span class="hljs-comment">// null</span>
 
 <span class="hljs-type">Option</span>(<span class="hljs-string">"str"</span>).toJson()
 <span class="hljs-comment">// "str"</span>
-</code>
-          </pre>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">""" null """</span>.parseJson[<span class="hljs-type">Option</span>[<span class="hljs-type">String</span>]]
+</code></pre>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">""" null """</span>.parseJson[<span class="hljs-type">Option</span>[<span class="hljs-type">String</span>]]
 <span class="hljs-comment">// None</span>
 
 <span class="hljs-string">""" "str" """</span>.parseJson[<span class="hljs-type">Option</span>[<span class="hljs-type">String</span>]]
 <span class="hljs-comment">// Some(str)</span>
-</code>
-          </pre>
+</code></pre>
      <h2 id="option-fields">Option fields<a href="#option-fields" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>In a case class, both a <code>null</code> value and a <strong>missing</strong> key parse as <code>None</code>, unless the field has a different default:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Conf</span>(<span class="hljs-params">host: <span class="hljs-type">Option</span>[<span class="hljs-type">String</span>], port: <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>] = <span class="hljs-type">Some</span>(8080</span>)) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Conf</span>(<span class="hljs-params">host: <span class="hljs-type">Option</span>[<span class="hljs-type">String</span>], port: <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>] = <span class="hljs-type">Some</span>(8080</span>)) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 
 <span class="hljs-string">"{}"</span>.parseJson[<span class="hljs-type">Conf</span>]
 <span class="hljs-comment">// Conf(None,Some(8080))</span>
 
 <span class="hljs-string">"""{"port":null}"""</span>.parseJson[<span class="hljs-type">Conf</span>]
 <span class="hljs-comment">// Conf(None,None)</span>
-</code>
-          </pre>
+</code></pre>
      <p>When writing, <code>None</code> fields are written as <code>null</code>.
       <br>
       If you need to omit a key, or tell "missing" and "null" apart, use <a href="https://sake92.github.io/tupson/howtos/patch-requests.html"><code>Patch</code></a>.</p>

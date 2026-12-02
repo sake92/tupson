@@ -40,15 +40,14 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="case-classes">Case Classes<a href="#case-classes" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Case classes are (de)serialized as JSON objects, with keys in declaration order:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Address</span>(<span class="hljs-params">street: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Person</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, age: <span class="hljs-type">Int</span>, address: <span class="hljs-type">Address</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 
 <span class="hljs-type">Person</span>(<span class="hljs-string">"Meho"</span>, <span class="hljs-number">33</span>, <span class="hljs-type">Address</span>(<span class="hljs-string">"Sebilj"</span>)).toJson()
 <span class="hljs-comment">// {"name":"Meho","age":33,"address":{"street":"Sebilj"}}</span>
-</code>
-          </pre>
+</code></pre>
      <p>Recursive, mutually recursive and generic case classes (<code>case class Box[T](value: T)</code>) derive too.
       <br>
       Use backticks for <a href="https://sake92.github.io/tupson/howtos/weird-key-names.html">unusual key names</a>.</p>
@@ -59,12 +58,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <li>an empty value for <code>Option</code>, <code>Seq</code>/<code>List</code>/<code>Set</code>/<code>Array</code>, <code>Map</code> and <code>Patch</code> (<code>None</code>, empty, <code>Patch.Keep</code>)</li>
       <li>otherwise, an <code>is missing</code> error</li>
      </ol>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Job</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, retries: <span class="hljs-type">Int</span> = 3, email: <span class="hljs-type">Option</span>[<span class="hljs-type">String</span>], tags: <span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Job</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, retries: <span class="hljs-type">Int</span> = 3, email: <span class="hljs-type">Option</span>[<span class="hljs-type">String</span>], tags: <span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 
 <span class="hljs-string">"""{"name":"backup"}"""</span>.parseJson[<span class="hljs-type">Job</span>]
 <span class="hljs-comment">// Job(backup,3,None,List())</span>
-</code>
-          </pre>
+</code></pre>
      <p>See <a href="https://sake92.github.io/tupson/howtos/back-compat.html">backwards compatibility</a> for how to use this when evolving a model.</p>
      <h2 id="unknown-and-duplicate-keys">Unknown and duplicate keys<a href="#unknown-and-duplicate-keys" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Unknown keys are ignored. Keep them with an <a href="https://sake92.github.io/tupson/reference/object-annotations.html"><code>@other</code></a> field.

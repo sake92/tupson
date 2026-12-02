@@ -42,7 +42,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Writing is really simple.
       <br>
       Just call <code>.toJson()</code> on your data:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">WriteData</span>(<span class="hljs-params">
   bln: <span class="hljs-type">Boolean</span>,
@@ -56,12 +56,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 data.toJson()
 <span class="hljs-comment">// {"bln":true,"int":5,"dbl":3.14,"str":"xyz","list":["a","b"]}</span>
-</code>
-          </pre>
+</code></pre>
      <p>By default the output is compact, with keys in declaration order.
       <br>
       Pass <code>spaces</code> to pretty-print, and <code>sort = true</code> to sort object keys alphabetically:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes">data.toJson(spaces = <span class="hljs-number">2</span>)
+     <pre><code class="language-scala hljs" data-highlighted="yes">data.toJson(spaces = <span class="hljs-number">2</span>)
 <span class="hljs-comment">// {</span>
 <span class="hljs-comment">//   "bln": true,</span>
 <span class="hljs-comment">//   "int": 5,</span>
@@ -75,15 +74,13 @@ data.toJson()
 
 data.toJson(sort = <span class="hljs-literal">true</span>)
 <span class="hljs-comment">// {"bln":true,"dbl":3.14,"int":5,"list":["a","b"],"str":"xyz"}</span>
-</code>
-          </pre>
+</code></pre>
      <p>Sorted output is stable no matter how fields are declared, which is handy for snapshot tests and hashing.</p>
      <h2 id="writing-to-an-outputstream">Writing to an OutputStream<a href="#writing-to-an-outputstream" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>To skip building a <code>String</code>, write UTF-8 bytes directly to a <code>java.io.OutputStream</code>:</p>
-     <pre>            <code class="language-scala hljs" data-highlighted="yes">data.writeJson(outputStream)
+     <pre><code class="language-scala hljs" data-highlighted="yes">data.writeJson(outputStream)
 data.writeJson(outputStream, spaces = <span class="hljs-number">2</span>, sort = <span class="hljs-literal">true</span>)
-</code>
-          </pre>
+</code></pre>
      <p>The stream is flushed but stays open.
       <br>
       To write many values one at a time, see <a href="https://sake92.github.io/tupson/tutorials/streaming.html">streaming</a>.</p>
