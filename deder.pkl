@@ -6,7 +6,7 @@ local const versions = new Dynamic {
   scala = "3.9.0"
   scalaJs = "1.23.0"
   scalaNative = "0.5.13"
-  jsoniterScala = "2.43.0"
+  jsoniterScala = "2.45.0"
   // 2.11.0 pulls scala-java-locales 1.6.0, which fails Scala Native linking (missing Option.orNull())
   scalaJavaTime = "2.10.0"
   // 4.1.x Native artifacts fail Scala Native linking (missing Option.orNull())
