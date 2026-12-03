@@ -26,7 +26,37 @@ private[tupson] object JsonRWProduct {
       def location: String = path.map(_.name).mkString(".")
     }
     case class Product(tpe: TypeRepr, constructor: Symbol, fields: List[Field])
-    case class Slot(value: Term, seen: Term)
+    /** Where the decoder keeps a field's value until it constructs the product, and whether the field was seen. */
+    sealed trait Slot {
+      def seen: Term
+      def markSeen: Term
+      def value: Term
+      def assign(value: Term): Term
+    }
+
+    /** Local variables: the fastest, for products narrow enough for the JIT to compile (see maxLocalSlots). */
+    final case class LocalSlot(valueSymbol: Symbol, seenSymbol: Symbol) extends Slot {
+      def seen: Term = Ref(seenSymbol)
+      def markSeen: Term = Assign(Ref(seenSymbol), Literal(BooleanConstant(true)))
+      def value: Term = Ref(valueSymbol)
+      def assign(value: Term): Term = Assign(Ref(valueSymbol), value)
+    }
+
+    /** An element of one array of values, and a bit in an array of seen flags. Arrays, not local variables, so
+      * the decoder's helper methods (see readField) can share them.
+      */
+    final case class ArraySlot(values: Symbol, seenBits: Symbol, index: Int, tpe: TypeRepr) extends Slot {
+      private def array = Ref(values).asExprOf[Array[Any]]
+      private def bits = Ref(seenBits).asExprOf[Array[Long]]
+      private def word = Expr(index / 64)
+      private def mask = Expr(1L << (index % 64))
+      def seen: Term = '{ ($bits($word) & $mask) != 0L }.asTerm
+      def markSeen: Term = '{ $bits($word) = $bits($word) | $mask }.asTerm
+      def value: Term = tpe.asType match {
+        case '[f] => '{ $array(${ Expr(index) }).asInstanceOf[f] }.asTerm
+      }
+      def assign(value: Term): Term = '{ $array(${ Expr(index) }) = ${ value.asExprOf[Any] } }.asTerm
+    }
 
     def applyTypeArguments(method: Term, model: TypeRepr): Term = (method.tpe.widen, model) match {
       case (_: PolyType, AppliedType(_, arguments)) => TypeApply(method, arguments.map(Inferred(_)))
@@ -120,6 +150,8 @@ private[tupson] object JsonRWProduct {
       }
 
     val fields = wireFields(product)
+    // See maxLocalSlots.
+    val wide = fields.size > maxLocalSlots
     val otherFields = product.fields.filter(_.kind == Other)
     if otherFields.size > 1 then report.errorAndAbort(s"Only one @other field is allowed in ${Type.show[A]}")
 
@@ -141,11 +173,10 @@ private[tupson] object JsonRWProduct {
     def cacheCodecs(using Quotes): Expr[JsonRW[A]] = {
       // Field codecs are lazy: a field codec may refer back to this product's given during
       // initialization. One lazy val per field is fastest, but the generated lambdas capture each
-      // one as a parameter, so wide products keep them in one lazy array instead, under the JVM's
-      // 254-parameter limit.
+      // one as a parameter, so wide products keep them in one lazy array instead (see maxLocalSlots).
       val owner = currentOwner
       val (definitions, codecSource) =
-        if fields.size <= maxLazyFieldCodecs then {
+        if !wide then {
           val (defs, refs) = fields.zipWithIndex.map { (field, index) =>
             val Value(term) = field.kind: @unchecked
             val tpe = TypeRepr.of[JsonRW].appliedTo(field.tpe)
@@ -225,18 +256,34 @@ private[tupson] object JsonRWProduct {
         ctx: Expr[DecodeContext]
     )(using Quotes): Expr[A] = {
       val owner = currentOwner
-      val (definitions, slots) = fields.zipWithIndex.map { (field, index) =>
-        field.tpe.asType match {
-          case '[f] =>
-            val value = Symbol.newVal(owner, s"value$index", field.tpe, Flags.Mutable, Symbol.noSymbol)
-            val seen = Symbol.newVal(owner, s"seen$index", TypeRepr.of[Boolean], Flags.Mutable, Symbol.noSymbol)
-            val definitions = List(
-              ValDef(value, Some('{ null.asInstanceOf[f] }.asTerm)),
-              ValDef(seen, Some(Expr(false).asTerm))
-            )
-            (definitions, field.path -> Slot(Ref(value), Ref(seen)))
+      val (definitions, slots) =
+        if !wide then
+          fields.zipWithIndex.map { (field, index) =>
+            field.tpe.asType match {
+              case '[f] =>
+                val value = Symbol.newVal(owner, s"value$index", field.tpe, Flags.Mutable, Symbol.noSymbol)
+                val seen = Symbol.newVal(owner, s"seen$index", TypeRepr.of[Boolean], Flags.Mutable, Symbol.noSymbol)
+                val definitions = List(
+                  ValDef(value, Some('{ null.asInstanceOf[f] }.asTerm)),
+                  ValDef(seen, Some(Expr(false).asTerm))
+                )
+                (definitions, field.path -> (LocalSlot(value, seen): Slot))
+            }
+          }.unzip
+        else {
+          // Wide products: a local per value and flag keeps them all live across every call in the decoder,
+          // and the JIT gives up compiling it (C1 runs out of virtual registers, C2 of stack slots).
+          val values = Symbol.newVal(owner, "values", TypeRepr.of[Array[Any]], Flags.EmptyFlags, Symbol.noSymbol)
+          val bits = Symbol.newVal(owner, "seenBits", TypeRepr.of[Array[Long]], Flags.EmptyFlags, Symbol.noSymbol)
+          val definitions = List(
+            ValDef(values, Some('{ new Array[Any](${ Expr(fields.size) }) }.asTerm)),
+            ValDef(bits, Some('{ new Array[Long](${ Expr((fields.size + 63) / 64) }) }.asTerm))
+          )
+          val slots = fields.zipWithIndex.map { (field, index) =>
+            field.path -> (ArraySlot(values, bits, index, field.tpe): Slot)
+          }
+          (List(definitions), slots)
         }
-      }.unzip
       val slotMap = slots.toMap
       val body =
         if otherFields.isEmpty then readProduct(slotMap, codecs, None, in, ctx)
@@ -297,9 +344,19 @@ private[tupson] object JsonRWProduct {
       '{
         val before = $ctx.errorCount
         $members
-        ${ singleton.getOrElse(resolveProduct[A](product, slots, codecs, extra, ctx, 'before)) }
+        ${ singleton.getOrElse(construct(resolveProduct[A](product, slots, codecs, extra, ctx, 'before))) }
       }
     }
+
+    // Wide products construct in a method of its own: C2 won't compile a method calling a constructor with more
+    // than about 50 arguments, so the whole decoder would stay at C1.
+    def construct(product: Expr[A])(using Quotes): Expr[A] =
+      if !wide then product
+      else {
+        val symbol = Symbol.newMethod(currentOwner, "construct", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[A]))
+        val definition = DefDef(symbol, _ => Some(product.asTerm.changeOwner(symbol)))
+        Block(List(definition), Apply(Ref(symbol), Nil)).asExprOf[A]
+      }
 
     def keyMatches(in: Expr[JsonReader], inputKey: Either[Expr[Int], Expr[String]], key: Expr[String])(using
         Quotes
@@ -316,33 +373,114 @@ private[tupson] object JsonRWProduct {
         ctx: Expr[DecodeContext],
         inputKey: Either[Expr[Int], Expr[String]],
         unknown: Expr[Unit]
+    )(using Quotes): Expr[Unit] =
+      if !wide then matchFields(fields, slots, codecs, in, ctx, inputKey, unknown)
+      else {
+        // One helper method per group of fields, each returning whether the key was one of its fields: HotSpot
+        // never compiles a method over 8000 bytes of bytecode, so one method for every field would run interpreted.
+        val owner = currentOwner
+        val keyType = inputKey match {
+          case Left(_)  => TypeRepr.of[Int]
+          case Right(_) => TypeRepr.of[String]
+        }
+        val helpers = fields.grouped(fieldsPerMethod).toList.zipWithIndex.map { (group, index) =>
+          val tpe =
+            MethodType(List("key", "hash"))(_ => List(keyType, TypeRepr.of[Int]), _ => TypeRepr.of[Boolean])
+          val symbol = Symbol.newMethod(owner, s"readFields$index", tpe)
+          val definition = DefDef(
+            symbol,
+            {
+              case List(List(key: Term, hash: Term)) =>
+                val groupKey = inputKey match {
+                  case Left(_)  => Left(key.asExprOf[Int])
+                  case Right(_) => Right(key.asExprOf[String])
+                }
+                val read = matchFieldsByHash(group, slots, codecs, in, ctx, groupKey, hash.asExprOf[Int])
+                Some(read.asTerm.changeOwner(symbol))
+              case _ => None
+            }
+          )
+          (definition, symbol)
+        }
+        val (argument, hash) = inputKey match {
+          case Left(length) => (length.asTerm, '{ $in.charBufToHashCode($length) })
+          case Right(name)  => (name.asTerm, '{ $name.hashCode })
+        }
+        '{
+          val keyHash = $hash
+          ${
+            val calls = helpers.map((_, symbol) => Apply(Ref(symbol), List(argument, 'keyHash.asTerm)).asExprOf[Boolean])
+            val matched = calls.reduce((left, right) => '{ $left || $right })
+            Block(helpers.map(_._1), '{ if ! $matched then $unknown }.asTerm).asExprOf[Unit]
+          }
+        }
+      }
+
+    def matchFields(
+        fields: List[Field],
+        slots: Map[List[Symbol], Slot],
+        codecs: Map[List[Symbol], Term],
+        in: Expr[JsonReader],
+        ctx: Expr[DecodeContext],
+        inputKey: Either[Expr[Int], Expr[String]],
+        unknown: Expr[Unit]
     )(using Quotes): Expr[Unit] = {
       // A flat guarded match instead of a nested if/else chain, so wide products stay shallow.
       val cases = fields.map { field =>
-        field.tpe.asType match {
-          case '[f] =>
-            val slot = slots(field.path)
-            val key = Expr(field.name)
-            val codec = codecs(field.path).asExprOf[JsonRW[f]]
-            val seen = slot.seen.asExprOf[Boolean]
-            // The decode call stays in the generated code: one call site per field keeps the
-            // JIT's type profile monomorphic, so the field codec can be inlined.
-            val read = '{ $codec.decode($in, $ctx) }
-            val assign = Assign(slot.value, read.asTerm).asExprOf[Unit]
-            val markSeen = Assign(slot.seen, Expr(true).asTerm).asExprOf[Unit]
-            val matched = '{
-              if JsonRWProduct.enterField($in, $ctx, $key, $seen) then {
-                $assign
-                $ctx.exitField()
-              }
-              $markSeen
-            }
-            CaseDef(Wildcard(), Some(keyMatches(in, inputKey, key).asTerm), matched.asTerm)
-        }
+        val read = readOneField(field, slots, codecs, in, ctx)
+        CaseDef(Wildcard(), Some(keyMatches(in, inputKey, Expr(field.name)).asTerm), read.asTerm)
       }
       if cases.isEmpty then unknown
       else Match(Literal(UnitConstant()), cases :+ CaseDef(Wildcard(), None, unknown.asTerm)).asExprOf[Unit]
     }
+
+    // For wide products: a switch on the key's hash, then one comparison per field with that hash, so finding a
+    // field doesn't take a comparison per field. Returns whether the key was one of `fields`.
+    def matchFieldsByHash(
+        fields: List[Field],
+        slots: Map[List[Symbol], Slot],
+        codecs: Map[List[Symbol], Term],
+        in: Expr[JsonReader],
+        ctx: Expr[DecodeContext],
+        inputKey: Either[Expr[Int], Expr[String]],
+        hash: Expr[Int]
+    )(using Quotes): Expr[Boolean] = {
+      val cases = fields.groupBy(_.name.hashCode).toList.sortBy(_._1).map { (code, sameHash) =>
+        val body = sameHash.foldRight('{ false }) { (field, otherwise) =>
+          val read = readOneField(field, slots, codecs, in, ctx)
+          '{ if ${ keyMatches(in, inputKey, Expr(field.name)) } then { $read; true } else $otherwise }
+        }
+        CaseDef(Literal(IntConstant(code)), None, body.asTerm)
+      }
+      Match(hash.asTerm, cases :+ CaseDef(Wildcard(), None, Literal(BooleanConstant(false)))).asExprOf[Boolean]
+    }
+
+    def readOneField(
+        field: Field,
+        slots: Map[List[Symbol], Slot],
+        codecs: Map[List[Symbol], Term],
+        in: Expr[JsonReader],
+        ctx: Expr[DecodeContext]
+    )(using Quotes): Expr[Unit] =
+      field.tpe.asType match {
+        case '[f] =>
+          val slot = slots(field.path)
+          val key = Expr(field.name)
+          val codec = codecs(field.path).asExprOf[JsonRW[f]]
+          val seen = slot.seen.asExprOf[Boolean]
+          // The decode call stays in the generated code: one call site per field keeps the
+          // JIT's type profile monomorphic, so the field codec can be inlined.
+          val read = '{ $codec.decode($in, $ctx) }
+          val assign = slot.assign(read.asTerm).asExprOf[Unit]
+          val markSeen = slot.markSeen.asExprOf[Unit]
+          '{
+            if JsonRWProduct.enterField($in, $ctx, $key, $seen) then {
+              $assign
+              $ctx.exitField()
+            }
+            $markSeen
+          }
+      }
 
     def resolveProduct[P: Type](
         product: Product,
@@ -483,17 +621,39 @@ private[tupson] object JsonRWProduct {
       }
       val members = discriminator.toList ::: writes
       val ordered = if sorted then members.sortBy(_._1) else members
-      val output = ordered.flatMap { (name, write) =>
-        extra.toList.map(rest => '{ $rest.writeBefore(${ Expr(name) }) }) :+ write
+      def output(members: List[(String, Expr[Unit])]): Expr[Unit] =
+        Expr.block(
+          members.flatMap { (name, write) =>
+            extra.toList.map(rest => '{ $rest.writeBefore(${ Expr(name) }) }) :+ write
+          },
+          '{ () }
+        )
+      if !wide then output(ordered)
+      else {
+        // One helper method per group of fields, like readField: one method for every field would run interpreted.
+        val owner = currentOwner
+        val helpers = ordered.grouped(fieldsPerMethod).toList.zipWithIndex.map { (group, index) =>
+          val symbol = Symbol.newMethod(owner, s"writeFields$index", MethodType(Nil)(_ => Nil, _ => TypeRepr.of[Unit]))
+          DefDef(symbol, _ => Some(output(group).asTerm.changeOwner(symbol)))
+        }
+        val calls = helpers.map(helper => Apply(Ref(helper.symbol), Nil))
+        Block(helpers ::: calls, Literal(UnitConstant())).asExprOf[Unit]
       }
-      Expr.block(output, '{ () })
     }
 
     cacheCodecs
   }
 
-  /** Products up to this many fields keep one lazy val per field codec; wider ones use a lazy array. */
-  private[tupson] final val maxLazyFieldCodecs = 200
+  /** Products up to this many fields keep each field codec in its own lazy val and decode into local variables, the
+    * fastest code for them. Wider ones keep codecs in one lazy array, decode into arrays (see ArraySlot) and split
+    * reading and writing into helper methods: HotSpot won't JIT-compile a method with a parameter per captured codec,
+    * a live local per field, a call with more than ~50 arguments, or more than 8000 bytes of bytecode, and runs it
+    * interpreted, 10-20x slower. Past 12 fields the split code was faster in benchmarks, reading and writing.
+    */
+  private[tupson] final val maxLocalSlots = 12
+
+  /** Fields per helper method when reading or writing wide products. */
+  private[tupson] final val fieldsPerMethod = 32
 
   // Per-field steps called from generated code. Keeping them out of line keeps the generated
   // decode method small: inlining them, with a try/finally per field, hit the JVM's 64KB method

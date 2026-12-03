@@ -30,6 +30,52 @@ class WideProductSuite extends munit.FunSuite {
     assertEquals(present.toJson().parseJson[WideFlattened], present)
   }
 
+  // Past JsonRWProduct.maxLocalSlots fields, products decode into arrays, find fields by key hash and read and write
+  // through helper methods. "Aa", "BB" and "C#" have the same String.hashCode.
+  test("find fields by key hash in wide products, colliding hashes included") {
+    val value = Collide(Aa = 1, BB = 2, c3 = 3)
+    assertEquals("""{"BB":2,"c3":3,"Aa":1}""".parseJson[Collide], value)
+    assertEquals(value.toJson().parseJson[Collide], value)
+    assertEquals("""{"C#":9,"Aa":1,"zz":[{"x":1}],"BB":2,"c3":3}""".parseJson[Collide], value)
+    assert(value.toJson(sort = true).startsWith("""{"Aa":1,"BB":2,"c1":0,"c10":0,"""))
+  }
+
+  test("report errors in wide products at their paths") {
+    val duplicate = intercept[DuplicateKeyException]("""{"Aa":1,"BB":2,"Aa":3}""".parseJson[Collide])
+    assert(duplicate.getMessage.contains("$.Aa"), duplicate.getMessage)
+
+    val invalid = intercept[ParsingException]("""{"Aa":"x","c5":true}""".parseJson[Collide])
+    assertEquals(invalid.errors.map(_.path), Seq("$.Aa", "$.c5", "$.BB"))
+  }
+
+  test("decode each wide object in a list from a clean state") {
+    val json = """[{"Aa":1,"BB":2,"c14":5},{"Aa":3,"BB":4}]"""
+    assertEquals(json.parseJson[List[Collide]], List(Collide(1, 2, c14 = 5), Collide(3, 4)))
+  }
+
+  test("keep unknown keys of a wide product in its @other field") {
+    val json = """{"a1":1,"zeta":true,"a15":15,"alpha":"x"}"""
+    val value = json.parseJson[WideOther]
+    assertEquals(value.a1, 1)
+    assertEquals(value.a15, 15)
+    assertEquals(value.rest.keySet, Set("zeta", "alpha"))
+    assertEquals(value.toJson().parseJson[WideOther], value)
+    // Sorted output interleaves the extra keys with the fields.
+    assertEquals(
+      value.toJson(sort = true),
+      """{"a1":1,"a10":0,"a11":0,"a12":0,"a13":0,"a14":0,"a15":15,"a2":0,"a3":0,"a4":0,"a5":0,"a6":0,""" +
+        """"a7":0,"a8":0,"a9":0,"alpha":"x","zeta":true}"""
+    )
+  }
+
+  test("tag wide cases of a sealed type") {
+    val value: Shape = BigShape(f1 = 1, f20 = 20)
+    val json = value.toJson()
+    assert(json.startsWith("""{"@type":"BigShape","f1":1,"""), json)
+    assertEquals(json.parseJson[Shape], value)
+    assertEquals("""{"f20":20,"f1":1,"@type":"BigShape"}""".parseJson[Shape], value)
+  }
+
   test("derive a product with the maximum 254 fields") {
     val full = Widest(f1 = Some("x"), f129 = 7, f254 = Seq("y"))
     assertEquals(full.toJson().parseJson[Widest], full)
@@ -41,6 +87,68 @@ class WideProductSuite extends munit.FunSuite {
 }
 
 object WideProductSuite {
+  case class Collide(
+      Aa: Int,
+      BB: Int,
+      c1: Int = 0,
+      c2: Int = 0,
+      c3: Int = 0,
+      c4: Int = 0,
+      c5: Int = 0,
+      c6: Int = 0,
+      c7: Int = 0,
+      c8: Int = 0,
+      c9: Int = 0,
+      c10: Int = 0,
+      c11: Int = 0,
+      c12: Int = 0,
+      c13: Int = 0,
+      c14: Int = 0
+  ) derives JsonRW
+
+  case class WideOther(
+      a1: Int = 0,
+      a2: Int = 0,
+      a3: Int = 0,
+      a4: Int = 0,
+      a5: Int = 0,
+      a6: Int = 0,
+      a7: Int = 0,
+      a8: Int = 0,
+      a9: Int = 0,
+      a10: Int = 0,
+      a11: Int = 0,
+      a12: Int = 0,
+      a13: Int = 0,
+      a14: Int = 0,
+      a15: Int = 0,
+      @other rest: Map[String, Json] = Map.empty
+  ) derives JsonRW
+
+  sealed trait Shape derives JsonRW
+  case class BigShape(
+      f1: Int = 0,
+      f2: Int = 0,
+      f3: Int = 0,
+      f4: Int = 0,
+      f5: Int = 0,
+      f6: Int = 0,
+      f7: Int = 0,
+      f8: Int = 0,
+      f9: Int = 0,
+      f10: Int = 0,
+      f11: Int = 0,
+      f12: Int = 0,
+      f13: Int = 0,
+      f14: Int = 0,
+      f15: Int = 0,
+      f16: Int = 0,
+      f17: Int = 0,
+      f18: Int = 0,
+      f19: Int = 0,
+      f20: Int = 0
+  ) extends Shape
+  case class SmallShape(r: Int) extends Shape
   case class Wide(
       f1: Int,
       f2: Seq[String] = Seq("default"),
