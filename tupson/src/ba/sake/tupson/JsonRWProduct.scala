@@ -139,19 +139,32 @@ private[tupson] object JsonRWProduct {
     def currentOwner(using q: Quotes): Symbol = q.reflect.Symbol.spliceOwner.asInstanceOf[Symbol]
 
     def cacheCodecs(using Quotes): Expr[JsonRW[A]] = {
-      // All field codecs live in one lazy array: a field codec may refer back to this product's
-      // given during initialization, and one lazy val per field would make the generated
-      // lambdas capture one reference per field, past the JVM's 254-parameter limit.
+      // Field codecs are lazy: a field codec may refer back to this product's given during
+      // initialization. One lazy val per field is fastest, but the generated lambdas capture each
+      // one as a parameter, so wide products keep them in one lazy array instead, under the JVM's
+      // 254-parameter limit.
       val owner = currentOwner
-      val arrayType = TypeRepr.of[Array[JsonRW[Any]]]
-      val symbol = Symbol.newVal(owner, "fieldCodecs", arrayType, Flags.Lazy, Symbol.noSymbol)
-      val elements = fields.map { field =>
-        val Value(term) = field.kind: @unchecked
-        '{ ${ term.asExprOf[JsonRW[?]] }.asInstanceOf[JsonRW[Any]] }
-      }
-      val array = '{ Array[JsonRW[Any]](${ Varargs(elements) }*) }.asTerm
-      val definitions = List(ValDef(symbol, Some(array.changeOwner(symbol))))
-      val all = Ref(symbol).asExprOf[Array[JsonRW[Any]]]
+      val (definitions, codecSource) =
+        if fields.size <= maxLazyFieldCodecs then {
+          val (defs, refs) = fields.zipWithIndex.map { (field, index) =>
+            val Value(term) = field.kind: @unchecked
+            val tpe = TypeRepr.of[JsonRW].appliedTo(field.tpe)
+            val symbol = Symbol.newVal(owner, s"fieldCodec$index", tpe, Flags.Lazy, Symbol.noSymbol)
+            (ValDef(symbol, Some(term.changeOwner(symbol))), field.path -> (Ref(symbol): Term))
+          }.unzip
+          val map = refs.toMap
+          (defs, CodecSource.Vals(map))
+        } else {
+          val arrayType = TypeRepr.of[Array[JsonRW[Any]]]
+          val symbol = Symbol.newVal(owner, "fieldCodecs", arrayType, Flags.Lazy, Symbol.noSymbol)
+          val elements = fields.map { field =>
+            val Value(term) = field.kind: @unchecked
+            '{ ${ term.asExprOf[JsonRW[?]] }.asInstanceOf[JsonRW[Any]] }
+          }
+          val array = '{ Array[JsonRW[Any]](${ Varargs(elements) }*) }.asTerm
+          (List(ValDef(symbol, Some(array.changeOwner(symbol)))), CodecSource.Array(Ref(symbol).asExprOf[Array[JsonRW[Any]]]))
+        }
+      val all = codecSource
       val codec =
         if otherFields.isEmpty then makeCodec(all, None)
         else {
@@ -165,29 +178,41 @@ private[tupson] object JsonRWProduct {
       Block(definitions, codec.asTerm).asExprOf[JsonRW[A]]
     }
 
-    // Field codecs, read from a local copy of the lazy array once per decode/encode call.
-    def fieldCodecs(all: Expr[Array[JsonRW[Any]]])(using Quotes): Map[List[Symbol], Term] =
-      fields.zipWithIndex.map { (field, index) =>
-        field.tpe.asType match {
-          case '[f] => field.path -> '{ $all(${ Expr(index) }).asInstanceOf[JsonRW[f]] }.asTerm
-        }
-      }.toMap
+    enum CodecSource {
+      case Vals(codecs: Map[List[Symbol], Term])
+      case Array(all: Expr[scala.Array[JsonRW[Any]]])
+    }
 
-    def makeCodec(all: Expr[Array[JsonRW[Any]]], reserved: Option[Expr[Set[String]]])(using
+    // Field codecs: the lazy vals themselves, or reads from a local copy of the lazy array, taken
+    // once per decode/encode call.
+    def withFieldCodecs[T: Type](source: CodecSource)(body: Quotes ?=> Map[List[Symbol], Term] => Expr[T])(using
         Quotes
-    ): Expr[JsonRW[A]] =
+    ): Expr[T] = source match {
+      case CodecSource.Vals(codecs) => body(codecs)
+      case CodecSource.Array(all) =>
+        '{
+          val codecs = $all
+          ${
+            body(fields.zipWithIndex.map { (field, index) =>
+              field.tpe.asType match {
+                case '[f] => field.path -> '{ codecs(${ Expr(index) }).asInstanceOf[JsonRW[f]] }.asTerm
+              }
+            }.toMap)
+          }
+        }
+    }
+
+    def makeCodec(source: CodecSource, reserved: Option[Expr[Set[String]]])(using Quotes): Expr[JsonRW[A]] =
       '{
         new ProductCodec[A](
-          (in, ctx) => {
-            val codecs = $all
-            TupsonReader.readObject[A](in, ctx) {
-              ${ decodeFields(fieldCodecs('codecs), 'in, 'ctx) }
-            }
-          },
-          (value, out, sort) => {
-            val codecs = $all
-            ${ writeObject(fieldCodecs('codecs), reserved, 'value, 'out, 'sort) }
-          }
+          (in, ctx) =>
+            ${
+              withFieldCodecs[A](source) { codecs =>
+                '{ TupsonReader.readObject[A](in, ctx) { ${ decodeFields(codecs, 'in, 'ctx) } } }
+              }
+            },
+          (value, out, sort) =>
+            ${ withFieldCodecs[Unit](source)(codecs => writeObject(codecs, reserved, 'value, 'out, 'sort)) }
         )
       }
 
@@ -456,6 +481,9 @@ private[tupson] object JsonRWProduct {
 
     cacheCodecs
   }
+
+  /** Products up to this many fields keep one lazy val per field codec; wider ones use a lazy array. */
+  private[tupson] final val maxLazyFieldCodecs = 200
 
   // Per-field steps called from generated code. Keeping them out of line keeps the generated
   // decode method small: inlining them, with a try/finally per field, hit the JVM's 64KB method
