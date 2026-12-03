@@ -27,7 +27,9 @@ enum Color derives JsonRW:
 ```
 
 Case objects and parameterless enum cases are written as an object with only the discriminator.  
-The discriminator may appear anywhere in the object when parsing, not only first.  
+The discriminator may appear anywhere in the object when parsing, not only first.
+When reading from an `InputStream`, Tupson buffers the object until it finds the discriminator, up to 32 MiB;
+a discriminator later than that is an error. Tupson always writes it first.  
 Only the sealed parent needs `derives JsonRW`. The subtypes don't get a codec of their own,
 so type a value as the parent before writing it, e.g. `(Circle(1.5): Shape).toJson()`.
 

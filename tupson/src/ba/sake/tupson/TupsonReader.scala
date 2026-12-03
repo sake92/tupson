@@ -92,17 +92,23 @@ private[tupson] object TupsonReader {
     if !in.isNextToken('}') then {
       in.rollbackToken()
       var more = true
-      while more && !found do {
-        val length = in.readKeyAsCharBuf()
-        if in.isCharBufEqualsTo(length, key) then {
-          found = true
-          tag = ctx.withField(key) {
-            readToken(in, ctx, "String", null: String)(_ == '"')(in.readString(null))
+      try
+        while more && !found do {
+          val length = in.readKeyAsCharBuf()
+          if in.isCharBufEqualsTo(length, key) then {
+            found = true
+            tag = ctx.withField(key) {
+              readToken(in, ctx, "String", null: String)(_ == '"')(in.readString(null))
+            }
+          } else {
+            skipValue(in)
+            more = in.isNextToken(',')
           }
-        } else {
-          skipValue(in)
-          more = in.isNextToken(',')
         }
+      catch {
+        // The mark keeps everything read since the object started in the buffer, up to its size limit.
+        case e: JsonReaderException if e.getMessage.startsWith("too long part of input exceeded 'maxBufSize'") =>
+          throw discriminatorTooLate(key, e)
       }
       if !found && !in.isCurrentToken('}') then in.objectEndOrCommaError()
     }
@@ -111,6 +117,13 @@ private[tupson] object TupsonReader {
     if !found then ctx.withField(key)(ctx.fail("is missing"))
     tag
   }
+
+  private def discriminatorTooLate(key: String, cause: JsonReaderException): TupsonException =
+    TupsonException(
+      s"Discriminator '$key' not found in the first ${ReaderConfig.maxBufSize / (1024 * 1024)} MiB of an object read " +
+        s"from a stream: write '$key' before the other fields",
+      cause
+    )
 
   def skipTaggedObject(in: JsonReader, ctx: DecodeContext, key: String): Unit = {
     in.nextToken()

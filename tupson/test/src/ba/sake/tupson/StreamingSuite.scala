@@ -58,6 +58,39 @@ class StreamingSuite extends munit.FunSuite {
     assert(intercept[IOException](input.parseJson[Int]) eq failure)
   }
 
+  test("name the discriminator when it comes too late in a streamed object") {
+    // Reading a tagged object from a stream buffers it until the discriminator, up to 32 MiB.
+    val filler = 33 * 1024 * 1024
+    val prefix = """{"pad":[0""".getBytes(UTF_8)
+    val suffix = """],"@type":"Late"}""".getBytes(UTF_8)
+    val input = new InputStream {
+      private val size = prefix.length + filler + suffix.length
+      private var position = 0
+      private def at(i: Int): Byte =
+        if i < prefix.length then prefix(i)
+        else if i < prefix.length + filler then (if i % 2 == 1 then ',' else '0').toByte
+        else suffix(i - prefix.length - filler)
+      def read(): Int =
+        if position == size then -1
+        else { position += 1; at(position - 1) }
+      override def read(bytes: Array[Byte], offset: Int, length: Int): Int =
+        if position == size then -1
+        else {
+          val count = math.min(length, size - position)
+          var i = 0
+          while i < count do { bytes(offset + i) = at(position + i); i += 1 }
+          position += count
+          count
+        }
+    }
+    val error = intercept[TupsonException](input.parseJson[StreamedSum])
+    assertEquals(
+      error.getMessage,
+      "Discriminator '@type' not found in the first 32 MiB of an object read from a stream: " +
+        "write '@type' before the other fields"
+    )
+  }
+
   private final class RecordingInputStream(json: String) extends ByteArrayInputStream(json.getBytes(UTF_8)) {
     var closed = false
 
@@ -82,4 +115,7 @@ class StreamingSuite extends munit.FunSuite {
 object StreamingSuite {
   case class Item(name: String, id: Int) derives JsonRW
   case class Payload(items: List[Item], label: String) derives JsonRW
+
+  sealed trait StreamedSum derives JsonRW
+  case class Late(pad: List[Int]) extends StreamedSum
 }
