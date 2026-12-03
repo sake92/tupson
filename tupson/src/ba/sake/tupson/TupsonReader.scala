@@ -46,6 +46,12 @@ private[tupson] final class TupsonReader[A](codec: JsonRW[A]) extends ReadOnlyCo
 private[tupson] object TupsonReader {
   private val maxErrors = 10
 
+  /** Deepest JSON nesting a parse accepts. Decoding recurses once per level, so unbounded nesting
+    * would overflow the stack; 512 levels fit in a 1MB stack (the JVM default) with room to spare,
+    * even before the JIT compiles the decoders.
+    */
+  val maxDepth = 512
+
   /** Wraps a jsoniter syntax error; malformed JSON is always fatal. */
   def syntaxError(cause: JsonReaderException): TupsonException =
     TupsonException("JSON parsing exception", cause)
@@ -303,11 +309,19 @@ private[tupson] object TupsonReader {
     }
 
     private def pushPathEntry(field: String, index: Long): Unit = {
+      // Every level of JSON nesting enters a field or an index, so the path depth bounds recursion.
+      if pathDepth == maxDepth then nestingTooDeep()
       if pathDepth == pathEntries.size then pathEntries.addOne(new PathEntry)
       val entry = pathEntries(pathDepth)
       entry.field = field
       entry.index = index
       pathDepth = pathDepth + 1
+    }
+
+    private def nestingTooDeep(): Nothing = {
+      val path = renderPath()
+      val shown = if path.length > 100 then path.take(100) + "..." else path
+      throw TupsonException(s"JSON nesting exceeds $maxDepth levels at '$shown'")
     }
 
     private def renderPath(): String = {
