@@ -345,10 +345,15 @@ private[tupson] object JsonRWProduct {
         field.default match {
           case None => read
           case Some(default) =>
-            val seen = wireFields(nested).foldRight(Expr(false)) { (leaf, tail) =>
-              val present = slots(leaf.path).seen.asExprOf[Boolean]
-              '{ $present || $tail }
+            // One flat assignment per flattened leaf: a nested `||` chain would grow as deep as
+            // the flattened product is wide and overflow the compiler's stack.
+            val present = Symbol.newVal(currentOwner, "flattenedPresent", TypeRepr.of[Boolean], Flags.Mutable, Symbol.noSymbol)
+            val presentRef = Ref(present).asExprOf[Boolean]
+            val updates = wireFields(nested).map { leaf =>
+              val leafSeen = slots(leaf.path).seen.asExprOf[Boolean]
+              Assign(Ref(present), '{ $presentRef || $leafSeen }.asTerm)
             }
+            val seen = Block(ValDef(present, Some(Expr(false).asTerm)) :: updates, Ref(present)).asExprOf[Boolean]
             val fallback = default.asExprOf[F]
             '{ if $ctx.errorLimitReached then null.asInstanceOf[F] else if $seen then $read else $fallback }
         }
