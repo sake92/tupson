@@ -37,7 +37,7 @@ class BackendStubSuite extends munit.FunSuite {
     val response = basicRequest.get(uri"http://example.org").response(asJson[Person]).send(backend)
     response.body match {
       case Left(ResponseException.UnexpectedStatusCode(body, _)) => assertEquals(body, """{"error":"nope"}""")
-      case other                                                 => fail(s"expected UnexpectedStatusCode but got $other")
+      case other => fail(s"expected UnexpectedStatusCode but got $other")
     }
   }
 }
