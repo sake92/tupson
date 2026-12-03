@@ -285,6 +285,8 @@ private[tupson] object TupsonReader {
     private var errors = Vector.empty[ParseError]
     private lazy val pathEntries = ArrayBuffer.empty[PathEntry]
     private var pathDepth = 0
+    // Unions being decoded, and the results of the inner ones; made by the first union (see UnionResults).
+    private[tupson] var unions: UnionResults = null
 
     def errorCount: Int = errors.size
 
@@ -300,6 +302,19 @@ private[tupson] object TupsonReader {
       errors = (errors.take(count) ++ update(errors.drop(count))).take(maxErrors)
 
     def errorLimitReached: Boolean = errorCount >= maxErrors
+
+    // The current path, without the ambiguity of renderPath: field "a.b" and field "b" in field "a" differ here.
+    def pathKey(): String = {
+      val key = new StringBuilder
+      var depth = 0
+      while depth < pathDepth do {
+        val entry = pathEntries(depth)
+        if entry.field == null then key.append('[').append(entry.index)
+        else key.append('.').append(entry.field.length).append(':').append(entry.field)
+        depth = depth + 1
+      }
+      key.toString
+    }
 
     /** Runs `read`, then `onValid` on its result if `read` reported no new errors, otherwise returns `fallback`. */
     inline def ifValid[A, B](inline read: A)(inline onValid: A => B)(inline fallback: B): B = {

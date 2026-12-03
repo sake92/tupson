@@ -81,6 +81,45 @@ class UnionSuite extends munit.FunSuite {
     )
   }
 
+  test("parse nested unions in time linear in their depth") {
+    // Each level is a DeepB, so each union tries DeepA first, which parses the whole rest before missing "a".
+    // Without reusing inner results that is 2^depth parses.
+    val depth = 250
+    val json = """{"x":""" * depth + "null" + ""","b":1}""" * depth
+    var value = json.parseJson[DeepB]
+    var levels = 0
+    while value.x.nonEmpty do {
+      levels = levels + 1
+      value = value.x.get.asInstanceOf[DeepB]
+    }
+    assertEquals(levels, depth - 1)
+
+    val missing = intercept[ParsingException]("""{"x":{"x":{"x":null}},"b":1}""".parseJson[DeepB])
+    // Both alternatives at $.x fail on the same inner value: its errors are reported once.
+    assertEquals(
+      missing.errors,
+      Seq(
+        ParseError("$.x.x.a", "is missing"),
+        ParseError("$.x.x.b", "is missing"),
+        ParseError("$.x.a", "is missing"),
+        ParseError("$.x.b", "is missing")
+      )
+    )
+  }
+
+  test("keep results of different instantiations of a generic union apart") {
+    assertEquals("""{"inner":{"v":"s"}}""".parseJson[Outer], Outer(Box[String]("s")))
+    assertEquals("""{"inner":{"v":true}}""".parseJson[Outer], Outer(Box[Boolean](true)))
+    val error = intercept[ParsingException]("""{"inner":{"v":1.5}}""".parseJson[Outer])
+    assertEquals(
+      error.errors.map(_.msg),
+      Seq(
+        "should be Int but it is a decimal number, or should be Boolean but it is Number, " +
+          "or should be String but it is Number"
+      )
+    )
+  }
+
   test("fall back to tagged sums without sharing a reader mark") {
     val value: First | Event = Created(42)
     val json = """{"code":42,"@type":"Created"}"""
@@ -161,6 +200,10 @@ object UnionSuite {
   case class First(id: Int) derives JsonRW
   case class Second(name: String) derives JsonRW
   case class Envelope(before: Int, value: First | Second) derives JsonRW
+  case class DeepA(x: Option[DeepA | DeepB], a: Int) derives JsonRW
+  case class DeepB(x: Option[DeepA | DeepB], b: Int) derives JsonRW
+  case class Box[T](v: Int | T) derives JsonRW
+  case class Outer(inner: Box[Boolean] | Box[String]) derives JsonRW
 
   sealed trait Event derives JsonRW
   case class Created(code: Int) extends Event

@@ -43,7 +43,8 @@ private[tupson] object JsonRWUnion {
         // Codecs differ in how they show a rejected value (raw JSON or the parsed value): keep the left one.
         case (Vector(l), Vector(r)) if l.path == r.path =>
           Vector(l.copy(msg = mergeMessages(l.msg, r.msg)))
-        case _ => left ++ right
+        // Both alternatives can fail on the same inner value: report each error once.
+        case _ => left ++ right.filterNot(left.contains)
       }
 
     // "should be Int but it is Boolean" + "should be String but it is Boolean"
@@ -51,8 +52,9 @@ private[tupson] object JsonRWUnion {
     // "should be literal value 'a'" + "should be literal value 'b'" -> "should be literal value 'a' or 'b'"
     private def mergeMessages(left: String, right: String): String = (left, right) match {
       case (ShouldBe(l, actual), ShouldBe(r, other)) if actual == other =>
-        s"should be $l or ${r.drop(sharedWords(l, r))}${Option(actual).getOrElse("")}"
-      case _ => s"$left, or $right"
+        val expected = (l.split(" or ") ++ r.drop(sharedWords(l, r)).split(" or ")).distinct.mkString(" or ")
+        s"should be $expected${Option(actual).getOrElse("")}"
+      case _ => (left.split(", or ") ++ right.split(", or ")).distinct.mkString(", or ")
     }
 
     // Length of the whole words `right` starts with that `left` also starts with.
@@ -62,12 +64,20 @@ private[tupson] object JsonRWUnion {
     }
   }
 
+  /** Equal to another union codec with the same alternative codecs: each derivation of a union type makes its own
+    * codec, and decodingUnion shares results between equal ones.
+    */
   final class UnionCodec[A](
-      left: JsonRW[A],
-      right: JsonRW[A],
+      private val left: JsonRW[A],
+      private val right: JsonRW[A],
       isLeft: A => Boolean
   ) extends JsonRW[A] {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = {
+      if ctx.unions == null then ctx.unions = new UnionResults
+      ctx.unions.decode(this, in, ctx, () => decodeAlternatives(in, ctx))
+    }
+
+    private def decodeAlternatives(in: JsonReader, ctx: DecodeContext): A = {
       // Each attempt gets its own reader because tagged sums can use a reader mark.
       val json = in.readRawValAsBytes()
       val before = ctx.errorCount
@@ -86,6 +96,13 @@ private[tupson] object JsonRWUnion {
       if ctx.errorCount != before then ctx.replaceErrorsAfter(before)(UnionCodec.merge(leftErrors, _))
       value
     }
+
+    override def equals(other: Any): Boolean = other match {
+      case that: UnionCodec[?] => left == that.left && right == that.right
+      case _                   => false
+    }
+
+    override def hashCode: Int = 31 * left.hashCode + right.hashCode
 
     private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit = {
       val codec = if isLeft(value) then left else right
