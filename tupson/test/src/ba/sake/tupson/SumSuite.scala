@@ -306,7 +306,8 @@ class SumSuite extends munit.FunSuite {
     )
 
     val ex3 = intercept[ParsingException] {
-      """{"@type":"Add","left":{"@type":"Const","value":"x"},"right":{"@type":"Const","value":2}}""".parseJson[Expr[Int]]
+      """{"@type":"Add","left":{"@type":"Const","value":"x"},"right":{"@type":"Const","value":2}}"""
+        .parseJson[Expr[Int]]
     }
     assertEquals(
       ex3.errors,
@@ -383,13 +384,64 @@ class SumSuite extends munit.FunSuite {
     val e: Expr[Gen[Int]] = Add(Const(Gen(1)), Const(Gen(2)))
     assertEquals(
       e.toJson(spaces = 0).parseJson[Json],
-      """{"@type":"Add","left":{"@type":"Const","value":{"value":1}},"right":{"@type":"Const","value":{"value":2}}}""".parseJson[Json]
+      """{"@type":"Add","left":{"@type":"Const","value":{"value":1}},"right":{"@type":"Const","value":{"value":2}}}"""
+        .parseJson[Json]
     )
+  }
+
+  test("flatten nested sealed types into their leaf cases") {
+    val circle: Shape = Circle(1)
+    val square: Shape = Square(2)
+    assertEquals(circle.toJson(), """{"@type":"Circle","r":1}""")
+    assertEquals((Dot: Shape).toJson(), """{"@type":"Dot"}""")
+    assertEquals(square.toJson(), """{"@type":"Square","side":2}""")
+    assertEquals("""{"@type":"Circle","r":1}""".parseJson[Shape], circle)
+    assertEquals("""{"side":2,"@type":"Square"}""".parseJson[Shape], square)
+    assertEquals("""{"@type":"Dot"}""".parseJson[Shape], Dot)
+    // The nested sealed types keep their own codecs.
+    assertEquals("""{"@type":"Square","side":3}""".parseJson[Polygon], Square(3))
+
+    val unknown = intercept[ParsingException]("""{"@type":"Round"}""".parseJson[Shape])
+    assertEquals(unknown.errors.map(_.msg), Seq("should be one of 'Circle', 'Square', 'Triangle', 'Dot'"))
+  }
+
+  test("nested sealed types use the outer discriminator") {
+    val value: Animal = Dog("rex")
+    assertEquals(value.toJson(), """{"kind":"Dog","name":"rex"}""")
+    assertEquals(value.toJson().parseJson[Animal], value)
+  }
+
+  test("reject ambiguous nested sealed types at derivation time") {
+    val duplicate = compileErrors("""
+      sealed trait Outer derives JsonRW
+      case class Leaf(x: Int) extends Outer
+      sealed trait Group extends Outer
+      object Group { case class Leaf(y: Int) extends Group }
+    """)
+    assert(duplicate.contains("Duplicate subtype label 'Leaf'"), duplicate)
+
+    val conflict = compileErrors("""
+      sealed trait Outer derives JsonRW
+      @discriminator("type") sealed trait Group extends Outer
+      case class Leaf(x: Int) extends Group
+    """)
+    assert(conflict.contains("Discriminator 'type' of nested sealed type"), conflict)
   }
 
 }
 
 object SumSuite {
+  sealed trait Shape derives JsonRW
+  sealed trait Round extends Shape
+  case class Circle(r: Int) extends Round
+  sealed trait Polygon extends Shape derives JsonRW
+  case class Square(side: Int) extends Polygon
+  case class Triangle(a: Int, b: Int, c: Int) extends Polygon
+  case object Dot extends Shape
+
+  @discriminator("kind") sealed trait Animal derives JsonRW
+  sealed abstract class Mammal extends Animal
+  case class Dog(name: String) extends Mammal
   sealed trait Event derives JsonRW
   case class Created(name: String, `!id`: Int) extends Event
   case class Deleted(id: Int) extends Event

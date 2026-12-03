@@ -1,7 +1,7 @@
 package ba.sake.tupson
 
 import java.io.{InputStream, OutputStream}
-import java.math.{BigDecimal, BigInteger}
+import java.math.{BigDecimal, BigInteger, MathContext}
 import java.net.URI
 import java.time.{Duration, Instant, LocalDate, LocalDateTime, LocalTime, Period}
 import java.time.{DayOfWeek, Month, MonthDay, Year, YearMonth}
@@ -89,9 +89,9 @@ object JsonRW extends LowPriorityJsonRWInstances {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Char =
       readToken(in, ctx, "Char", 0.toChar)(_ == '"') {
         val value = in.readString(null)
-        if value.nonEmpty then value.charAt(0)
+        if value.length == 1 then value.charAt(0)
         else {
-          ctx.fail("should be Char but it is String", Some("\"\""))
+          ctx.fail("should be a single character", Some(value.toJson().take(100)))
           0.toChar
         }
       }
@@ -181,6 +181,40 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
     private[tupson] def encode(value: BigInteger, out: JsonWriter, sort: Boolean): Unit =
       out.writeVal(BigInt(value))
+  }
+
+  given scalaBigDecimal: JsonRW[scala.math.BigDecimal] with {
+    private[tupson] def decode(in: JsonReader, ctx: DecodeContext): scala.math.BigDecimal =
+      readNumber(in, ctx, "BigDecimal", null: scala.math.BigDecimal, integral = false) {
+        in.readBigDecimal(null, MathContext.UNLIMITED, JsonReader.bigDecimalScaleLimit, JsonReader.bigDecimalDigitsLimit)
+      }
+
+    private[tupson] def encode(value: scala.math.BigDecimal, out: JsonWriter, sort: Boolean): Unit =
+      out.writeVal(value)
+  }
+
+  given scalaBigInt: JsonRW[BigInt] with {
+    private[tupson] def decode(in: JsonReader, ctx: DecodeContext): BigInt =
+      readNumber(in, ctx, "BigInt", null: BigInt)(in.readBigInt(null, JsonReader.bigIntDigitsLimit))
+
+    private[tupson] def encode(value: BigInt, out: JsonWriter, sort: Boolean): Unit =
+      out.writeVal(value)
+  }
+
+  given JsonRW[Short] with {
+    private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Short =
+      readNumber(in, ctx, "Short", 0.toShort)(in.readShort())
+
+    private[tupson] def encode(value: Short, out: JsonWriter, sort: Boolean): Unit =
+      out.writeVal(value)
+  }
+
+  given JsonRW[Byte] with {
+    private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Byte =
+      readNumber(in, ctx, "Byte", 0.toByte)(in.readByte())
+
+    private[tupson] def encode(value: Byte, out: JsonWriter, sort: Boolean): Unit =
+      out.writeVal(value)
   }
 
   given [A](using element: JsonRW[A]): JsonRW[Option[A]] with {

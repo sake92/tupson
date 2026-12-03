@@ -152,8 +152,10 @@ class ScalarSuite extends munit.FunSuite {
     assertEquals(nullValue.errors, Seq(ParseError("$", "should be Int but it is Null", Some("null"))))
     intercept[ParsingException]("[null]".parseJson[Int])
 
-    val emptyChar = intercept[ParsingException]("\"\"".parseJson[Char])
-    assertEquals(emptyChar.errors, Seq(ParseError("$", "should be Char but it is String", Some("\"\""))))
+    Seq("\"\"", "\"ab\"", "\"\\uD83D\\uDE00\"").foreach { input =>
+      val error = intercept[ParsingException](input.parseJson[Char])
+      assertEquals(error.errors.map(_.msg), Seq("should be a single character"), input)
+    }
 
     Seq("[1,]", "{\"a\":trux}", "true false").foreach { input =>
       val syntax = intercept[TupsonException](input.parseJson[Boolean])
@@ -172,7 +174,10 @@ class ScalarSuite extends munit.FunSuite {
     assertEquals("1e6177".parseJson[BigDecimal], new BigDecimal("1e6177"))
     assertEquals("1e-6177".parseJson[BigDecimal], new BigDecimal("1e-6177"))
     assertEquals(error[BigDecimal]("1e6178").map(_.msg), Seq("is out of range for BigDecimal"))
-    assertEquals(error[BigDecimal]("1e1000000000"), Seq(ParseError("$", "is out of range for BigDecimal", Some("1e1000000000"))))
+    assertEquals(
+      error[BigDecimal]("1e1000000000"),
+      Seq(ParseError("$", "is out of range for BigDecimal", Some("1e1000000000")))
+    )
     assertEquals(error[BigDecimal]("1e-1000000000").map(_.msg), Seq("is out of range for BigDecimal"))
   }
 
@@ -300,5 +305,36 @@ class ScalarSuite extends munit.FunSuite {
       "123".parseJson[URI]
     }
     assertEquals(ex.errors, Seq(ParseError("$", "should be URI but it is Number", Some("123"))))
+  }
+
+  test("Short and Byte round-trip and report values out of range") {
+    assertEquals(Short.MinValue.toJson().parseJson[Short], Short.MinValue)
+    assertEquals(Byte.MaxValue.toJson().parseJson[Byte], Byte.MaxValue)
+    val short = intercept[ParsingException]("32768".parseJson[Short])
+    assertEquals(short.errors, Seq(ParseError("$", "is out of range for Short", Some("32768"))))
+    val byte = intercept[ParsingException]("[1.5,-129]".parseJson[List[Byte]])
+    assertEquals(
+      byte.errors,
+      Seq(
+        ParseError("$[0]", "should be Byte but it is a decimal number", Some("1.5")),
+        ParseError("$[1]", "is out of range for Byte", Some("-129"))
+      )
+    )
+  }
+
+  test("Scala BigDecimal and BigInt read exactly, within jsoniter's limits") {
+    val decimal = "1." + "0123456789" * 30
+    assertEquals(decimal.parseJson[scala.math.BigDecimal], scala.math.BigDecimal(decimal))
+    assertEquals(decimal.parseJson[scala.math.BigDecimal].toJson(), decimal)
+    assertEquals(("9" * 307).parseJson[BigInt], BigInt("9" * 307))
+    assertEquals(BigInt("-123456789012345678901234567890").toJson(), "-123456789012345678901234567890")
+    assertEquals(
+      intercept[ParsingException]("1e1000000000".parseJson[scala.math.BigDecimal]).errors.map(_.msg),
+      Seq("is out of range for BigDecimal")
+    )
+    assertEquals(
+      intercept[ParsingException]("1.5".parseJson[BigInt]).errors.map(_.msg),
+      Seq("should be BigInt but it is a decimal number")
+    )
   }
 }

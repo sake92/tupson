@@ -32,8 +32,8 @@ import ba.sake.tupson.{*, given}
 
 These work out of the box, on JVM, Scala.js and Scala Native unless noted:
 
-- `String`, `Char`, `Boolean`, `Int`, `Long`, `Float`, `Double`
-- `java.math.BigDecimal`, `java.math.BigInteger` (exact, written as JSON numbers)
+- `String`, `Char` (a one-character string), `Boolean`, `Byte`, `Short`, `Int`, `Long`, `Float`, `Double`
+- `BigDecimal`, `BigInt`, `java.math.BigDecimal`, `java.math.BigInteger` (exact, written as JSON numbers)
 - `java.util.UUID`, `java.net.URI`
 - `java.net.URL` (JVM and Scala Native only)
 - `java.util.Currency`, `java.util.Locale` (JVM only)
@@ -58,6 +58,6 @@ Parsing throws a `TupsonException`:
 - JSON that doesn't fit the type throws a `ParsingException` (a subclass), with `errors: Seq[ParseError]`.
   Each `ParseError(path, msg, value)` has a [JSONPath](https://www.ietf.org/archive/id/draft-goessner-dispatch-jsonpath-00.html) like `$.items[2].name`.
   At most 10 errors are collected per document.
-  A number a type can't hold is one of these errors: out of range for `Int`, `Long`, `Float` or `Double`, a fraction or exponent for an integer type, or a `BigInteger`/`BigDecimal` with more than 307 digits or a decimal exponent beyond ±6177.
+  A number a type can't hold is one of these errors: out of range for `Byte`, `Short`, `Int`, `Long`, `Float` or `Double`, a fraction or exponent for an integer type, or a `BigInt`/`BigDecimal` with more than 307 digits or a decimal exponent beyond ±6177.
 
 Writing a value JSON can't represent (`NaN`, infinities, unpaired surrogates in strings) throws a `TupsonException`.

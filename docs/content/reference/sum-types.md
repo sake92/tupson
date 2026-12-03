@@ -38,6 +38,22 @@ An unknown discriminator value is reported like any other parse error:
 // ParsingException: Key '$.@type' with value 'Triangle' should be one of 'Circle', 'Rectangle', 'Point'
 ```
 
+## Nested sealed types
+
+A sealed type nested inside another is flattened: its cases are tagged by their own names, as if declared directly in the outer type, and use the outer discriminator.
+
+```scala
+sealed trait Shape derives JsonRW
+sealed trait Polygon extends Shape
+case class Square(side: Int) extends Polygon
+case class Circle(r: Int) extends Shape
+
+(Square(2): Shape).toJson()
+// {"@type":"Square","side":2}
+```
+
+Two cases with the same name anywhere in the hierarchy, or a nested type with a different `@discriminator`, are a compile error.
+
 ## Custom discriminator key
 
 You can use some other key by annotating the sum type with `@discriminator`:
