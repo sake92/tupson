@@ -102,7 +102,7 @@ class ScalarSuite extends munit.FunSuite {
   }
 
   test("read and write exact decimals without rounding or losing scale") {
-    val inputs = Seq("1e3", "1234567890.12345678901234567890", "1." + "0123456789" * 40)
+    val inputs = Seq("1e3", "1234567890.12345678901234567890", "1." + "0123456789" * 30)
     inputs.foreach { json =>
       val expected = new BigDecimal(json)
       val actual = json.parseJson[BigDecimal]
@@ -112,7 +112,7 @@ class ScalarSuite extends munit.FunSuite {
   }
 
   test("preserve big integers and reject fraction syntax") {
-    val inputs = Seq("42", "-9223372036854775809", "1234567890" * 40)
+    val inputs = Seq("42", "-9223372036854775809", "1234567890" * 30)
     inputs.foreach { json =>
       val value = json.parseJson[BigInteger]
       assertEquals(value, new BigInteger(json))
@@ -159,6 +159,49 @@ class ScalarSuite extends munit.FunSuite {
       val syntax = intercept[TupsonException](input.parseJson[Boolean])
       assertEquals(syntax.getMessage, "JSON parsing exception")
     }
+  }
+
+  test("limit big numbers like jsoniter: fewer than 308 digits, and a decimal scale within 6178") {
+    def error[A: JsonRW](json: String): Seq[ParseError] = intercept[ParsingException](json.parseJson[A]).errors
+
+    assertEquals(("9" * 307).parseJson[BigInteger], new BigInteger("9" * 307))
+    assertEquals(("9" * 307).parseJson[BigDecimal], new BigDecimal("9" * 307))
+    assertEquals(error[BigInteger]("9" * 308).map(_.msg), Seq("is out of range for BigInteger"))
+    assertEquals(error[BigDecimal]("9" * 308).map(_.msg), Seq("is out of range for BigDecimal"))
+    assertEquals(error[BigDecimal]("1." + "1" * 307).map(_.msg), Seq("is out of range for BigDecimal"))
+    assertEquals("1e6177".parseJson[BigDecimal], new BigDecimal("1e6177"))
+    assertEquals("1e-6177".parseJson[BigDecimal], new BigDecimal("1e-6177"))
+    assertEquals(error[BigDecimal]("1e6178").map(_.msg), Seq("is out of range for BigDecimal"))
+    assertEquals(error[BigDecimal]("1e1000000000"), Seq(ParseError("$", "is out of range for BigDecimal", Some("1e1000000000"))))
+    assertEquals(error[BigDecimal]("1e-1000000000").map(_.msg), Seq("is out of range for BigDecimal"))
+  }
+
+  test("reject numbers too large for Double and Float instead of reading infinity") {
+    assertEquals("1.7976931348623157e308".parseJson[Double], Double.MaxValue)
+    assertEquals("1e-400".parseJson[Double], 0d)
+    val double = intercept[ParsingException]("""[1e400,-1e400]""".parseJson[List[Double]])
+    assertEquals(
+      double.errors,
+      Seq(
+        ParseError("$[0]", "is out of range for Double", Some("1e400")),
+        ParseError("$[1]", "is out of range for Double", Some("-1e400"))
+      )
+    )
+    val float = intercept[ParsingException]("1e39".parseJson[Float])
+    assertEquals(float.errors, Seq(ParseError("$", "is out of range for Float", Some("1e39"))))
+  }
+
+  test("report values JSON cannot represent as TupsonException when writing") {
+    Seq(Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity).foreach { value =>
+      val error = intercept[TupsonException](value.toJson())
+      assert(error.getMessage.startsWith("Cannot write JSON: illegal number"), error.getMessage)
+    }
+    intercept[TupsonException](Float.NaN.toJson())
+    intercept[TupsonException](List(1d, Double.NaN).writeJsonArray(ByteArrayOutputStream()))
+    intercept[TupsonException](List(Double.NaN).writeJsonLines(ByteArrayOutputStream()))
+    intercept[TupsonException](Double.NaN.writeJson(ByteArrayOutputStream()))
+    val surrogate = intercept[TupsonException]("a\uD800b".toJson())
+    assert(surrogate.getMessage.startsWith("Cannot write JSON: illegal char sequence"), surrogate.getMessage)
   }
 
   test("report numbers a type cannot hold as value errors") {

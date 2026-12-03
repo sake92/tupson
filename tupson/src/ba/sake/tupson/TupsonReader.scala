@@ -158,11 +158,27 @@ private[tupson] object TupsonReader {
   def readExactDecimal(in: JsonReader): BigDecimal =
     in.readBigDecimal(null, MathContext.UNLIMITED, Int.MaxValue, Int.MaxValue).bigDecimal
 
+  /** An exact decimal within jsoniter's default digit and scale limits, so input like `1e1000000000`
+    * can't become a value that is ruinously expensive to compute with.
+    */
+  def readBigDecimal(in: JsonReader): BigDecimal =
+    in.readBigDecimal(null, MathContext.UNLIMITED, JsonReader.bigDecimalScaleLimit, JsonReader.bigDecimalDigitsLimit)
+      .bigDecimal
+
+  /** jsoniter reads a number too large for a Double or Float as infinity; reject it like an out-of-range integer. */
+  def finiteDouble(in: JsonReader, value: Double): Double =
+    if java.lang.Double.isFinite(value) then value else in.decodeError("value is out of range")
+
+  def finiteFloat(in: JsonReader, value: Float): Float =
+    if java.lang.Float.isFinite(value) then value else in.decodeError("value is out of range")
+
   /** Reads a number with `read`. A well-formed number that `read` rejects (out of range, or a
     * fraction or exponent where an integer is expected) is a value error at the current path;
     * only malformed JSON stays a fatal syntax error.
     */
-  inline def readNumber[A](in: JsonReader, ctx: DecodeContext, expected: String, fallback: A)(inline read: A): A =
+  inline def readNumber[A](in: JsonReader, ctx: DecodeContext, expected: String, fallback: A, integral: Boolean = true)(
+      inline read: A
+  ): A =
     readToken(in, ctx, expected, fallback)(isNumber) {
       in.setMark()
       try {
@@ -172,18 +188,19 @@ private[tupson] object TupsonReader {
       } catch {
         case _: JsonReaderException =>
           in.rollbackToMark()
-          invalidNumber(in, ctx, expected)
+          invalidNumber(in, ctx, expected, integral)
           fallback
       }
     }
 
-  private def invalidNumber(in: JsonReader, ctx: DecodeContext, expected: String): Unit = {
+  private def invalidNumber(in: JsonReader, ctx: DecodeContext, expected: String, integral: Boolean): Unit = {
     in.setMark()
     readExactDecimal(in) // throws if the number is malformed JSON
     in.rollbackToMark()
     val raw = new String(in.readRawValAsBytes(), UTF_8)
     val message =
-      if raw.exists(c => c == '.' || c == 'e' || c == 'E') then s"should be $expected but it is a decimal number"
+      if integral && raw.exists(c => c == '.' || c == 'e' || c == 'E') then
+        s"should be $expected but it is a decimal number"
       else s"is out of range for $expected"
     ctx.fail(message, Some(raw.take(100)))
   }

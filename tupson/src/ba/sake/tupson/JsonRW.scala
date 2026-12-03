@@ -126,7 +126,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[Float] with {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Float =
-      readNumber(in, ctx, "Float", 0f)(in.readFloat())
+      readNumber(in, ctx, "Float", 0f, integral = false)(finiteFloat(in, in.readFloat()))
 
     private[tupson] def encode(value: Float, out: JsonWriter, sort: Boolean): Unit =
       out.writeVal(value.toDouble)
@@ -134,7 +134,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[Double] with {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Double =
-      readNumber(in, ctx, "Double", 0d)(in.readDouble())
+      readNumber(in, ctx, "Double", 0d, integral = false)(finiteDouble(in, in.readDouble()))
 
     private[tupson] def encode(value: Double, out: JsonWriter, sort: Boolean): Unit =
       out.writeVal(value)
@@ -169,7 +169,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[BigDecimal] with {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): BigDecimal =
-      readToken(in, ctx, "BigDecimal", null: BigDecimal)(isNumber)(readExactDecimal(in))
+      readNumber(in, ctx, "BigDecimal", null: BigDecimal, integral = false)(readBigDecimal(in))
 
     private[tupson] def encode(value: BigDecimal, out: JsonWriter, sort: Boolean): Unit =
       out.writeVal(scala.math.BigDecimal(value))
@@ -177,7 +177,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[BigInteger] with {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): BigInteger =
-      readNumber(in, ctx, "BigInteger", null: BigInteger)(in.readBigInt(null, Int.MaxValue).bigInteger)
+      readNumber(in, ctx, "BigInteger", null: BigInteger)(in.readBigInt(null, JsonReader.bigIntDigitsLimit).bigInteger)
 
     private[tupson] def encode(value: BigInteger, out: JsonWriter, sort: Boolean): Unit =
       out.writeVal(BigInt(value))

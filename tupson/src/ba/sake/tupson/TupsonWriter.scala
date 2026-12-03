@@ -13,7 +13,7 @@ private[tupson] abstract class WriteOnlyCodec[A] extends JsonValueCodec[A] {
 
 private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) extends WriteOnlyCodec[A] {
   def render(value: A, spaces: Int): String =
-    writeToStringReentrant(value, config(spaces))(using this)
+    TupsonWriter.writing(writeToStringReentrant(value, config(spaces))(using this))
 
   def write(value: A, out: OutputStream, spaces: Int): Unit = {
     TupsonWriter.writeToStream(value, out, TupsonWriter.streamConfig(spaces))(using this)
@@ -54,9 +54,19 @@ private[tupson] object TupsonWriter {
     }
   }
 
+  /** jsoniter rejects values JSON can't represent (NaN, infinities, unpaired surrogates); report them as Tupson errors. */
+  inline def writing[T](inline write: T): T =
+    try write
+    catch {
+      case e: JsonWriterException => throw writeError(e)
+    }
+
+  def writeError(cause: JsonWriterException): TupsonException =
+    TupsonException(s"Cannot write JSON: ${cause.getMessage}", cause)
+
   private def writeToStream[A](value: A, out: OutputStream, config: WriterConfig)(using codec: JsonValueCodec[A])
       : Unit =
-    withStreamBuffer(TupsonJsoniterAccess.writeToStream(codec, value, out, _, config))
+    writing(withStreamBuffer(TupsonJsoniterAccess.writeToStream(codec, value, out, _, config)))
 
   private def streamConfig(spaces: Int): WriterConfig =
     if spaces <= 0 then baseStreamConfig else baseStreamConfig.withIndentionStep(spaces)
@@ -106,12 +116,12 @@ private[tupson] object TupsonWriter {
   def writeLines[A](values: IterableOnce[A], out: OutputStream, sort: Boolean, element: JsonRW[A]): Unit = {
     val codec = new TupsonWriter(element, sort)
     val it = values.iterator
-    withStreamBuffer { buf =>
+    writing(withStreamBuffer { buf =>
       while it.hasNext do {
         TupsonJsoniterAccess.writeToStream(codec, it.next(), out, buf, baseStreamConfig)
         out.write('\n')
       }
-    }
+    })
     out.flush()
   }
 }
