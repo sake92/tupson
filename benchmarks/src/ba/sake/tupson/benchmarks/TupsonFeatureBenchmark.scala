@@ -31,10 +31,12 @@ private object BenchmarkData {
 
   def taggedInput(tagFirst: Boolean): String = {
     val json = account.toJson(spaces = 0, sort = false)
-    val updated = if tagFirst then s"""{"@type":"Updated","account":$json}"""
-    else s"""{"account":$json,"@type":"Updated"}"""
-    val deleted = if tagFirst then """{"@type":"Deleted","id":1}"""
-    else """{"id":1,"@type":"Deleted"}"""
+    val updated =
+      if tagFirst then s"""{"@type":"Updated","account":$json}"""
+      else s"""{"account":$json,"@type":"Updated"}"""
+    val deleted =
+      if tagFirst then """{"@type":"Deleted","id":1}"""
+      else """{"id":1,"@type":"Deleted"}"""
     List.fill(50)(List(updated, deleted)).flatten.mkString("[", ",", "]")
   }
 }
@@ -48,7 +50,9 @@ private object BenchmarkData {
 class TupsonFeatureBenchmark {
   import BenchmarkData.*
 
-  @Param(Array("small", "nested", "large", "escaped", "numbers", "tag-first", "tag-last", "union", "named-tuple", "dynamic"))
+  @Param(
+    Array("small", "nested", "large", "escaped", "numbers", "tag-first", "tag-last", "union", "named-tuple", "dynamic")
+  )
   var scenario: String = ""
 
   private var read: () => AnyRef = null
@@ -56,15 +60,16 @@ class TupsonFeatureBenchmark {
 
   @Setup
   def setup(): Unit = scenario match {
-    case "small" => prepare(account.location)
+    case "small"  => prepare(account.location)
     case "nested" =>
-      val input = """{"id":1,"name":"Amira","location":{"city":"Sarajevo","zip":71000},"scores":[1,-2,3],"attributes":{"pinned":false}}"""
+      val input =
+        """{"id":1,"name":"Amira","location":{"city":"Sarajevo","zip":71000},"scores":[1,-2,3],"attributes":{"pinned":false}}"""
       prepare(account, Some(input))
-    case "large" => prepare(batch(10000))
+    case "large"   => prepare(batch(10000))
     case "escaped" =>
       val text = "quote \" tab\t slash\\ newline\n ž 😀" * 200
       prepare(account.copy(name = text))
-    case "numbers" => prepare(List.tabulate(10000)(index => -765432L * index))
+    case "numbers"                => prepare(List.tabulate(10000)(index => -765432L * index))
     case "tag-first" | "tag-last" =>
       val events: List[Event] = List.fill(50)(List(Updated(account), Deleted(1))).flatten
       prepare(events, Some(taggedInput(tagFirst = scenario == "tag-first")))

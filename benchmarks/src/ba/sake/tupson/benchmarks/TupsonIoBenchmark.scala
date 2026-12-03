@@ -155,9 +155,10 @@ object TupsonIoBenchmark {
 
     def readArrayJsoniterScan(): Long = {
       var sum = 0L
-      scanJsonArrayFromStreamReentrant(new ByteArrayInputStream(array)) { (item: Either[ParsingException, Arena.Item]) =>
-        sum += item.fold(e => throw e, _.id)
-        true
+      scanJsonArrayFromStreamReentrant(new ByteArrayInputStream(array)) {
+        (item: Either[ParsingException, Arena.Item]) =>
+          sum += item.fold(e => throw e, _.id)
+          true
       }(using scanCodec)
       sum
     }
