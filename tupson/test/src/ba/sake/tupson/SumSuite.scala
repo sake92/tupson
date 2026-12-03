@@ -411,6 +411,15 @@ class SumSuite extends munit.FunSuite {
     assertEquals(value.toJson().parseJson[Animal], value)
   }
 
+  test("a case reachable through two nested sealed types is one case") {
+    val tesla: Vehicle = Tesla(500)
+    assertEquals(tesla.toJson(), """{"@type":"Tesla","range":500}""")
+    assertEquals(tesla.toJson().parseJson[Vehicle], tesla)
+    assertEquals("""{"@type":"Bike","gears":21}""".parseJson[Vehicle], Bike(21))
+    val unknown = intercept[ParsingException]("""{"@type":"Boat"}""".parseJson[Vehicle])
+    assertEquals(unknown.errors.map(_.msg), Seq("should be one of 'Tesla', 'Bike'"))
+  }
+
   test("reject ambiguous nested sealed types at derivation time") {
     val duplicate = compileErrors("""
       sealed trait Outer derives JsonRW
@@ -431,6 +440,12 @@ class SumSuite extends munit.FunSuite {
 }
 
 object SumSuite {
+  sealed trait Vehicle derives JsonRW
+  sealed trait Electric extends Vehicle
+  sealed trait Car extends Vehicle
+  case class Tesla(range: Int) extends Electric, Car
+  case class Bike(gears: Int) extends Vehicle
+
   sealed trait Shape derives JsonRW
   sealed trait Round extends Shape
   case class Circle(r: Int) extends Round

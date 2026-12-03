@@ -55,8 +55,9 @@ private[tupson] object JsonRWSum {
     import quotes.reflect.*
 
     val tagKey = discriminator(TypeRepr.of[A].dealias.typeSymbol).getOrElse("@type")
-    val (labels, codec) = tagged[A, Elements, Labels](sum, tagKey)
-    labels.groupBy(identity).collectFirst { case (label, all) if all.size > 1 => label }.foreach { label =>
+    val (leaves, codec) = tagged[A, Elements, Labels](sum, tagKey)
+    // A case reachable through two nested sealed types is one leaf; two different cases can't share a label.
+    leaves.distinct.groupBy(_._1).collectFirst { case (label, cases) if cases.size > 1 => label }.foreach { label =>
       report.errorAndAbort(s"Duplicate subtype label '$label' in ${Type.show[A]}: nested sealed types are flattened")
     }
     codec
@@ -77,15 +78,15 @@ private[tupson] object JsonRWSum {
     }
   }
 
-  /** The codec of sum type S and the labels of its leaf cases. A case that is itself a sealed sum gets a nested codec:
-    * its leaves are tagged by their own labels, as if declared directly in S.
+  /** The codec of sum type S and its leaf cases, as labels and full type names. A case that is itself a sealed sum
+    * gets a nested codec: its leaves are tagged by their own labels, as if declared directly in S.
     */
   private def tagged[S: Type, Elements: Type, Labels: Type](sum: Expr[Mirror.SumOf[S]], tagKey: String)(using
       Quotes
-  ): (List[String], Expr[JsonRW[S]]) = {
+  ): (List[(String, String)], Expr[JsonRW[S]]) = {
     import quotes.reflect.*
 
-    def entries[Cases: Type, Names: Type]: List[(List[String], Expr[(String, JsonRW[S])])] =
+    def entries[Cases: Type, Names: Type]: List[(List[(String, String)], Expr[(String, JsonRW[S])])] =
       (Type.of[Cases], Type.of[Names]) match {
         case ('[EmptyTuple], '[EmptyTuple])         => Nil
         case ('[element *: tail], '[name *: names]) =>
@@ -100,12 +101,12 @@ private[tupson] object JsonRWSum {
             (flags.is(Flags.Trait) || flags.is(Flags.Abstract))
           val (labels, codec) =
             if nested then nestedSum[element](symbol)
-            else (List(label), JsonRWProduct.derive[element](Some(tagKey -> label)))
+            else (List(label -> symbol.fullName), JsonRWProduct.derive[element](Some(tagKey -> label)))
           (labels, '{ (${ Expr(label) }, $codec.asInstanceOf[JsonRW[S]]) }) :: entries[tail, names]
         case _ => report.errorAndAbort(s"Cannot resolve subtypes for ${Type.show[S]}")
       }
 
-    def nestedSum[E: Type](symbol: Symbol): (List[String], Expr[JsonRW[E]]) = {
+    def nestedSum[E: Type](symbol: Symbol): (List[(String, String)], Expr[JsonRW[E]]) = {
       discriminator(symbol).filter(_ != tagKey).foreach { key =>
         report.errorAndAbort(
           s"Discriminator '$key' of nested sealed type ${Type.show[E]} conflicts with '$tagKey' of ${Type.show[S]}"
@@ -154,10 +155,11 @@ private[tupson] object JsonRWSum {
       cases: List[(String, JsonRW[A])]
   ) extends JsonRW[A] {
     override private[tupson] def kinds: Int = JsonKinds.Object
+    // A case reachable through two nested sealed types appears twice, with equal codecs: keep one.
     private[tupson] val leaves: List[(String, JsonRW[A])] = cases.flatMap {
       case (_, nested: TaggedCodec[?]) => nested.leaves.asInstanceOf[List[(String, JsonRW[A])]]
       case leaf                        => List(leaf)
-    }
+    }.distinctBy(_._1)
     private val codecsByTag = leaves.toMap
     private val codecsByOrdinal = cases.iterator.map(_._2).toArray
     private val possibleValues = leaves.iterator.map((name, _) => s"'$name'").mkString(", ")

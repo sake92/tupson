@@ -52,7 +52,9 @@ case class Circle(r: Int) extends Shape
 // {"@type":"Square","side":2}
 ```
 
-Two cases with the same name anywhere in the hierarchy, or a nested type with a different `@discriminator`, are a compile error.
+A case that extends two nested sealed types is one case.
+Two different cases with the same name anywhere in the hierarchy, or a nested type with a different `@discriminator`,
+are a compile error.
 
 ## Custom discriminator key
 
