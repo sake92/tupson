@@ -47,11 +47,18 @@ private[tupson] object JsonRWUnion {
       }
 
     // "should be Int but it is Boolean" + "should be String but it is Boolean"
-    // -> "should be Int or String but it is Boolean"
+    // -> "should be Int or String but it is Boolean";
+    // "should be literal value 'a'" + "should be literal value 'b'" -> "should be literal value 'a' or 'b'"
     private def mergeMessages(left: String, right: String): String = (left, right) match {
       case (ShouldBe(l, actual), ShouldBe(r, other)) if actual == other =>
-        s"should be $l or $r${Option(actual).getOrElse("")}"
+        s"should be $l or ${r.drop(sharedWords(l, r))}${Option(actual).getOrElse("")}"
       case _ => s"$left, or $right"
+    }
+
+    // Length of the whole words `right` starts with that `left` also starts with.
+    private def sharedWords(left: String, right: String): Int = {
+      val common = left.lazyZip(right).takeWhile(_ == _).size
+      right.lastIndexOf(' ', common - 1) + 1
     }
   }
 

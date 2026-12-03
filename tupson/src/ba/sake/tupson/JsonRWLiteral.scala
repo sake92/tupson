@@ -6,6 +6,11 @@ import TupsonReader.DecodeContext
 import TupsonWriter.EncodeState
 
 private[tupson] object JsonRWLiteral {
+
+  /** Any value but the literal (wrong value or wrong JSON type) is one error that names the literal. */
+  private def expectedLiteral(ctx: DecodeContext, before: Int, message: String): Unit =
+    ctx.replaceErrorsAfter(before)(_.take(1).map(_.copy(msg = message)))
+
   inline def derived[A <: String | Char | Boolean | Int | Long | Float | Double](using valueOf: ValueOf[A]): JsonRW[A] =
     summonFrom {
       case ev: (A <:< String)  => literal(valueOf.value, JsonRW[String])(using ev)
@@ -22,9 +27,10 @@ private[tupson] object JsonRWLiteral {
       private val message = s"should be literal value '$expected'"
 
       private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = {
-        ctx.ifValid(codec.decode(in, ctx)) { value =>
-          if value != ev(expected) then ctx.fail(message, Some(value))
-        }(())
+        val before = ctx.errorCount
+        val value = codec.decode(in, ctx)
+        if ctx.errorCount != before then expectedLiteral(ctx, before, message)
+        else if value != ev(expected) then ctx.fail(message, Some(value))
         expected
       }
 
@@ -37,13 +43,17 @@ private[tupson] object JsonRWLiteral {
       private val expectedChar = ev(expected)
       private val message = s"should be literal value '$expected'"
 
-      private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
+      private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = {
+        val before = ctx.errorCount
         TupsonReader.readToken(in, ctx, "Char", expected)(_ == '"') {
           val text = in.readString(null)
           if text.length != 1 then ctx.fail(message, Some(text))
           else if text.charAt(0) != expectedChar then ctx.fail(message, Some(text.charAt(0)))
           expected
         }
+        if ctx.errorCount != before then expectedLiteral(ctx, before, message)
+        expected
+      }
 
       private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit =
         out.writeVal(ev(value))

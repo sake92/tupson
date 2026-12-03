@@ -127,9 +127,14 @@ class StructuralTypesSuite extends munit.FunSuite {
     assertEquals(
       unionEx.errors,
       Seq(
-        ParseError("$", "should be String or Int but it is Boolean, or should be literal value 'true'", Some("false"))
+        ParseError("$", "should be literal value 'abc' or '123' or 'true'", Some("false"))
       )
     )
+  }
+
+  test("name the literal when the JSON type is wrong") {
+    val error = intercept[ParsingException]("""{"x":false}""".parseJson[LiteralStringCaseClass])
+    assertEquals(error.errors, Seq(ParseError("$.x", "should be literal value 'abc'", Some("false"))))
   }
 
   test("write literal types") {

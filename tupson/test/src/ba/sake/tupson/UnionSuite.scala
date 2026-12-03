@@ -77,7 +77,7 @@ class UnionSuite extends munit.FunSuite {
     )
     assertEquals(
       errors["a" | "b"]("\"c\""),
-      Seq(ParseError("$", "should be literal value 'a' or literal value 'b'", Some("c")))
+      Seq(ParseError("$", "should be literal value 'a' or 'b'", Some("c")))
     )
   }
 
