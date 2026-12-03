@@ -1,6 +1,5 @@
 package ba.sake.tupson
 
-
 class PatchSuite extends munit.FunSuite {
   import PatchSuite.*
   import Patch.*

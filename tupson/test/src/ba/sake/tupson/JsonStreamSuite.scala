@@ -65,8 +65,9 @@ class JsonStreamSuite extends munit.FunSuite {
 
   test("end the stream on malformed JSON") {
     for (json, valid) <- Seq("[1,2" -> 2, "[1,2}" -> 2, "[1,,2]" -> 1, "[1] 2" -> 1, "{}" -> 0, "1 x" -> 1) do {
-      val stream = if json.startsWith("[") || json == "{}" then input(json).parseJsonArray[Int]
-      else input(json).parseJsonLines[Int]
+      val stream =
+        if json.startsWith("[") || json == "{}" then input(json).parseJsonArray[Int]
+        else input(json).parseJsonLines[Int]
       val read = List.newBuilder[Int]
       interceptMessage[TupsonException]("JSON parsing exception") {
         while stream.hasNext do read += stream.next()

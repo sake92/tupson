@@ -95,7 +95,6 @@ class TimeSuite extends munit.FunSuite {
     }
   }
 
-
   test("parse Instant") {
     intercept[ParsingException] {
       """ "bddsfsdf" """.parseJson[Instant]

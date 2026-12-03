@@ -23,7 +23,9 @@ class NestingSuite extends munit.FunSuite {
     intercept[TupsonException](arrays(depth).parseJson[List[Json]])
     intercept[TupsonException](("""{"v":1,"kids":[""" * depth + """{"v":0}""" + "]}" * depth).parseJson[Tree])
     intercept[TupsonException](("""{"k":""" * depth + "{}" + "}" * depth).parseJson[Nested])
-    intercept[TupsonException](("""{"@type":"Node","next":""" * depth + """{"@type":"End"}""" + "}" * depth).parseJson[Chain])
+    intercept[TupsonException](
+      ("""{"@type":"Node","next":""" * depth + """{"@type":"End"}""" + "}" * depth).parseJson[Chain]
+    )
   }
 }
 

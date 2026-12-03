@@ -7,10 +7,12 @@ class DynamicJsonSuite extends munit.FunSuite {
 
   test("round-trip dynamic values inside a typed product") {
     val input = """{"kind":"event","data":{"z":[null,true,"ž"],"a":-0.00e+02}}"""
-    val data = Json.Obj(VectorMap(
-      "z" -> Json.Arr(Vector(Json.Null, Json.Bool(true), Json.Str("ž"))),
-      "a" -> Json.Num("-0.00e+02")
-    ))
+    val data = Json.Obj(
+      VectorMap(
+        "z" -> Json.Arr(Vector(Json.Null, Json.Bool(true), Json.Str("ž"))),
+        "a" -> Json.Num("-0.00e+02")
+      )
+    )
     val event = Event("event", data)
     assertEquals(input.parseJson[Event], event)
     assertEquals(event.toJson(), input)

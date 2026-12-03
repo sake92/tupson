@@ -60,8 +60,14 @@ class ObjectAnnotationsSuite extends munit.FunSuite {
     val value = json.parseJson[Envelope]
     assertEquals(value, expected)
     assertEquals(value.extra.keysIterator.toList, List("a", "z"))
-    assertEquals(value.toJson(), """{"id":1,"city name":"Sarajevo","count":3,"a":{"z":null,"a":true},"z":[false,2e10]}""")
-    assertEquals(value.toJson(sort = true), """{"a":{"a":true,"z":null},"city name":"Sarajevo","count":3,"id":1,"z":[false,2e10]}""")
+    assertEquals(
+      value.toJson(),
+      """{"id":1,"city name":"Sarajevo","count":3,"a":{"z":null,"a":true},"z":[false,2e10]}"""
+    )
+    assertEquals(
+      value.toJson(sort = true),
+      """{"a":{"a":true,"z":null},"city name":"Sarajevo","count":3,"id":1,"z":[false,2e10]}"""
+    )
     assertEquals("""{"id":1,"city name":"Sarajevo"}""".parseJson[Envelope].extra, Map.empty[String, Json])
   }
 
