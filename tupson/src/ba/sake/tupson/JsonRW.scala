@@ -110,7 +110,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[Int] with {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Int =
-      readToken(in, ctx, "Int", 0)(isNumber)(in.readInt())
+      readNumber(in, ctx, "Int", 0)(in.readInt())
 
     private[tupson] def encode(value: Int, out: JsonWriter, sort: Boolean): Unit =
       out.writeVal(value)
@@ -118,7 +118,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[Long] with {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Long =
-      readToken(in, ctx, "Long", 0L)(isNumber)(in.readLong())
+      readNumber(in, ctx, "Long", 0L)(in.readLong())
 
     private[tupson] def encode(value: Long, out: JsonWriter, sort: Boolean): Unit =
       out.writeVal(value)
@@ -126,7 +126,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[Float] with {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Float =
-      readToken(in, ctx, "Float", 0f)(isNumber)(in.readFloat())
+      readNumber(in, ctx, "Float", 0f)(in.readFloat())
 
     private[tupson] def encode(value: Float, out: JsonWriter, sort: Boolean): Unit =
       out.writeVal(value.toDouble)
@@ -134,7 +134,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[Double] with {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Double =
-      readToken(in, ctx, "Double", 0d)(isNumber)(in.readDouble())
+      readNumber(in, ctx, "Double", 0d)(in.readDouble())
 
     private[tupson] def encode(value: Double, out: JsonWriter, sort: Boolean): Unit =
       out.writeVal(value)
@@ -142,7 +142,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[UUID] with {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): UUID =
-      readToken(in, ctx, "UUID", null: UUID)(_ == '"')(UUID.fromString(in.readString(null)))
+      readStringValue(in, ctx, "UUID")(UUID.fromString)
 
     private[tupson] def encode(value: UUID, out: JsonWriter, sort: Boolean): Unit =
       out.writeVal(value)
@@ -177,7 +177,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[BigInteger] with {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): BigInteger =
-      readToken(in, ctx, "BigInteger", null: BigInteger)(isNumber)(readBigInteger(in))
+      readNumber(in, ctx, "BigInteger", null: BigInteger)(in.readBigInt(null, Int.MaxValue).bigInteger)
 
     private[tupson] def encode(value: BigInteger, out: JsonWriter, sort: Boolean): Unit =
       out.writeVal(BigInt(value))
@@ -278,7 +278,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
   private[tupson] def stringValue[A](expected: String, parse: String => A, render: A => String): JsonRW[A] =
     new JsonRW[A] {
       private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
-        readToken(in, ctx, expected, null.asInstanceOf[A])(_ == '"')(parse(in.readString(null)))
+        readStringValue(in, ctx, expected)(parse)
 
       private[tupson] def encode(value: A, out: JsonWriter, sort: Boolean): Unit =
         out.writeVal(render(value))

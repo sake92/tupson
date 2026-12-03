@@ -1,7 +1,6 @@
 package ba.sake.tupson
 
 import java.time.*
-import java.time.format.DateTimeParseException
 
 class TimeSuite extends munit.FunSuite {
   private def roundTrip[A: JsonRW](name: String, input: String, output: String): Unit =
@@ -35,9 +34,10 @@ class TimeSuite extends munit.FunSuite {
     assertEquals(error.errors, Seq(ParseError("$.date", "should be LocalDate but it is Number", Some("123"))))
   }
 
-  test("keep DateTimeParseException for malformed time strings") {
+  test("report malformed time strings as value errors") {
     val input = "\"2026-02-29\""
-    intercept[DateTimeParseException](input.parseJson[LocalDate])
+    val error = intercept[ParsingException](input.parseJson[LocalDate])
+    assertEquals(error.errors, Seq(ParseError("$", "should be a valid LocalDate", Some(input))))
   }
 
   private def checkValue[A: JsonRW](name: String, value: A, json: String): Unit =
@@ -83,28 +83,28 @@ class TimeSuite extends munit.FunSuite {
     assertEquals(ex.errors, Seq(ParseError("$", "should be LocalDate but it is Number", Some("123"))))
   }
 
-  test("LocalDate malformed string propagates DateTimeParseException") {
-    intercept[DateTimeParseException] {
+  test("LocalDate malformed string is a value error") {
+    intercept[ParsingException] {
       "\"bddsfsdf\"".parseJson[LocalDate]
     }
   }
 
-  test("Month unknown name propagates IllegalArgumentException") {
-    intercept[IllegalArgumentException] {
+  test("Month unknown name is a value error") {
+    intercept[ParsingException] {
       "\"SMARCH\"".parseJson[Month]
     }
   }
 
 
   test("parse Instant") {
-    intercept[java.time.format.DateTimeParseException] {
+    intercept[ParsingException] {
       """ "bddsfsdf" """.parseJson[Instant]
     }
     assertEquals(""" "2023-10-20T13:47:11.504575Z" """.parseJson[Instant], Instant.parse("2023-10-20T13:47:11.504575Z"))
   }
 
   test("parse Duration") {
-    intercept[java.time.format.DateTimeParseException] {
+    intercept[ParsingException] {
       """ "gn536435erfef" """.parseJson[Duration]
     }
     assertEquals(""" "PT168H" """.parseJson[Duration], Duration.ofDays(7))

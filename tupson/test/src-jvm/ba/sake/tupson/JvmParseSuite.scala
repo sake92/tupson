@@ -6,13 +6,14 @@ import java.util.*
 class JvmParseSuite extends munit.FunSuite {
 
   test("parse URI strictness (JVM)") {
-    intercept[URISyntaxException] {
+    val error = intercept[ParsingException] {
       """ "/?cmd=200&json={port:1,state:1}" """.parseJson[URI]
     }
+    assertEquals(error.errors.map(_.msg), Seq("should be a valid URI"))
   }
 
   test("parse URL") {
-    intercept[URISyntaxException] {
+    intercept[ParsingException] {
       """ "/?cmd=200&json={port:1,state:1}" """.parseJson[URL]
     }
     assertEquals(""" "file:/sdfdsfsdf" """.parseJson[URL], URL("file:/sdfdsfsdf"))
@@ -23,10 +24,9 @@ class JvmParseSuite extends munit.FunSuite {
     assertEquals("\"EUR\"".parseJson[Currency], Currency.getInstance("EUR"))
   }
 
-  test("Currency unknown code propagates IllegalArgumentException") {
-    intercept[IllegalArgumentException] {
-      "\"XXXZZZ\"".parseJson[Currency]
-    }
+  test("Currency unknown code is a value error") {
+    val error = intercept[ParsingException]("\"XXXZZZ\"".parseJson[Currency])
+    assertEquals(error.errors, Seq(ParseError("$", "should be a valid Currency", Some("\"XXXZZZ\""))))
   }
 
   test("Locale roundtrip") {

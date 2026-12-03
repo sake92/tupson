@@ -2,8 +2,10 @@ package ba.sake.tupson
 
 import java.io.InputStream
 import java.math.{BigDecimal, BigInteger, MathContext}
+import java.nio.charset.StandardCharsets.UTF_8
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.mutable.Builder
+import scala.util.control.NonFatal
 import com.github.plokhotnyuk.jsoniter_scala.core.*
 
 /** A jsoniter codec used only for reading. */
@@ -150,20 +152,47 @@ private[tupson] object TupsonReader {
   def readExactDecimal(in: JsonReader): BigDecimal =
     in.readBigDecimal(null, MathContext.UNLIMITED, Int.MaxValue, Int.MaxValue).bigDecimal
 
-  def readBigInteger(in: JsonReader): BigInteger = {
-    in.setMark()
-    try {
-      val value = in.readBigInt(null, Int.MaxValue)
-      in.resetMark()
-      value.bigInteger
-    } catch {
-      case _: JsonReaderException =>
-        in.rollbackToMark()
-        // A valid decimal in fraction or exponent notation is a format error for BigInteger.
-        readExactDecimal(in)
-        throw new NumberFormatException("Expected an integer JSON number")
+  /** Reads a number with `read`. A well-formed number that `read` rejects (out of range, or a
+    * fraction or exponent where an integer is expected) is a value error at the current path;
+    * only malformed JSON stays a fatal syntax error.
+    */
+  inline def readNumber[A](in: JsonReader, ctx: DecodeContext, expected: String, fallback: A)(inline read: A): A =
+    readToken(in, ctx, expected, fallback)(isNumber) {
+      in.setMark()
+      try {
+        val value = read
+        in.resetMark()
+        value
+      } catch {
+        case _: JsonReaderException =>
+          in.rollbackToMark()
+          invalidNumber(in, ctx, expected)
+          fallback
+      }
     }
+
+  private def invalidNumber(in: JsonReader, ctx: DecodeContext, expected: String): Unit = {
+    in.setMark()
+    readExactDecimal(in) // throws if the number is malformed JSON
+    in.rollbackToMark()
+    val raw = new String(in.readRawValAsBytes(), UTF_8)
+    val message =
+      if raw.exists(c => c == '.' || c == 'e' || c == 'E') then s"should be $expected but it is a decimal number"
+      else s"is out of range for $expected"
+    ctx.fail(message, Some(raw.take(100)))
   }
+
+  /** Reads a JSON string and converts it with `parse`. A string `parse` rejects is a value error at the current path. */
+  inline def readStringValue[A](in: JsonReader, ctx: DecodeContext, expected: String)(inline parse: String => A): A =
+    readToken(in, ctx, expected, null.asInstanceOf[A])(_ == '"') {
+      val text = in.readString(null)
+      try parse(text)
+      catch {
+        case NonFatal(_) =>
+          ctx.fail(s"should be a valid $expected", Some(text.toJson().take(100)))
+          null.asInstanceOf[A]
+      }
+    }
 
   inline def readToken[A](in: JsonReader, ctx: DecodeContext, expected: String, fallback: A)(
       inline accepts: Byte => Boolean

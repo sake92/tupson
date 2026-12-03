@@ -95,7 +95,8 @@ class ScalarSuite extends munit.FunSuite {
 
     compare[UUID]("\"2d931510-d99f-494a-8c67-87feb05e1594\"")
     compare[URI]("\"https://example.com/a%20b?c=d\"")
-    intercept[IllegalArgumentException]("\"bad-uuid\"".parseJson[UUID])
+    val badUuid = intercept[ParsingException]("\"bad-uuid\"".parseJson[UUID])
+    assertEquals(badUuid.errors, Seq(ParseError("$", "should be a valid UUID", Some("\"bad-uuid\""))))
     val mismatch = intercept[ParsingException]("123".parseJson[URI])
     assertEquals(mismatch.errors, Seq(ParseError("$", "should be URI but it is Number", Some("123"))))
   }
@@ -119,7 +120,8 @@ class ScalarSuite extends munit.FunSuite {
     }
 
     Seq("1.5", "1e0").foreach { input =>
-      intercept[NumberFormatException](input.parseJson[BigInteger])
+      val error = intercept[ParsingException](input.parseJson[BigInteger])
+      assertEquals(error.errors, Seq(ParseError("$", "should be BigInteger but it is a decimal number", Some(input))))
     }
     interceptMessage[TupsonException]("JSON parsing exception") {
       "01".parseJson[BigInteger]
@@ -157,8 +159,41 @@ class ScalarSuite extends munit.FunSuite {
       val syntax = intercept[TupsonException](input.parseJson[Boolean])
       assertEquals(syntax.getMessage, "JSON parsing exception")
     }
-    intercept[TupsonException]("5.0".parseJson[Int])
-    intercept[TupsonException]("2147483648".parseJson[Int])
+  }
+
+  test("report numbers a type cannot hold as value errors") {
+    def error[A: JsonRW](json: String): Seq[ParseError] = intercept[ParsingException](json.parseJson[A]).errors
+
+    assertEquals(error[Int]("5.0"), Seq(ParseError("$", "should be Int but it is a decimal number", Some("5.0"))))
+    assertEquals(error[Int]("1e2"), Seq(ParseError("$", "should be Int but it is a decimal number", Some("1e2"))))
+    assertEquals(error[Int]("2147483648"), Seq(ParseError("$", "is out of range for Int", Some("2147483648"))))
+    assertEquals(error[Int]("-2147483649"), Seq(ParseError("$", "is out of range for Int", Some("-2147483649"))))
+    assertEquals(
+      error[Long]("9223372036854775808"),
+      Seq(ParseError("$", "is out of range for Long", Some("9223372036854775808")))
+    )
+    // Malformed numbers are still syntax errors.
+    Seq("01", "-", "1.", "1e").foreach { input =>
+      val syntax = intercept[TupsonException](input.parseJson[Int])
+      assertEquals(syntax.getMessage, "JSON parsing exception")
+    }
+  }
+
+  test("report invalid values at their path and keep collecting errors") {
+    case class Values(a: Int, b: Long, id: UUID, day: java.time.LocalDate, items: List[Int], c: Int) derives JsonRW
+    val json = """{"a":1.5,"b":99999999999999999999,"id":"nope","day":"2024-13-01","items":[1,2147483648],"c":"x"}"""
+    val error = intercept[ParsingException](json.parseJson[Values])
+    assertEquals(
+      error.errors,
+      Seq(
+        ParseError("$.a", "should be Int but it is a decimal number", Some("1.5")),
+        ParseError("$.b", "is out of range for Long", Some("99999999999999999999")),
+        ParseError("$.id", "should be a valid UUID", Some("\"nope\"")),
+        ParseError("$.day", "should be a valid LocalDate", Some("\"2024-13-01\"")),
+        ParseError("$.items[1]", "is out of range for Int", Some("2147483648")),
+        ParseError("$.c", "should be Int but it is String", Some("\"x\""))
+      )
+    )
   }
 
   test("map scalar codecs and preserve validation errors") {
@@ -206,12 +241,6 @@ class ScalarSuite extends munit.FunSuite {
     val value = new BigInteger("123456789012345678901234567890")
     assertEquals(value.toJson(spaces = 0), "123456789012345678901234567890")
     assertEquals("123456789012345678901234567890".parseJson[BigInteger], value)
-  }
-
-  test("BigInteger rejects fractional JSON numbers with NumberFormatException") {
-    intercept[NumberFormatException] {
-      "1.5".parseJson[BigInteger]
-    }
   }
 
   test("URI roundtrip") {
