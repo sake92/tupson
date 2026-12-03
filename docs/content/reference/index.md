@@ -53,7 +53,8 @@ java.time.LocalDate.of(2026, 12, 31).toJson() // "2026-12-31"
 ## Errors
 
 Parsing throws a `TupsonException`:
-- malformed JSON throws a plain `TupsonException("JSON parsing exception")`, with the underlying cause attached
+- malformed JSON throws a plain `TupsonException` naming the byte where parsing failed and what was expected there,
+  with the input around it and the underlying parser error attached as the cause
 - JSON nested deeper than 512 levels throws a plain `TupsonException`, so hostile input can't overflow the stack
 - JSON that doesn't fit the type throws a `ParsingException` (a subclass), with `errors: Seq[ParseError]`.
   Each `ParseError(path, msg, value)` has a [JSONPath](https://www.ietf.org/archive/id/draft-goessner-dispatch-jsonpath-00.html) like `$.items[2].name`.

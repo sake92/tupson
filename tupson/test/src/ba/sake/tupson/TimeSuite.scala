@@ -37,7 +37,7 @@ class TimeSuite extends munit.FunSuite {
   test("report malformed time strings as value errors") {
     val input = "\"2026-02-29\""
     val error = intercept[ParsingException](input.parseJson[LocalDate])
-    assertEquals(error.errors, Seq(ParseError("$", "should be a valid LocalDate", Some(input))))
+    assertEquals(error.errors, Seq(ParseError("$", "should be a valid LocalDate, like '2024-01-02'", Some(input))))
   }
 
   private def checkValue[A: JsonRW](name: String, value: A, json: String): Unit =

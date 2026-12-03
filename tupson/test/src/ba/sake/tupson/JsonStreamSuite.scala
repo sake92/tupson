@@ -69,7 +69,7 @@ class JsonStreamSuite extends munit.FunSuite {
         if json.startsWith("[") || json == "{}" then input(json).parseJsonArray[Int]
         else input(json).parseJsonLines[Int]
       val read = List.newBuilder[Int]
-      interceptMessage[TupsonException]("JSON parsing exception") {
+      interceptInvalidJson {
         while stream.hasNext do read += stream.next()
       }
       assertEquals(read.result().size, valid, json)

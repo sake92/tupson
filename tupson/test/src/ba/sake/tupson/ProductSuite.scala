@@ -44,7 +44,7 @@ class ProductSuite extends munit.FunSuite {
       )
     )
     val syntax = intercept[TupsonException]("""{"name":"backup","ignored":[1,]}""".parseJson[Job])
-    assertEquals(syntax.getMessage, "JSON parsing exception")
+    assert(syntax.getMessage.startsWith("Invalid JSON"), syntax.getMessage)
   }
 
   test("derive generic, nested and empty products") {

@@ -129,7 +129,7 @@ class UnionSuite extends munit.FunSuite {
     interceptMessage[TupsonException]("Duplicate JSON key at '$.id'") {
       """{"id":1,"id":2,"name":"backup"}""".parseJson[First | Second]
     }
-    interceptMessage[TupsonException]("JSON parsing exception") {
+    interceptInvalidJson {
       """{"name":"backup","ignored":[1,]}""".parseJson[First | Second]
     }
   }

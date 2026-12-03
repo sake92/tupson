@@ -28,7 +28,7 @@ class DynamicJsonSuite extends munit.FunSuite {
 
   test("reject malformed input, invalid numeric nodes, and repeated dynamic keys") {
     Seq("01", "1e", """{"a":[1,]}""").foreach { input =>
-      interceptMessage[TupsonException]("JSON parsing exception") {
+      interceptInvalidJson {
         input.parseJson[Json]
       }
     }

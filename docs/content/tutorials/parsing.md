@@ -29,13 +29,17 @@ For large arrays or NDJSON, see [streaming](/tutorials/streaming.html).
 
 ## Malformed JSON
 
-If the input is not valid JSON, you will get a `TupsonException`:
+If the input is not valid JSON, you will get a `TupsonException` that says what was expected, at which byte, and
+shows the input around it:
 ```scala
-"""{ "bln":true """.parseJson[MyData]
-// TupsonException: JSON parsing exception
+"""{"bln":true,}""".parseJson[MyData]
+// TupsonException: Invalid JSON at byte 12: expected '"'
+//   {"bln":true,}
+//               ^
 ```
 
-The underlying parser error, with its position, is available as the exception's `getCause`.
+Input read from an `InputStream` reports the byte without the excerpt.
+A UTF-8 byte order mark at the start of the input is skipped.
 
 ## Specific errors
 

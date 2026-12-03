@@ -45,7 +45,7 @@ class StreamingSuite extends munit.FunSuite {
   test("reject truncated input and trailing JSON") {
     for json <- Seq("[1", "[1] [2]") do {
       val input = new RecordingInputStream(json)
-      interceptMessage[TupsonException]("JSON parsing exception")(input.parseJson[List[Int]])
+      interceptInvalidJson(input.parseJson[List[Int]])
       assert(!input.closed)
     }
   }

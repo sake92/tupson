@@ -71,7 +71,7 @@ class CollectionSuite extends munit.FunSuite {
     assertEquals(error.errors, Seq(ParseError("$.number", "should be Int but it is Boolean", Some("false"))))
 
     val syntax = intercept[TupsonException]("nulx".parseJson[Option[Int]])
-    assertEquals(syntax.getMessage, "JSON parsing exception")
+    assert(syntax.getMessage.startsWith("Invalid JSON"), syntax.getMessage)
   }
 
   test("accumulate list errors with nested indices") {
@@ -81,7 +81,7 @@ class CollectionSuite extends munit.FunSuite {
 
     Seq("[1,]", "[1").foreach { malformed =>
       val syntax = intercept[TupsonException](malformed.parseJson[List[Int]])
-      assertEquals(syntax.getMessage, "JSON parsing exception")
+      assert(syntax.getMessage.startsWith("Invalid JSON"), syntax.getMessage)
     }
   }
 
@@ -101,7 +101,7 @@ class CollectionSuite extends munit.FunSuite {
 
     val malformed = List.fill(10)("-1").mkString("[", ",", ",[1,]]")
     val syntax = intercept[TupsonException](malformed.parseJson[List[Positive]])
-    assertEquals(syntax.getMessage, "JSON parsing exception")
+    assert(syntax.getMessage.startsWith("Invalid JSON"), syntax.getMessage)
   }
 
   test("round-trip sequences, sets, and primitive and reference arrays") {
@@ -160,6 +160,6 @@ class CollectionSuite extends munit.FunSuite {
     val syntax = intercept[TupsonException] {
       """{"bad":false,"extra":[1,]}""".parseJson[Map[String, Int]]
     }
-    assertEquals(syntax.getMessage, "JSON parsing exception")
+    assert(syntax.getMessage.startsWith("Invalid JSON"), syntax.getMessage)
   }
 }

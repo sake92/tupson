@@ -78,8 +78,8 @@ private[tupson] object JsonRWSum {
     }
   }
 
-  /** The codec of sum type S and its leaf cases, as labels and full type names. A case that is itself a sealed sum
-    * gets a nested codec: its leaves are tagged by their own labels, as if declared directly in S.
+  /** The codec of sum type S and its leaf cases, as labels and full type names. A case that is itself a sealed sum gets
+    * a nested codec: its leaves are tagged by their own labels, as if declared directly in S.
     */
   private def tagged[S: Type, Elements: Type, Labels: Type](sum: Expr[Mirror.SumOf[S]], tagKey: String)(using
       Quotes
@@ -138,7 +138,7 @@ private[tupson] object JsonRWSum {
       TupsonReader.readToken(in, ctx, "String", null.asInstanceOf[A])(_ == '"') {
         val name = in.readString(null)
         val value = values.getOrElse(name, null.asInstanceOf[A])
-        if value == null then ctx.fail(s"should be one of $possibleValues", Some(name))
+        if value == null then ctx.fail(s"should be one of $possibleValues", Some(name.toJson().take(100)))
         value
       }
 
@@ -156,10 +156,12 @@ private[tupson] object JsonRWSum {
   ) extends JsonRW[A] {
     override private[tupson] def kinds: Int = JsonKinds.Object
     // A case reachable through two nested sealed types appears twice, with equal codecs: keep one.
-    private[tupson] val leaves: List[(String, JsonRW[A])] = cases.flatMap {
-      case (_, nested: TaggedCodec[?]) => nested.leaves.asInstanceOf[List[(String, JsonRW[A])]]
-      case leaf                        => List(leaf)
-    }.distinctBy(_._1)
+    private[tupson] val leaves: List[(String, JsonRW[A])] = cases
+      .flatMap {
+        case (_, nested: TaggedCodec[?]) => nested.leaves.asInstanceOf[List[(String, JsonRW[A])]]
+        case leaf                        => List(leaf)
+      }
+      .distinctBy(_._1)
     private val codecsByTag = leaves.toMap
     private val codecsByOrdinal = cases.iterator.map(_._2).toArray
     private val possibleValues = leaves.iterator.map((name, _) => s"'$name'").mkString(", ")
@@ -175,7 +177,7 @@ private[tupson] object JsonRWSum {
           if codec != null then codec.decode(in, ctx)
           else {
             TupsonReader.skipTaggedObject(in, ctx, tagKey)
-            ctx.withField(tagKey)(ctx.fail(s"should be one of $possibleValues", Some(tag)))
+            ctx.withField(tagKey)(ctx.fail(s"should be one of $possibleValues", Some(tag.toJson().take(100))))
             null.asInstanceOf[A]
           }
         }

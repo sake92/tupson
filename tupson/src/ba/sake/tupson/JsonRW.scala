@@ -164,7 +164,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
     override private[tupson] def kinds: Int = JsonKinds.String
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): UUID =
-      readStringValue(in, ctx, "UUID")(UUID.fromString)
+      readStringValue(in, ctx, "UUID", "123e4567-e89b-12d3-a456-426614174000")(UUID.fromString)
 
     private[tupson] def encode(value: UUID, out: JsonWriter, state: EncodeState): Unit =
       out.writeVal(value)
@@ -172,22 +172,23 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[URI] = stringValue("URI")(new URI(_))
 
-  given JsonRW[Instant] = stringValue("Instant")(Instant.parse)
-  given JsonRW[Duration] = stringValue("Duration")(Duration.parse)
-  given JsonRW[Period] = stringValue("Period")(Period.parse)
-  given JsonRW[LocalDate] = stringValue("LocalDate")(LocalDate.parse)
-  given JsonRW[LocalTime] = stringValue("LocalTime")(LocalTime.parse)
-  given JsonRW[LocalDateTime] = stringValue("LocalDateTime")(LocalDateTime.parse)
-  given JsonRW[OffsetDateTime] = stringValue("OffsetDateTime")(OffsetDateTime.parse)
-  given JsonRW[OffsetTime] = stringValue("OffsetTime")(OffsetTime.parse)
-  given JsonRW[ZonedDateTime] = stringValue("ZonedDateTime")(ZonedDateTime.parse)
-  given JsonRW[ZoneId] = stringValue("ZoneId")(ZoneId.of)
-  given JsonRW[ZoneOffset] = stringValue("ZoneOffset")(ZoneOffset.of)
-  given JsonRW[YearMonth] = stringValue("YearMonth")(YearMonth.parse)
-  given JsonRW[MonthDay] = stringValue("MonthDay")(MonthDay.parse)
-  given JsonRW[Year] = stringValue("Year")(Year.parse)
-  given JsonRW[Month] = stringValue("Month")(Month.valueOf)
-  given JsonRW[DayOfWeek] = stringValue("DayOfWeek")(DayOfWeek.valueOf)
+  given JsonRW[Instant] = stringValue("Instant", "2024-01-02T03:04:05Z")(Instant.parse)
+  given JsonRW[Duration] = stringValue("Duration", "PT1H30M")(Duration.parse)
+  given JsonRW[Period] = stringValue("Period", "P1Y2M3D")(Period.parse)
+  given JsonRW[LocalDate] = stringValue("LocalDate", "2024-01-02")(LocalDate.parse)
+  given JsonRW[LocalTime] = stringValue("LocalTime", "03:04:05")(LocalTime.parse)
+  given JsonRW[LocalDateTime] = stringValue("LocalDateTime", "2024-01-02T03:04:05")(LocalDateTime.parse)
+  given JsonRW[OffsetDateTime] = stringValue("OffsetDateTime", "2024-01-02T03:04:05+01:00")(OffsetDateTime.parse)
+  given JsonRW[OffsetTime] = stringValue("OffsetTime", "03:04:05+01:00")(OffsetTime.parse)
+  given JsonRW[ZonedDateTime] =
+    stringValue("ZonedDateTime", "2024-01-02T03:04:05+01:00[Europe/Paris]")(ZonedDateTime.parse)
+  given JsonRW[ZoneId] = stringValue("ZoneId", "Europe/Paris")(ZoneId.of)
+  given JsonRW[ZoneOffset] = stringValue("ZoneOffset", "+01:00")(ZoneOffset.of)
+  given JsonRW[YearMonth] = stringValue("YearMonth", "2024-01")(YearMonth.parse)
+  given JsonRW[MonthDay] = stringValue("MonthDay", "--01-02")(MonthDay.parse)
+  given JsonRW[Year] = stringValue("Year", "2024")(Year.parse)
+  given JsonRW[Month] = stringValue("Month", "JANUARY")(Month.valueOf)
+  given JsonRW[DayOfWeek] = stringValue("DayOfWeek", "MONDAY")(DayOfWeek.valueOf)
 
   given JsonRW[BigDecimal] with {
     override private[tupson] def kinds: Int = JsonKinds.Number
@@ -360,12 +361,21 @@ object JsonRW extends LowPriorityJsonRWInstances {
   private[tupson] def stringValue[A](expected: String)(parse: String => A): JsonRW[A] =
     stringValue(expected, parse, _.toString)
 
-  private[tupson] def stringValue[A](expected: String, parse: String => A, render: A => String): JsonRW[A] =
+  /** A codec for values written as strings; `example` shows the expected form in errors. */
+  private[tupson] def stringValue[A](expected: String, example: String)(parse: String => A): JsonRW[A] =
+    stringValue(expected, parse, _.toString, example)
+
+  private[tupson] def stringValue[A](
+      expected: String,
+      parse: String => A,
+      render: A => String,
+      example: String = null
+  ): JsonRW[A] =
     new JsonRW[A] {
       override private[tupson] def kinds: Int = JsonKinds.String
 
       private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
-        readStringValue(in, ctx, expected)(parse)
+        readStringValue(in, ctx, expected, example)(parse)
 
       private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit =
         out.writeVal(render(value))

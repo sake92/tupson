@@ -60,9 +60,9 @@ class SumSuite extends munit.FunSuite {
     val unknown = intercept[ParsingException]("""{"@type":"Other","id":42}""".parseJson[Event])
     assertEquals(
       unknown.errors,
-      Seq(ParseError("$.@type", "should be one of 'Created', 'Deleted', 'Stopped'", Some("Other")))
+      Seq(ParseError("$.@type", "should be one of 'Created', 'Deleted', 'Stopped'", Some("\"Other\"")))
     )
-    interceptMessage[TupsonException]("JSON parsing exception") {
+    interceptInvalidJson {
       """{"@type":"Other","id":[1,]}""".parseJson[Event]
     }
   }
@@ -159,10 +159,10 @@ class SumSuite extends munit.FunSuite {
 
   test("preserve enum errors for unknown names and wrong JSON types") {
     val unknown = intercept[ParsingException]("\"Other\"".parseJson[Status])
-    assertEquals(unknown.errors, Seq(ParseError("$", "should be one of 'Ready', 'Failed'", Some("Other"))))
+    assertEquals(unknown.errors, Seq(ParseError("$", "should be one of 'Ready', 'Failed'", Some("\"Other\""))))
 
     val nested = intercept[ParsingException]("""{"status":"Other"}""".parseJson[Response])
-    assertEquals(nested.errors, Seq(ParseError("$.status", "should be one of 'Ready', 'Failed'", Some("Other"))))
+    assertEquals(nested.errors, Seq(ParseError("$.status", "should be one of 'Ready', 'Failed'", Some("\"Other\""))))
 
     val error = intercept[ParsingException]("""{"status":false}""".parseJson[Response])
     assertEquals(error.errors, Seq(ParseError("$.status", "should be String but it is Boolean", Some("false"))))
@@ -226,7 +226,7 @@ class SumSuite extends munit.FunSuite {
       Color.Green
     )
     val unknown = intercept[ParsingException](""" "eeeeeee" """.parseJson[Color])
-    assertEquals(unknown.errors, Seq(ParseError("$", "should be one of 'Red', 'Green', 'Blue'", Some("eeeeeee"))))
+    assertEquals(unknown.errors, Seq(ParseError("$", "should be one of 'Red', 'Green', 'Blue'", Some("\"eeeeeee\""))))
   }
 
   test("parse enum ADT") {
@@ -247,7 +247,7 @@ class SumSuite extends munit.FunSuite {
     val unknown = intercept[ParsingException](""" {"@type":"the-what"} """.parseJson[Enum1])
     assertEquals(
       unknown.errors,
-      Seq(ParseError("$.@type", "should be one of 'Enum1Case', 'Enum2Case', 'eNum CaseD'", Some("the-what")))
+      Seq(ParseError("$.@type", "should be one of 'Enum1Case', 'Enum2Case', 'eNum CaseD'", Some("\"the-what\"")))
     )
   }
 
@@ -260,7 +260,7 @@ class SumSuite extends munit.FunSuite {
       Annot1.B("abc")
     )
     val unknown = intercept[ParsingException](""" {"tip":"the-what"} """.parseJson[Annot1])
-    assertEquals(unknown.errors, Seq(ParseError("$.tip", "should be one of 'A', 'B'", Some("the-what"))))
+    assertEquals(unknown.errors, Seq(ParseError("$.tip", "should be one of 'A', 'B'", Some("\"the-what\""))))
   }
 
   test("parse generic product and sum") {
@@ -285,7 +285,7 @@ class SumSuite extends munit.FunSuite {
     )
 
     val unknown = intercept[ParsingException](""" {"@type":"the-what"} """.parseJson[Expr[Int]])
-    assertEquals(unknown.errors, Seq(ParseError("$.@type", "should be one of 'Const', 'Add'", Some("the-what"))))
+    assertEquals(unknown.errors, Seq(ParseError("$.@type", "should be one of 'Const', 'Add'", Some("\"the-what\""))))
   }
 
   test("parse generic nested path-aware errors") {
@@ -435,6 +435,15 @@ class SumSuite extends munit.FunSuite {
       case class Leaf(x: Int) extends Group
     """)
     assert(conflict.contains("Discriminator 'type' of nested sealed type"), conflict)
+
+    // A case reached through two nested sealed types: one of them with another discriminator is still a conflict.
+    val diamond = compileErrors("""
+      sealed trait Vehicle derives JsonRW
+      @discriminator("kind") sealed trait Electric extends Vehicle
+      sealed trait Car extends Vehicle
+      case class Tesla(range: Int) extends Electric, Car
+    """)
+    assert(diamond.contains("Discriminator 'kind' of nested sealed type"), diamond)
   }
 
 }

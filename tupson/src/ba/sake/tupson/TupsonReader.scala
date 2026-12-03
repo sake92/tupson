@@ -17,14 +17,17 @@ private[tupson] abstract class ReadOnlyCodec[A] extends JsonValueCodec[A] {
 }
 
 private[tupson] final class TupsonReader[A](codec: JsonRW[A]) extends ReadOnlyCodec[Either[ParsingException, A]] {
+  // A byte order mark may start JSON text, and parsers may skip it (RFC 8259). Checking for it up front slowed small
+  // documents down by 20%, so a failed parse checks for it instead, and parses again without it.
+
   def read(json: String): A =
-    parse(readFromStringReentrant(json)(using this))
+    parse(readFromStringReentrant(json)(using this), json, skippedMark = false)
 
   def read(json: Array[Byte]): A =
-    parse(readFromArrayReentrant(json)(using this))
+    parse(readFromArrayReentrant(json)(using this), json, skippedMark = false)
 
   def read(in: InputStream): A =
-    parse(readFromStreamReentrant(in)(using this))
+    parse(readFromStreamReentrant(TupsonReader.skipByteOrderMark(in))(using this), null, skippedMark = true)
 
   def decodeValue(in: JsonReader, default: Either[ParsingException, A]): Either[ParsingException, A] = {
     val ctx = new TupsonReader.DecodeContext
@@ -32,14 +35,25 @@ private[tupson] final class TupsonReader[A](codec: JsonRW[A]) extends ReadOnlyCo
     ctx.result(value)
   }
 
-  private def parse(read: => Either[ParsingException, A]): A =
+  /** `input`, a String or bytes, is only read again on a syntax error. */
+  private def parse(read: => Either[ParsingException, A], input: AnyRef, skippedMark: Boolean): A =
     try {
       read match {
         case Right(value) => value
         case Left(error)  => throw error
       }
     } catch {
-      case e: JsonReaderException => throw TupsonReader.syntaxError(e)
+      case e: JsonReaderException =>
+        input match {
+          case text: String if !skippedMark && text.startsWith("\uFEFF") =>
+            val rest = text.substring(1)
+            parse(readFromStringReentrant(rest)(using this), rest, skippedMark = true)
+          case bytes: Array[Byte] if !skippedMark && TupsonReader.byteOrderMarkLength(bytes) == 3 =>
+            parse(readFromSubArrayReentrant(bytes, 3, bytes.length)(using this), bytes, skippedMark = true)
+          case text: String       => throw TupsonReader.syntaxError(e, text.getBytes(UTF_8))
+          case bytes: Array[Byte] => throw TupsonReader.syntaxError(e, bytes)
+          case _                  => throw TupsonReader.syntaxError(e)
+        }
     }
 }
 
@@ -52,9 +66,81 @@ private[tupson] object TupsonReader {
     */
   val maxDepth = 512
 
-  /** Wraps a jsoniter syntax error; malformed JSON is always fatal. */
-  def syntaxError(cause: JsonReaderException): TupsonException =
-    TupsonException("JSON parsing exception", cause)
+  /** Wraps a jsoniter syntax error; malformed JSON is always fatal. The message says what was expected and at which
+    * byte, then shows the input around that byte, when there is one, with a caret under it:
+    * {{{
+    * Invalid JSON at byte 20: expected '"'
+    *   {"name":"a","age":1,}
+    *                       ^
+    * }}}
+    */
+  def syntaxError(cause: JsonReaderException, input: Array[Byte] = null): TupsonException = {
+    val text = cause.getMessage
+    val offsetAt = text.indexOf(", offset: 0x")
+    val (problem, offset) =
+      if offsetAt < 0 then (text.linesIterator.nextOption().getOrElse(text), -1L)
+      else {
+        val hex = text.substring(offsetAt + 12).takeWhile(Character.digit(_, 16) >= 0)
+        // jsoniter reports a bad first byte at offset 0xffffffff, one before the start.
+        (text.substring(0, offsetAt), math.max(0L, java.lang.Long.parseLong(hex, 16).toInt.toLong))
+      }
+    val message =
+      if offset < 0 then s"Invalid JSON: $problem"
+      else s"Invalid JSON at byte $offset: $problem" + excerpt(input, offset.toInt)
+    TupsonException(message, cause)
+  }
+
+  /** Up to 40 bytes of `input` before `offset` and 20 after, on one line, with a caret under `offset`. */
+  private def excerpt(input: Array[Byte], offset: Int): String =
+    if input == null || input.isEmpty || offset < 0 || offset > input.length then ""
+    else {
+      def isContinuation(i: Int) = i < input.length && (input(i) & 0xc0) == 0x80
+      var start = math.max(0, offset - 40)
+      while start < offset && isContinuation(start) do start += 1
+      var end = math.min(input.length, offset + 20)
+      while end > offset && isContinuation(end) do end -= 1
+      def show(from: Int, until: Int) =
+        new String(input, from, until - from, UTF_8).map(c => if Character.isISOControl(c) then ' ' else c)
+      val before = (if start > 0 then "..." else "") + show(start, offset)
+      val after = show(offset, end) + (if end < input.length then "..." else "")
+      if (before + after).isBlank then "" else s"\n  $before$after\n  ${" " * before.length}^"
+    }
+
+  def byteOrderMarkLength(json: Array[Byte]): Int =
+    if json.length >= 3 && json(0) == 0xef.toByte && json(1) == 0xbb.toByte && json(2) == 0xbf.toByte then 3 else 0
+
+  /** `in` without the UTF-8 byte order mark it may start with. */
+  def skipByteOrderMark(in: InputStream): InputStream = new InputStream {
+    private var head: Array[Byte] = null
+    private var headAt = 0
+
+    private def start(): Unit = if head == null then {
+      val bytes = new Array[Byte](3)
+      var count = 0
+      var n = 0
+      while count < 3 && { n = in.read(bytes, count, 3 - count); n > 0 } do count += n
+      head = if byteOrderMarkLength(bytes) == 3 && count == 3 then Array.emptyByteArray else bytes.take(count)
+    }
+
+    def read(): Int = {
+      start()
+      if headAt < head.length then { headAt += 1; head(headAt - 1) & 0xff }
+      else in.read()
+    }
+
+    override def read(bytes: Array[Byte], offset: Int, length: Int): Int = {
+      start()
+      if length == 0 then 0
+      else if headAt < head.length then {
+        val count = math.min(length, head.length - headAt)
+        System.arraycopy(head, headAt, bytes, offset, count)
+        headAt += count
+        count
+      } else in.read(bytes, offset, length)
+    }
+
+    override def available(): Int = if head == null then 0 else head.length - headAt + in.available()
+  }
 
   def replay[A](json: Array[Byte], codec: JsonRW[A], ctx: DecodeContext): A =
     readFromArrayReentrant(json)(using
@@ -222,13 +308,16 @@ private[tupson] object TupsonReader {
 
   /** Reads a JSON string and converts it with `parse`. A string `parse` rejects is a value error at the current path.
     */
-  inline def readStringValue[A](in: JsonReader, ctx: DecodeContext, expected: String)(inline parse: String => A): A =
+  inline def readStringValue[A](in: JsonReader, ctx: DecodeContext, expected: String, example: String = null)(
+      inline parse: String => A
+  ): A =
     readToken(in, ctx, expected, null.asInstanceOf[A])(_ == '"') {
       val text = in.readString(null)
       try parse(text)
       catch {
         case NonFatal(_) =>
-          ctx.fail(s"should be a valid $expected", Some(text.toJson().take(100)))
+          val like = if example == null then "" else s", like '$example'"
+          ctx.fail(s"should be a valid $expected$like", Some(text.toJson().take(100)))
           null.asInstanceOf[A]
       }
     }

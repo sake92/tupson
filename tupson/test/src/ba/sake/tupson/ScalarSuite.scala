@@ -96,7 +96,7 @@ class ScalarSuite extends munit.FunSuite {
     compare[UUID]("\"2d931510-d99f-494a-8c67-87feb05e1594\"")
     compare[URI]("\"https://example.com/a%20b?c=d\"")
     val badUuid = intercept[ParsingException]("\"bad-uuid\"".parseJson[UUID])
-    assertEquals(badUuid.errors, Seq(ParseError("$", "should be a valid UUID", Some("\"bad-uuid\""))))
+    assertEquals(badUuid.errors, Seq(ParseError("$", "should be a valid UUID, like '123e4567-e89b-12d3-a456-426614174000'", Some("\"bad-uuid\""))))
     val mismatch = intercept[ParsingException]("123".parseJson[URI])
     assertEquals(mismatch.errors, Seq(ParseError("$", "should be URI but it is Number", Some("123"))))
   }
@@ -123,7 +123,7 @@ class ScalarSuite extends munit.FunSuite {
       val error = intercept[ParsingException](input.parseJson[BigInteger])
       assertEquals(error.errors, Seq(ParseError("$", "should be BigInteger but it is a decimal number", Some(input))))
     }
-    interceptMessage[TupsonException]("JSON parsing exception") {
+    interceptInvalidJson {
       "01".parseJson[BigInteger]
     }
   }
@@ -159,7 +159,7 @@ class ScalarSuite extends munit.FunSuite {
 
     Seq("[1,]", "{\"a\":trux}", "true false").foreach { input =>
       val syntax = intercept[TupsonException](input.parseJson[Boolean])
-      assertEquals(syntax.getMessage, "JSON parsing exception")
+      assert(syntax.getMessage.startsWith("Invalid JSON"), syntax.getMessage)
     }
   }
 
@@ -223,7 +223,7 @@ class ScalarSuite extends munit.FunSuite {
     // Malformed numbers are still syntax errors.
     Seq("01", "-", "1.", "1e").foreach { input =>
       val syntax = intercept[TupsonException](input.parseJson[Int])
-      assertEquals(syntax.getMessage, "JSON parsing exception")
+      assert(syntax.getMessage.startsWith("Invalid JSON"), syntax.getMessage)
     }
   }
 
@@ -236,8 +236,8 @@ class ScalarSuite extends munit.FunSuite {
       Seq(
         ParseError("$.a", "should be Int but it is a decimal number", Some("1.5")),
         ParseError("$.b", "is out of range for Long", Some("99999999999999999999")),
-        ParseError("$.id", "should be a valid UUID", Some("\"nope\"")),
-        ParseError("$.day", "should be a valid LocalDate", Some("\"2024-13-01\"")),
+        ParseError("$.id", "should be a valid UUID, like '123e4567-e89b-12d3-a456-426614174000'", Some("\"nope\"")),
+        ParseError("$.day", "should be a valid LocalDate, like '2024-01-02'", Some("\"2024-13-01\"")),
         ParseError("$.items[1]", "is out of range for Int", Some("2147483648")),
         ParseError("$.c", "should be Int but it is String", Some("\"x\""))
       )
