@@ -42,12 +42,13 @@ private[tupson] object JsonRWUnion {
       // Each attempt gets its own reader because tagged sums can use a reader mark.
       val json = in.readRawValAsBytes()
       val before = ctx.errorCount
+      val path = ctx.pathMark
       try {
         val value = TupsonReader.replay(json, left, ctx)
         if ctx.errorCount == before then return value
       } catch {
         case duplicate: DuplicateKeyException => throw duplicate
-        case _: TupsonException | _: JsonReaderException => ()
+        case _: TupsonException | _: JsonReaderException => ctx.resetPath(path)
       }
 
       ctx.discardErrorsAfter(before)

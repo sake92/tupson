@@ -303,6 +303,15 @@ private[tupson] object TupsonReader {
         throw DuplicateKeyException(path)
       }
 
+    /** Enters a field's path without try/finally, for generated code: an exception leaves the
+      * path entry behind, so a caller that recovers from one must restore it with resetPath.
+      */
+    def enterField(key: String): Unit = pushPathEntry(key, 0)
+    def exitField(): Unit = pathDepth = pathDepth - 1
+
+    def pathMark: Int = pathDepth
+    def resetPath(mark: Int): Unit = pathDepth = mark
+
     inline def withField[A](key: String)(inline read: A): A =
       withPathEntry(key, 0)(read)
 

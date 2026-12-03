@@ -122,9 +122,22 @@ class UnionSuite extends munit.FunSuite {
     }
   }
 
+  test("report the right alternative's errors at the right path after the left one throws") {
+    // The left alternative throws while inside its field x: skipping the unknown key w exceeds
+    // the skip nesting limit. The right alternative reads x as Json and fails only on y.
+    val deep = "[" * 200 + "]" * 200
+    val error = intercept[ParsingException](s"""{"v":{"x":{"w":$deep},"y":"s"}}""".parseJson[Wrapped])
+    assertEquals(error.errors.map(_.path), Seq("$.v.y"))
+  }
+
 }
 
 object UnionSuite {
+  case class Inner(z: Int = 0) derives JsonRW
+  case class NarrowX(x: Inner) derives JsonRW
+  case class WideX(x: Json, y: Int) derives JsonRW
+  case class Wrapped(v: NarrowX | WideX) derives JsonRW
+
   type Id = Int | String
   case class JobId(id: Id) derives JsonRW
   case class First(id: Int) derives JsonRW

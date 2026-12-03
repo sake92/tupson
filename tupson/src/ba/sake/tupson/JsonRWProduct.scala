@@ -151,33 +151,43 @@ private[tupson] object JsonRWProduct {
       }
       val array = '{ Array[JsonRW[Any]](${ Varargs(elements) }*) }.asTerm
       val definitions = List(ValDef(symbol, Some(array.changeOwner(symbol))))
-      val codecs = fields.zipWithIndex.map { (field, index) =>
-        field.tpe.asType match {
-          case '[f] =>
-            val all = Ref(symbol).asExprOf[Array[JsonRW[Any]]]
-            field.path -> '{ $all(${ Expr(index) }).asInstanceOf[JsonRW[f]] }.asTerm
-        }
-      }.toMap
+      val all = Ref(symbol).asExprOf[Array[JsonRW[Any]]]
       val codec =
-        if otherFields.isEmpty then makeCodec(codecs, None)
+        if otherFields.isEmpty then makeCodec(all, None)
         else {
           val keys = tag.map(_._1).toList ::: fields.map(_.name)
           val names = Expr.ofSeq(keys.map(Expr(_)))
           '{
             val reserved = Set.from($names)
-            ${ makeCodec(codecs, Some('reserved)) }
+            ${ makeCodec(all, Some('reserved)) }
           }
         }
       Block(definitions, codec.asTerm).asExprOf[JsonRW[A]]
     }
 
-    def makeCodec(codecs: Map[List[Symbol], Term], reserved: Option[Expr[Set[String]]])(using Quotes): Expr[JsonRW[A]] =
+    // Field codecs, read from a local copy of the lazy array once per decode/encode call.
+    def fieldCodecs(all: Expr[Array[JsonRW[Any]]])(using Quotes): Map[List[Symbol], Term] =
+      fields.zipWithIndex.map { (field, index) =>
+        field.tpe.asType match {
+          case '[f] => field.path -> '{ $all(${ Expr(index) }).asInstanceOf[JsonRW[f]] }.asTerm
+        }
+      }.toMap
+
+    def makeCodec(all: Expr[Array[JsonRW[Any]]], reserved: Option[Expr[Set[String]]])(using
+        Quotes
+    ): Expr[JsonRW[A]] =
       '{
         new ProductCodec[A](
-          (in, ctx) => TupsonReader.readObject[A](in, ctx) {
-            ${ decodeFields(codecs, 'in, 'ctx) }
+          (in, ctx) => {
+            val codecs = $all
+            TupsonReader.readObject[A](in, ctx) {
+              ${ decodeFields(fieldCodecs('codecs), 'in, 'ctx) }
+            }
           },
-          (value, out, sort) => ${ writeObject(codecs, reserved, 'value, 'out, 'sort) }
+          (value, out, sort) => {
+            val codecs = $all
+            ${ writeObject(fieldCodecs('codecs), reserved, 'value, 'out, 'sort) }
+          }
         )
       }
 
@@ -283,11 +293,16 @@ private[tupson] object JsonRWProduct {
             val key = Expr(field.name)
             val codec = codecs(field.path).asExprOf[JsonRW[f]]
             val seen = slot.seen.asExprOf[Boolean]
-            val read = '{ JsonRWProduct.readField[f]($in, $ctx, $key, $codec, $seen) }
+            // The decode call stays in the generated code: one call site per field keeps the
+            // JIT's type profile monomorphic, so the field codec can be inlined.
+            val read = '{ $codec.decode($in, $ctx) }
             val assign = Assign(slot.value, read.asTerm).asExprOf[Unit]
             val markSeen = Assign(slot.seen, Expr(true).asTerm).asExprOf[Unit]
             val matched = '{
-              $assign
+              if JsonRWProduct.enterField($in, $ctx, $key, $seen) then {
+                $assign
+                $ctx.exitField()
+              }
               $markSeen
             }
             CaseDef(Wildcard(), Some(keyMatches(in, inputKey, key).asTerm), matched.asTerm)
@@ -411,7 +426,15 @@ private[tupson] object JsonRWProduct {
             val key = Expr(field.name)
             val codec = codecs(field.path).asExprOf[JsonRW[f]]
             val member = field.path.foldLeft(value.asTerm)(Select(_, _)).asExprOf[f]
-            val write = '{ JsonRWProduct.writeField[f]($out, $key, $codec, $member, $sort) }
+            // Inline, so each field has its own call sites for the JIT to profile and inline.
+            val write = '{
+              val fieldCodec = $codec
+              val fieldValue = $member
+              if fieldCodec.shouldWriteField(fieldValue) then {
+                $out.writeKey($key)
+                fieldCodec.encode(fieldValue, $out, $sort)
+              }
+            }
             field.name -> write
         }
       }
@@ -435,15 +458,21 @@ private[tupson] object JsonRWProduct {
   }
 
   // Per-field steps called from generated code. Keeping them out of line keeps the generated
-  // decode/encode methods small: inlined per-field try/finally blocks hit the JVM's 64KB method
-  // limit at ~170 fields, and HotSpot never JIT-compiles methods over 8000 bytes.
+  // decode method small: inlining them, with a try/finally per field, hit the JVM's 64KB method
+  // limit at ~170 fields. Calls to field codecs stay in the generated code, see readField.
 
-  def readField[F](in: JsonReader, ctx: DecodeContext, key: String, codec: JsonRW[F], seen: Boolean): F = {
+  /** Checks for a duplicate key, then either skips the value (error limit reached) and returns
+    * false, or enters the field's path and returns true; the caller decodes and calls exitField.
+    */
+  def enterField(in: JsonReader, ctx: DecodeContext, key: String, seen: Boolean): Boolean = {
     if seen then ctx.duplicateKey(key)
     if ctx.errorLimitReached then {
       TupsonReader.skipValue(in)
-      null.asInstanceOf[F]
-    } else ctx.withField(key)(codec.decode(in, ctx))
+      false
+    } else {
+      ctx.enterField(key)
+      true
+    }
   }
 
   def missingField[F](ctx: DecodeContext, key: String, codec: JsonRW[F]): F =
@@ -455,12 +484,6 @@ private[tupson] object JsonRWProduct {
           ctx.withField(key)(ctx.fail("is missing"))
           null.asInstanceOf[F]
       }
-
-  def writeField[F](out: JsonWriter, key: String, codec: JsonRW[F], value: F, sort: Boolean): Unit =
-    if codec.shouldWriteField(value) then {
-      out.writeKey(key)
-      codec.encode(value, out, sort)
-    }
 
   // Keep the sort flag primitive across the generated writer call.
   trait ProductWriter[A] {
