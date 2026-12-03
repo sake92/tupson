@@ -27,7 +27,7 @@ class UnionSuite extends munit.FunSuite {
     assertEquals(value.toJson(), json)
 
     val error = intercept[ParsingException]("""{"id":false}""".parseJson[JobId])
-    assertEquals(error.errors, Seq(ParseError("$.id", "should be String but it is Boolean", Some("false"))))
+    assertEquals(error.errors, Seq(ParseError("$.id", "should be Int or String but it is Boolean", Some("false"))))
   }
 
   test("use mapped value types as union alternatives") {
@@ -58,8 +58,26 @@ class UnionSuite extends munit.FunSuite {
       failed.errors,
       Seq(
         ParseError("$.before", "should be Int but it is Boolean", Some("false")),
+        ParseError("$.value.id", "is missing"),
         ParseError("$.value.name", "is missing")
       )
+    )
+  }
+
+  test("report why every alternative failed") {
+    def errors[A: JsonRW](json: String) = intercept[ParsingException](json.parseJson[A]).errors
+    assertEquals(errors[Int | String]("true"), Seq(ParseError("$", "should be Int or String but it is Boolean", Some("true"))))
+    assertEquals(
+      errors[Int | String | Boolean]("null"),
+      Seq(ParseError("$", "should be Int or String or Boolean but it is Null", Some("null")))
+    )
+    assertEquals(
+      errors[Short | String]("70000"),
+      Seq(ParseError("$", "is out of range for Short, or should be String but it is Number", Some("70000")))
+    )
+    assertEquals(
+      errors["a" | "b"]("\"c\""),
+      Seq(ParseError("$", "should be literal value 'a' or literal value 'b'", Some("c")))
     )
   }
 

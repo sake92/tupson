@@ -127,7 +127,7 @@ class StructuralTypesSuite extends munit.FunSuite {
     assertEquals(
       unionEx.errors,
       Seq(
-        ParseError("$", "should be literal value 'true'", Some(false))
+        ParseError("$", "should be String or Int but it is Boolean, or should be literal value 'true'", Some("false"))
       )
     )
   }

@@ -288,8 +288,16 @@ private[tupson] object TupsonReader {
 
     def errorCount: Int = errors.size
 
-    def discardErrorsAfter(count: Int): Unit =
+    /** Removes and returns the errors reported after the first `count`. */
+    def takeErrorsAfter(count: Int): Vector[ParseError] = {
+      val taken = errors.drop(count)
       errors = errors.take(count)
+      taken
+    }
+
+    /** Replaces the errors reported after the first `count`, keeping at most `maxErrors` in all. */
+    def replaceErrorsAfter(count: Int)(update: Vector[ParseError] => Vector[ParseError]): Unit =
+      errors = (errors.take(count) ++ update(errors.drop(count))).take(maxErrors)
 
     def errorLimitReached: Boolean = errorCount >= maxErrors
 

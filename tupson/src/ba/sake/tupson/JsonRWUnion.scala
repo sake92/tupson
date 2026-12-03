@@ -34,6 +34,27 @@ private[tupson] object JsonRWUnion {
     }
   }
 
+  object UnionCodec {
+    private val ShouldBe = """should be (.+?)( but it is .+)?""".r
+
+    /** One error when both alternatives rejected the value at the same path, otherwise all of them. */
+    def merge(left: Vector[ParseError], right: Vector[ParseError]): Vector[ParseError] =
+      (left, right) match {
+        // Codecs differ in how they show a rejected value (raw JSON or the parsed value): keep the left one.
+        case (Vector(l), Vector(r)) if l.path == r.path =>
+          Vector(l.copy(msg = mergeMessages(l.msg, r.msg)))
+        case _ => left ++ right
+      }
+
+    // "should be Int but it is Boolean" + "should be String but it is Boolean"
+    // -> "should be Int or String but it is Boolean"
+    private def mergeMessages(left: String, right: String): String = (left, right) match {
+      case (ShouldBe(l, actual), ShouldBe(r, other)) if actual == other =>
+        s"should be $l or $r${Option(actual).getOrElse("")}"
+      case _ => s"$left, or $right"
+    }
+  }
+
   final class UnionCodec[A](
       left: JsonRW[A],
       right: JsonRW[A],
@@ -52,8 +73,11 @@ private[tupson] object JsonRWUnion {
         case _: TupsonException | _: JsonReaderException => ctx.resetPath(path)
       }
 
-      ctx.discardErrorsAfter(before)
-      TupsonReader.replay(json, right, ctx)
+      // If the right alternative fails too, report why each one did.
+      val leftErrors = ctx.takeErrorsAfter(before)
+      val value = TupsonReader.replay(json, right, ctx)
+      if ctx.errorCount != before then ctx.replaceErrorsAfter(before)(UnionCodec.merge(leftErrors, _))
+      value
     }
 
     private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit = {
