@@ -4,6 +4,7 @@ import scala.deriving.Mirror
 import scala.quoted.*
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonWriter}
 import TupsonReader.DecodeContext
+import TupsonWriter.EncodeState
 
 private[tupson] object JsonRWSum {
   inline def derived[A](inline mirror: Mirror.SumOf[A]): JsonRW[A] = ${ derive[A]('mirror) }
@@ -139,7 +140,7 @@ private[tupson] object JsonRWSum {
         value
       }
 
-    private[tupson] def encode(value: A, out: JsonWriter, sort: Boolean): Unit =
+    private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit =
       out.writeVal(names(mirror.ordinal(value)))
   }
 
@@ -176,7 +177,7 @@ private[tupson] object JsonRWSum {
         }
       }
 
-    private[tupson] def encode(value: A, out: JsonWriter, sort: Boolean): Unit =
-      codecsByOrdinal(mirror.ordinal(value)).encode(value, out, sort)
+    private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit =
+      codecsByOrdinal(mirror.ordinal(value)).encode(value, out, state)
   }
 }

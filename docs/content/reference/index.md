@@ -60,4 +60,5 @@ Parsing throws a `TupsonException`:
   At most 10 errors are collected per document.
   A number a type can't hold is one of these errors: out of range for `Byte`, `Short`, `Int`, `Long`, `Float` or `Double`, a fraction or exponent for an integer type, or a `BigInt`/`BigDecimal` with more than 307 digits or a decimal exponent beyond ±6177.
 
-Writing a value JSON can't represent (`NaN`, infinities, unpaired surrogates in strings) throws a `TupsonException`.
+Writing a value JSON can't represent (`NaN`, infinities, unpaired surrogates in strings), or one nested deeper than
+512 levels, throws a `TupsonException`. Anything Tupson writes, it can read back.

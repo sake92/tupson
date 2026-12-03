@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets.UTF_8
 import scala.collection.immutable.VectorMap
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonWriter}
 import TupsonReader.{DecodeContext, isNumber, readArray, readObjectMembers}
+import TupsonWriter.EncodeState
 
 sealed trait Json
 
@@ -48,14 +49,14 @@ object Json {
       }
     }
 
-    private[tupson] def encode(value: Json, out: JsonWriter, sort: Boolean): Unit =
+    private[tupson] def encode(value: Json, out: JsonWriter, state: EncodeState): Unit =
       value match {
         case Null        => out.writeNull()
         case Bool(flag)  => out.writeVal(flag)
         case Num(raw)    => out.writeRawVal(raw.getBytes(UTF_8))
         case Str(text)   => out.writeVal(text)
-        case Arr(items)  => TupsonWriter.writeArray(items.iterator, out, sort, this)
-        case Obj(fields) => TupsonWriter.writeObject(fields, out, sort, this)
+        case Arr(items)  => TupsonWriter.writeArray(items.iterator, out, state, this)
+        case Obj(fields) => TupsonWriter.writeObject(fields, out, state, this)
       }
   }
 }

@@ -5,6 +5,7 @@ import scala.collection.mutable
 import scala.quoted.*
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonWriter}
 import TupsonReader.DecodeContext
+import TupsonWriter.{EncodeState, nested, sort}
 
 private[tupson] object JsonRWProduct {
   inline def derived[A]: JsonRW[A] = ${ derive[A] }
@@ -213,8 +214,8 @@ private[tupson] object JsonRWProduct {
                 '{ TupsonReader.readObject[A](in, ctx) { ${ decodeFields(codecs, 'in, 'ctx) } } }
               }
             },
-          (value, out, sort) =>
-            ${ withFieldCodecs[Unit](source)(codecs => writeObject(codecs, reserved, 'value, 'out, 'sort)) }
+          (value, out, state) =>
+            ${ withFieldCodecs[Unit](source)(codecs => writeObject(codecs, reserved, 'value, 'out, 'state)) }
         )
       }
 
@@ -423,22 +424,24 @@ private[tupson] object JsonRWProduct {
         reserved: Option[Expr[Set[String]]],
         value: Expr[A],
         out: Expr[JsonWriter],
-        sort: Expr[Boolean]
+        state: Expr[EncodeState]
     )(using Quotes): Expr[Unit] = reserved match {
       case None =>
         '{
+          val children = $state.nested
           $out.writeObjectStart()
-          if $sort then ${ writeFields(codecs, value, out, sort, sorted = true, None) }
-          else ${ writeFields(codecs, value, out, sort, sorted = false, None) }
+          if $state.sort then ${ writeFields(codecs, value, out, 'children, sorted = true, None) }
+          else ${ writeFields(codecs, value, out, 'children, sorted = false, None) }
           $out.writeObjectEnd()
         }
       case Some(keys) =>
         val member = Select(value.asTerm, otherFields.head.path.last).asExprOf[Map[String, Json]]
         '{
-          val extra = new ExtraWriter($member, $keys, $out, $sort)
+          val children = $state.nested
+          val extra = new ExtraWriter($member, $keys, $out, children)
           $out.writeObjectStart()
-          if $sort then ${ writeFields(codecs, value, out, sort, sorted = true, Some('extra)) }
-          else ${ writeFields(codecs, value, out, sort, sorted = false, None) }
+          if $state.sort then ${ writeFields(codecs, value, out, 'children, sorted = true, Some('extra)) }
+          else ${ writeFields(codecs, value, out, 'children, sorted = false, None) }
           extra.writeRemaining()
           $out.writeObjectEnd()
         }
@@ -448,7 +451,7 @@ private[tupson] object JsonRWProduct {
         codecs: Map[List[Symbol], Term],
         value: Expr[A],
         out: Expr[JsonWriter],
-        sort: Expr[Boolean],
+        children: Expr[EncodeState],
         sorted: Boolean,
         extra: Option[Expr[ExtraWriter]]
     )(using Quotes): Expr[Unit] = {
@@ -464,7 +467,7 @@ private[tupson] object JsonRWProduct {
               val fieldValue = $member
               if fieldCodec.shouldWriteField(fieldValue) then {
                 $out.writeKey($key)
-                fieldCodec.encode(fieldValue, $out, $sort)
+                fieldCodec.encode(fieldValue, $out, $children)
               }
             }
             field.name -> write
@@ -520,9 +523,9 @@ private[tupson] object JsonRWProduct {
           null.asInstanceOf[F]
       }
 
-  // Keep the sort flag primitive across the generated writer call.
+  // EncodeState is an Int, so it stays primitive across the generated writer call.
   trait ProductWriter[A] {
-    def write(value: A, out: JsonWriter, sort: Boolean): Unit
+    def write(value: A, out: JsonWriter, state: EncodeState): Unit
   }
 
   final class ProductCodec[A](
@@ -530,7 +533,7 @@ private[tupson] object JsonRWProduct {
       writer: ProductWriter[A]
   ) extends JsonRW[A] {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = read(in, ctx)
-    private[tupson] def encode(value: A, out: JsonWriter, sort: Boolean): Unit = writer.write(value, out, sort)
+    private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit = writer.write(value, out, state)
   }
 
   final class ExtraFields {
@@ -554,13 +557,13 @@ private[tupson] object JsonRWProduct {
       fields: Map[String, Json],
       reserved: Set[String],
       out: JsonWriter,
-      sort: Boolean
+      state: EncodeState
   ) {
     private val entries = {
       fields.keysIterator.foreach { key =>
         if reserved.contains(key) then throw TupsonException(s"@other field conflicts with JSON key '$key'")
       }
-      val ordered = if sort then fields.toVector.sortBy(_._1).iterator else fields.iterator
+      val ordered = if state.sort then fields.toVector.sortBy(_._1).iterator else fields.iterator
       ordered.buffered
     }
 
@@ -573,7 +576,7 @@ private[tupson] object JsonRWProduct {
     private def writeNext(): Unit = {
       val (key, value) = entries.next()
       out.writeKey(key)
-      JsonRW[Json].encode(value, out, sort)
+      JsonRW[Json].encode(value, out, state)
     }
   }
 }

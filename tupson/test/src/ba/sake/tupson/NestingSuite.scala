@@ -1,6 +1,6 @@
 package ba.sake.tupson
 
-// Decoding recurses once per nesting level: deep input must fail cleanly, not overflow the stack.
+// Decoding and encoding recurse once per nesting level: deep values must fail cleanly, not overflow the stack.
 class NestingSuite extends munit.FunSuite {
   import NestingSuite.*
 
@@ -8,7 +8,34 @@ class NestingSuite extends munit.FunSuite {
 
   test("accept nesting up to the limit") {
     // The innermost array has no elements, so `depth` arrays enter `depth - 1` indexes.
-    assertEquals(arrays(TupsonReader.maxDepth + 1).parseJson[Json].toJson(), arrays(TupsonReader.maxDepth + 1))
+    arrays(TupsonReader.maxDepth + 1).parseJson[Json]
+    assertEquals(arrays(TupsonReader.maxDepth).parseJson[Json].toJson(), arrays(TupsonReader.maxDepth))
+  }
+
+  test("write nesting up to the limit") {
+    // Each level is two containers (the object and its `kids` array): 512 in all, the innermost array empty.
+    val tree = (1 until TupsonReader.maxDepth / 2).foldLeft(Tree(0))((kid, v) => Tree(v, List(kid)))
+    val json = tree.toJson()
+    assertEquals(json.parseJson[Tree], tree)
+    assert(json.length > 0)
+  }
+
+  test("reject writing past the limit with a TupsonException") {
+    val deep = (0 until TupsonReader.maxDepth).foldLeft[Json](Json.Arr(Vector.empty))((inner, _) => Json.Arr(Vector(inner)))
+    val error = intercept[TupsonException](deep.toJson())
+    assertEquals(error.getMessage, "Cannot write JSON nested deeper than 512 levels")
+  }
+
+  test("bound writing every container type") {
+    val depth = 100_000
+    def nest[A](leaf: A)(wrap: A => A): A = (0 until depth).foldLeft(leaf)((inner, _) => wrap(inner))
+    val out = java.io.ByteArrayOutputStream()
+    intercept[TupsonException](nest(Tree(0))(t => Tree(1, List(t))).toJson())
+    intercept[TupsonException](nest(Nested())(n => Nested(more = Map("m" -> n))).toJson(sort = true))
+    intercept[TupsonException](nest(Nested())(n => Nested(k = Some(n))).writeJson(out))
+    intercept[TupsonException](nest[Chain](End)(Node(_)).toJson())
+    intercept[TupsonException](nest[Json](Json.Null)(j => Json.Obj(scala.collection.immutable.VectorMap("a" -> j))).toJson())
+    intercept[TupsonException](nest[Json](Json.Null)(j => Json.Arr(Vector(j))).toJson())
   }
 
   test("reject nesting past the limit with a TupsonException") {

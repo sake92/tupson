@@ -2,6 +2,7 @@ package ba.sake.tupson
 
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonWriter}
 import TupsonReader.DecodeContext
+import TupsonWriter.EncodeState
 
 /** A field update. Use Patch[Option[A]] for nullable fields. */
 enum Patch[+A] {
@@ -17,9 +18,9 @@ object Patch {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Patch[A] =
       ctx.ifValid(element.decode(in, ctx))(Set(_))(Keep)
 
-    private[tupson] def encode(value: Patch[A], out: JsonWriter, sort: Boolean): Unit =
+    private[tupson] def encode(value: Patch[A], out: JsonWriter, state: EncodeState): Unit =
       value match {
-        case Set(item) => element.encode(item, out, sort)
+        case Set(item) => element.encode(item, out, state)
         case Keep      => throw TupsonException("Patch.Keep can only be written as an object field")
       }
   }

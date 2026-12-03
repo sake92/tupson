@@ -20,13 +20,36 @@ private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) ext
     out.flush()
   }
 
-  def encodeValue(value: A, out: JsonWriter): Unit = codec.encode(value, out, sort)
+  def encodeValue(value: A, out: JsonWriter): Unit = codec.encode(value, out, TupsonWriter.EncodeState(sort))
 
   private def config(spaces: Int): WriterConfig =
     if spaces <= 0 then WriterConfig else WriterConfig.withIndentionStep(spaces)
 }
 
 private[tupson] object TupsonWriter {
+
+  /** What a codec needs while writing: the sort flag (bit 0) and the nesting depth (the bits above it), packed in an
+    * Int so it stays primitive through the generated writers. A container passes `nested` to its children.
+    */
+  opaque type EncodeState = Int
+
+  object EncodeState {
+    inline def apply(sort: Boolean): EncodeState = if sort then 1 else 0
+  }
+
+  // A container opened at this state would put its children past TupsonReader.maxDepth.
+  private final val tooDeepState = TupsonReader.maxDepth << 1
+
+  extension (state: EncodeState) {
+    inline def sort: Boolean = (state & 1) != 0
+
+    /** The state for a container's children; fails past the nesting depth Tupson can read back. */
+    inline def nested: EncodeState = if state >= tooDeepState then nestingTooDeep() else state + 2
+  }
+
+  def nestingTooDeep(): Nothing =
+    throw TupsonException(s"Cannot write JSON nested deeper than ${TupsonReader.maxDepth} levels")
+
   // A stream writer flushes to the stream whenever its buffer fills, so the buffer bounds memory, not output size.
   // jsoniter's 32 KiB default, allocated per call, made small responses ~9x slower; 1 KiB matched the cached writer.
   private val streamBufSize = 1024
@@ -73,22 +96,24 @@ private[tupson] object TupsonWriter {
   private def streamConfig(spaces: Int): WriterConfig =
     if spaces <= 0 then baseStreamConfig else baseStreamConfig.withIndentionStep(spaces)
 
-  def writeArray[A](values: Iterator[A], out: JsonWriter, sort: Boolean, element: JsonRW[A]): Unit = {
+  def writeArray[A](values: Iterator[A], out: JsonWriter, state: EncodeState, element: JsonRW[A]): Unit = {
+    val children = state.nested
     out.writeArrayStart()
-    while values.hasNext do element.encode(values.next(), out, sort)
+    while values.hasNext do element.encode(values.next(), out, children)
     out.writeArrayEnd()
   }
 
   /** Writes `fields` as a JSON object, in key order when `sort` is set, otherwise in iteration order. */
-  def writeObject[A](fields: Map[String, A], out: JsonWriter, sort: Boolean, element: JsonRW[A]): Unit = {
+  def writeObject[A](fields: Map[String, A], out: JsonWriter, state: EncodeState, element: JsonRW[A]): Unit = {
+    val children = state.nested
     out.writeObjectStart()
-    if sort then {
+    if state.sort then {
       val keys = fields.keysIterator.toArray.sorted
       var index = 0
       while index < keys.length do {
         val key = keys(index)
         out.writeKey(key)
-        element.encode(fields(key), out, sort)
+        element.encode(fields(key), out, children)
         index = index + 1
       }
     } else {
@@ -96,7 +121,7 @@ private[tupson] object TupsonWriter {
       while entries.hasNext do {
         val (key, value) = entries.next()
         out.writeKey(key)
-        element.encode(value, out, sort)
+        element.encode(value, out, children)
       }
     }
     out.writeObjectEnd()
@@ -111,7 +136,7 @@ private[tupson] object TupsonWriter {
       element: JsonRW[A]
   ): Unit = {
     val codec = new WriteOnlyCodec[Iterator[A]] {
-      def encodeValue(values: Iterator[A], out: JsonWriter): Unit = writeArray(values, out, sort, element)
+      def encodeValue(values: Iterator[A], out: JsonWriter): Unit = writeArray(values, out, EncodeState(sort), element)
     }
     writeToStream(values.iterator, out, streamConfig(spaces))(using codec)
     out.flush()

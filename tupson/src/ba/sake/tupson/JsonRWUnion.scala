@@ -3,6 +3,7 @@ package ba.sake.tupson
 import scala.quoted.*
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonReaderException, JsonWriter}
 import TupsonReader.DecodeContext
+import TupsonWriter.EncodeState
 
 private[tupson] object JsonRWUnion {
   inline def derived[A]: JsonRW[A] = ${ derive[A] }
@@ -55,9 +56,9 @@ private[tupson] object JsonRWUnion {
       TupsonReader.replay(json, right, ctx)
     }
 
-    private[tupson] def encode(value: A, out: JsonWriter, sort: Boolean): Unit = {
+    private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit = {
       val codec = if isLeft(value) then left else right
-      codec.encode(value, out, sort)
+      codec.encode(value, out, state)
     }
   }
 }

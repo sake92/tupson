@@ -3,6 +3,7 @@ package ba.sake.tupson
 import scala.compiletime.summonFrom
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonWriter}
 import TupsonReader.DecodeContext
+import TupsonWriter.EncodeState
 
 private[tupson] object JsonRWLiteral {
   inline def derived[A <: String | Char | Boolean | Int | Long | Float | Double](using valueOf: ValueOf[A]): JsonRW[A] =
@@ -27,8 +28,8 @@ private[tupson] object JsonRWLiteral {
         expected
       }
 
-      private[tupson] def encode(value: A, out: JsonWriter, sort: Boolean): Unit =
-        codec.encode(ev(value), out, sort)
+      private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit =
+        codec.encode(ev(value), out, state)
     }
 
   private def literalChar[A](expected: A)(using ev: A <:< Char): JsonRW[A] =
@@ -44,7 +45,7 @@ private[tupson] object JsonRWLiteral {
           expected
         }
 
-      private[tupson] def encode(value: A, out: JsonWriter, sort: Boolean): Unit =
+      private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit =
         out.writeVal(ev(value))
     }
 }

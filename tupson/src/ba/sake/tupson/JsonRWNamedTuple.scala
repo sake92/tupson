@@ -4,6 +4,7 @@ import scala.NamedTuple.{AnyNamedTuple, DropNames, Names}
 import scala.compiletime.{constValueTuple, summonAll}
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonWriter}
 import TupsonReader.DecodeContext
+import TupsonWriter.{EncodeState, nested, sort}
 
 private[tupson] object JsonRWNamedTuple {
   inline def derived[A <: AnyNamedTuple]: JsonRW[A] = {
@@ -48,15 +49,16 @@ private[tupson] object JsonRWNamedTuple {
         else null.asInstanceOf[A]
       }
 
-    private[tupson] def encode(value: A, out: JsonWriter, sort: Boolean): Unit = {
+    private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit = {
       val tuple = value.asInstanceOf[Tuple]
-      val order = if sort then sortedFieldOrder else fieldOrder
+      val order = if state.sort then sortedFieldOrder else fieldOrder
+      val children = state.nested
       out.writeObjectStart()
       var position = 0
       while position < order.length do {
         val index = order(position)
         out.writeKey(names(index))
-        codecs(index).encode(tuple.productElement(index), out, sort)
+        codecs(index).encode(tuple.productElement(index), out, children)
         position = position + 1
       }
       out.writeObjectEnd()
