@@ -29,8 +29,7 @@ private[tupson] object JsonRWNamedTuple {
         val before = ctx.errorCount
         TupsonReader.readObjectFields(in) { length =>
           var index = 0
-          while index < names.length && !in.isCharBufEqualsTo(length, names(index)) do
-            index = index + 1
+          while index < names.length && !in.isCharBufEqualsTo(length, names(index)) do index = index + 1
           if index == names.length then TupsonReader.skipValue(in)
           else {
             val name = names(index)

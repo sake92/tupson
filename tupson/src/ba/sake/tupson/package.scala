@@ -3,11 +3,9 @@ package ba.sake.tupson
 import java.io.{InputStream, OutputStream}
 import scala.annotation.StaticAnnotation
 
-extension (json: String)
-  def parseJson[A](using rw: JsonRW[A]): A = rw.readJson(json)
+extension (json: String) def parseJson[A](using rw: JsonRW[A]): A = rw.readJson(json)
 
-extension (json: Array[Byte])
-  def parseJson[A](using rw: JsonRW[A]): A = rw.readJson(json)
+extension (json: Array[Byte]) def parseJson[A](using rw: JsonRW[A]): A = rw.readJson(json)
 
 extension (in: InputStream)
   /** Parses one UTF-8 JSON document and leaves the stream open. */

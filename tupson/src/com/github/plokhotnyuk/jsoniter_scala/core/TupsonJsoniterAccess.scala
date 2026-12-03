@@ -28,7 +28,12 @@ object TupsonJsoniterAccess {
   /** Like `writeToStreamReentrant`, but streams through `buf` instead of allocating one. The writer flushes to `out`
     * whenever `buf` fills, and never replaces `buf` itself, so the caller can reuse it once this returns.
     */
-  def writeToStream[A](codec: JsonValueCodec[A], x: A, out: OutputStream, buf: Array[Byte], config: WriterConfig)
-      : Unit =
+  def writeToStream[A](
+      codec: JsonValueCodec[A],
+      x: A,
+      out: OutputStream,
+      buf: Array[Byte],
+      config: WriterConfig
+  ): Unit =
     new JsonWriter(buf = buf, limit = buf.length).withoutBufReallocation().write(codec, x, out, config)
 }

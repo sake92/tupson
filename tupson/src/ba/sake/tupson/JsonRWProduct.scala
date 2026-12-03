@@ -29,7 +29,7 @@ private[tupson] object JsonRWProduct {
 
     def applyTypeArguments(method: Term, model: TypeRepr): Term = (method.tpe.widen, model) match {
       case (_: PolyType, AppliedType(_, arguments)) => TypeApply(method, arguments.map(Inferred(_)))
-      case _                                       => method
+      case _                                        => method
     }
 
     def constructorDefault(
@@ -55,10 +55,8 @@ private[tupson] object JsonRWProduct {
       val symbol = model.typeSymbol
       val location = (Type.show[A] :: path.map(_.name)).mkString(".")
       def invalidProduct(): Nothing =
-        if path.isEmpty then
-          report.errorAndAbort(s"JsonRW requires a case class with one parameter list: $location")
-        else
-          report.errorAndAbort(s"@flatten requires a case class with one parameter list: $location")
+        if path.isEmpty then report.errorAndAbort(s"JsonRW requires a case class with one parameter list: $location")
+        else report.errorAndAbort(s"@flatten requires a case class with one parameter list: $location")
 
       if ancestors.contains(symbol) then report.errorAndAbort(s"Recursive @flatten at $location")
       if !symbol.flags.is(Flags.Case) || path.nonEmpty && model <:< TypeRepr.of[scala.Singleton] then invalidProduct()
@@ -74,23 +72,24 @@ private[tupson] object JsonRWProduct {
         val tpe = model.memberType(accessor).widenTermRefByName
         val flattened = parameter.hasAnnotation(TypeRepr.of[flatten].typeSymbol)
         val otherFields = parameter.hasAnnotation(TypeRepr.of[other].typeSymbol)
-        if flattened && otherFields then
-          report.errorAndAbort(s"Cannot combine @flatten and @other on $fieldLocation")
+        if flattened && otherFields then report.errorAndAbort(s"Cannot combine @flatten and @other on $fieldLocation")
 
         val kind = if flattened then {
           Flatten(describe(tpe.dealias, fieldPath, ancestors + symbol))
         } else if otherFields then {
-          if path.nonEmpty then report.errorAndAbort(s"@other is not supported inside a flattened product: $fieldLocation")
+          if path.nonEmpty then
+            report.errorAndAbort(s"@other is not supported inside a flattened product: $fieldLocation")
           if !(tpe =:= TypeRepr.of[Map[String, Json]]) then
             report.errorAndAbort(s"@other requires Map[String, Json]: $fieldLocation")
           Other
-        } else tpe.asType match {
-          case '[f] =>
-            val codec = Expr.summon[JsonRW[f]].getOrElse {
-              report.errorAndAbort(s"No JsonRW[${Type.show[f]}] for $fieldLocation")
-            }
-            Value(codec.asTerm)
-        }
+        } else
+          tpe.asType match {
+            case '[f] =>
+              val codec = Expr.summon[JsonRW[f]].getOrElse {
+                report.errorAndAbort(s"No JsonRW[${Type.show[f]}] for $fieldLocation")
+              }
+              Value(codec.asTerm)
+          }
 
         val default = constructorDefault(model, parameter, index, fieldPath.map(_.name).mkString("."))
         Field(fieldPath, tpe, default, kind)
@@ -162,7 +161,10 @@ private[tupson] object JsonRWProduct {
             '{ ${ term.asExprOf[JsonRW[?]] }.asInstanceOf[JsonRW[Any]] }
           }
           val array = '{ Array[JsonRW[Any]](${ Varargs(elements) }*) }.asTerm
-          (List(ValDef(symbol, Some(array.changeOwner(symbol)))), CodecSource.Array(Ref(symbol).asExprOf[Array[JsonRW[Any]]]))
+          (
+            List(ValDef(symbol, Some(array.changeOwner(symbol)))),
+            CodecSource.Array(Ref(symbol).asExprOf[Array[JsonRW[Any]]])
+          )
         }
       val all = codecSource
       val codec =
@@ -189,7 +191,7 @@ private[tupson] object JsonRWProduct {
         Quotes
     ): Expr[T] = source match {
       case CodecSource.Vals(codecs) => body(codecs)
-      case CodecSource.Array(all) =>
+      case CodecSource.Array(all)   =>
         '{
           val codecs = $all
           ${
@@ -237,10 +239,11 @@ private[tupson] object JsonRWProduct {
       val slotMap = slots.toMap
       val body =
         if otherFields.isEmpty then readProduct(slotMap, codecs, None, in, ctx)
-        else '{
-          val extra = new ExtraFields
-          ${ readProduct(slotMap, codecs, Some('extra), in, ctx) }
-        }
+        else
+          '{
+            val extra = new ExtraFields
+            ${ readProduct(slotMap, codecs, Some('extra), in, ctx) }
+          }
       Block(definitions.flatten, body.asTerm).asExprOf[A]
     }
 
@@ -283,10 +286,13 @@ private[tupson] object JsonRWProduct {
             }
         }
 
-      val members = if tag.isEmpty then readMembers(None) else '{
-        var seenTag = false
-        ${ readMembers(Some('seenTag)) }
-      }
+      val members =
+        if tag.isEmpty then readMembers(None)
+        else
+          '{
+            var seenTag = false
+            ${ readMembers(Some('seenTag)) }
+          }
       '{
         val before = $ctx.errorCount
         $members
@@ -375,7 +381,7 @@ private[tupson] object JsonRWProduct {
         field.default match {
           case Some(default) =>
             val missing = default.asExprOf[F]
-            '{ if !$seen && !$ctx.errorLimitReached then $missing else $value }
+            '{ if ! $seen && ! $ctx.errorLimitReached then $missing else $value }
           case None =>
             val codec = codecs(field.path).asExprOf[JsonRW[F]]
             val key = Expr(field.name)
@@ -385,11 +391,12 @@ private[tupson] object JsonRWProduct {
       case Flatten(nested) =>
         val read = resolveProduct[F](nested, slots, codecs, extra, ctx, before)
         field.default match {
-          case None => read
+          case None          => read
           case Some(default) =>
             // One flat assignment per flattened leaf: a nested `||` chain would grow as deep as
             // the flattened product is wide and overflow the compiler's stack.
-            val present = Symbol.newVal(currentOwner, "flattenedPresent", TypeRepr.of[Boolean], Flags.Mutable, Symbol.noSymbol)
+            val present =
+              Symbol.newVal(currentOwner, "flattenedPresent", TypeRepr.of[Boolean], Flags.Mutable, Symbol.noSymbol)
             val presentRef = Ref(present).asExprOf[Boolean]
             val updates = wireFields(nested).map { leaf =>
               val leafSeen = slots(leaf.path).seen.asExprOf[Boolean]
@@ -404,7 +411,7 @@ private[tupson] object JsonRWProduct {
         val rest = extra.get
         val captured = '{ $rest.result() }.asTerm.asExprOf[F]
         field.default match {
-          case None => captured
+          case None          => captured
           case Some(default) =>
             val fallback = default.asExprOf[F]
             '{ if $ctx.errorLimitReached then null.asInstanceOf[F] else if $rest.isEmpty then $fallback else $captured }
@@ -489,8 +496,8 @@ private[tupson] object JsonRWProduct {
   // decode method small: inlining them, with a try/finally per field, hit the JVM's 64KB method
   // limit at ~170 fields. Calls to field codecs stay in the generated code, see readField.
 
-  /** Checks for a duplicate key, then either skips the value (error limit reached) and returns
-    * false, or enters the field's path and returns true; the caller decodes and calls exitField.
+  /** Checks for a duplicate key, then either skips the value (error limit reached) and returns false, or enters the
+    * field's path and returns true; the caller decodes and calls exitField.
     */
   def enterField(in: JsonReader, ctx: DecodeContext, key: String, seen: Boolean): Boolean = {
     if seen then ctx.duplicateKey(key)
@@ -508,7 +515,7 @@ private[tupson] object JsonRWProduct {
     else
       codec.default match {
         case Some(default) => default
-        case None =>
+        case None          =>
           ctx.withField(key)(ctx.fail("is missing"))
           null.asInstanceOf[F]
       }

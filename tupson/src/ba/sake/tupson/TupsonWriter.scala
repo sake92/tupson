@@ -54,7 +54,8 @@ private[tupson] object TupsonWriter {
     }
   }
 
-  /** jsoniter rejects values JSON can't represent (NaN, infinities, unpaired surrogates); report them as Tupson errors. */
+  /** jsoniter rejects values JSON can't represent (NaN, infinities, unpaired surrogates); report them as Tupson errors.
+    */
   inline def writing[T](inline write: T): T =
     try write
     catch {
@@ -64,8 +65,9 @@ private[tupson] object TupsonWriter {
   def writeError(cause: JsonWriterException): TupsonException =
     TupsonException(s"Cannot write JSON: ${cause.getMessage}", cause)
 
-  private def writeToStream[A](value: A, out: OutputStream, config: WriterConfig)(using codec: JsonValueCodec[A])
-      : Unit =
+  private def writeToStream[A](value: A, out: OutputStream, config: WriterConfig)(using
+      codec: JsonValueCodec[A]
+  ): Unit =
     writing(withStreamBuffer(TupsonJsoniterAccess.writeToStream(codec, value, out, _, config)))
 
   private def streamConfig(spaces: Int): WriterConfig =
@@ -101,8 +103,13 @@ private[tupson] object TupsonWriter {
   }
 
   /** One writer for the whole array: output goes out in buffer-sized chunks and is flushed once. */
-  def writeArrayStream[A](values: IterableOnce[A], out: OutputStream, spaces: Int, sort: Boolean, element: JsonRW[A])
-      : Unit = {
+  def writeArrayStream[A](
+      values: IterableOnce[A],
+      out: OutputStream,
+      spaces: Int,
+      sort: Boolean,
+      element: JsonRW[A]
+  ): Unit = {
     val codec = new WriteOnlyCodec[Iterator[A]] {
       def encodeValue(values: Iterator[A], out: JsonWriter): Unit = writeArray(values, out, sort, element)
     }
@@ -110,8 +117,8 @@ private[tupson] object TupsonWriter {
     out.flush()
   }
 
-  /** NDJSON. A single jsoniter writer would put commas between top-level values, so each value gets its own writer
-    * pass through the shared stream buffer, followed by a newline. The stream is flushed once at the end.
+  /** NDJSON. A single jsoniter writer would put commas between top-level values, so each value gets its own writer pass
+    * through the shared stream buffer, followed by a newline. The stream is flushed once at the end.
     */
   def writeLines[A](values: IterableOnce[A], out: OutputStream, sort: Boolean, element: JsonRW[A]): Unit = {
     val codec = new TupsonWriter(element, sort)

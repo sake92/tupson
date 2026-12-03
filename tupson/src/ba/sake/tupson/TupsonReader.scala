@@ -46,9 +46,9 @@ private[tupson] final class TupsonReader[A](codec: JsonRW[A]) extends ReadOnlyCo
 private[tupson] object TupsonReader {
   private val maxErrors = 10
 
-  /** Deepest JSON nesting a parse accepts. Decoding recurses once per level, so unbounded nesting
-    * would overflow the stack; 512 levels fit in a 1MB stack (the JVM default) with room to spare,
-    * even before the JIT compiles the decoders.
+  /** Deepest JSON nesting a parse accepts. Decoding recurses once per level, so unbounded nesting would overflow the
+    * stack; 512 levels fit in a 1MB stack (the JVM default) with room to spare, even before the JIT compiles the
+    * decoders.
     */
   val maxDepth = 512
 
@@ -57,9 +57,11 @@ private[tupson] object TupsonReader {
     TupsonException("JSON parsing exception", cause)
 
   def replay[A](json: Array[Byte], codec: JsonRW[A], ctx: DecodeContext): A =
-    readFromArrayReentrant(json)(using new ReadOnlyCodec[A] {
-      def decodeValue(in: JsonReader, default: A): A = codec.decode(in, ctx)
-    })
+    readFromArrayReentrant(json)(using
+      new ReadOnlyCodec[A] {
+        def decodeValue(in: JsonReader, default: A): A = codec.decode(in, ctx)
+      }
+    )
 
   inline def readObject[A](in: JsonReader, ctx: DecodeContext)(inline read: A): A =
     readToken(in, ctx, "Object", null.asInstanceOf[A])(_ == '{') {
@@ -158,8 +160,8 @@ private[tupson] object TupsonReader {
   def readExactDecimal(in: JsonReader): BigDecimal =
     in.readBigDecimal(null, MathContext.UNLIMITED, Int.MaxValue, Int.MaxValue).bigDecimal
 
-  /** An exact decimal within jsoniter's default digit and scale limits, so input like `1e1000000000`
-    * can't become a value that is ruinously expensive to compute with.
+  /** An exact decimal within jsoniter's default digit and scale limits, so input like `1e1000000000` can't become a
+    * value that is ruinously expensive to compute with.
     */
   def readBigDecimal(in: JsonReader): BigDecimal =
     in.readBigDecimal(null, MathContext.UNLIMITED, JsonReader.bigDecimalScaleLimit, JsonReader.bigDecimalDigitsLimit)
@@ -172,9 +174,9 @@ private[tupson] object TupsonReader {
   def finiteFloat(in: JsonReader, value: Float): Float =
     if java.lang.Float.isFinite(value) then value else in.decodeError("value is out of range")
 
-  /** Reads a number with `read`. A well-formed number that `read` rejects (out of range, or a
-    * fraction or exponent where an integer is expected) is a value error at the current path;
-    * only malformed JSON stays a fatal syntax error.
+  /** Reads a number with `read`. A well-formed number that `read` rejects (out of range, or a fraction or exponent
+    * where an integer is expected) is a value error at the current path; only malformed JSON stays a fatal syntax
+    * error.
     */
   inline def readNumber[A](in: JsonReader, ctx: DecodeContext, expected: String, fallback: A, integral: Boolean = true)(
       inline read: A
@@ -205,7 +207,8 @@ private[tupson] object TupsonReader {
     ctx.fail(message, Some(raw.take(100)))
   }
 
-  /** Reads a JSON string and converts it with `parse`. A string `parse` rejects is a value error at the current path. */
+  /** Reads a JSON string and converts it with `parse`. A string `parse` rejects is a value error at the current path.
+    */
   inline def readStringValue[A](in: JsonReader, ctx: DecodeContext, expected: String)(inline parse: String => A): A =
     readToken(in, ctx, expected, null.asInstanceOf[A])(_ == '"') {
       val text = in.readString(null)
@@ -233,7 +236,7 @@ private[tupson] object TupsonReader {
     val (actual, value) = token match {
       case '"'       => ("String", Some(in.readString(null).toJson().take(100)))
       case 't' | 'f' => ("Boolean", Some(in.readBoolean().toString))
-      case 'n' =>
+      case 'n'       =>
         in.nextToken()
         ("Null", Some(in.readNullOrError("null", "expected null")))
       case '[' | '{' =>
@@ -241,7 +244,7 @@ private[tupson] object TupsonReader {
         val kind = if token == '[' then "Array" else "Object"
         (kind, None)
       case b if isNumber(b) => ("Number", Some(in.readNumber(null).toString))
-      case _ => in.decodeError("expected JSON value")
+      case _                => in.decodeError("expected JSON value")
     }
     ctx.fail(s"should be $expected but it is $actual", value)
   }
@@ -265,14 +268,14 @@ private[tupson] object TupsonReader {
             else in.objectEndOrCommaError()
           }
         }
-      case 'n' => in.readNullOrError((), "expected null")
+      case 'n'   => in.readNullOrError((), "expected null")
       case token =>
         in.rollbackToken()
         token match {
-          case '"'       => in.readStringAsCharBuf()
-          case 't' | 'f' => in.readBoolean()
+          case '"'              => in.readStringAsCharBuf()
+          case 't' | 'f'        => in.readBoolean()
           case b if isNumber(b) => in.readNumber(null)
-          case _ => in.decodeError("expected JSON value")
+          case _                => in.decodeError("expected JSON value")
         }
         ()
     }
@@ -303,8 +306,8 @@ private[tupson] object TupsonReader {
         throw DuplicateKeyException(path)
       }
 
-    /** Enters a field's path without try/finally, for generated code: an exception leaves the
-      * path entry behind, so a caller that recovers from one must restore it with resetPath.
+    /** Enters a field's path without try/finally, for generated code: an exception leaves the path entry behind, so a
+      * caller that recovers from one must restore it with resetPath.
       */
     def enterField(key: String): Unit = pushPathEntry(key, 0)
     def exitField(): Unit = pathDepth = pathDepth - 1

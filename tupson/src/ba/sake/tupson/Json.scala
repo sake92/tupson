@@ -29,7 +29,7 @@ object Json {
           case 't' | 'f' => Bool(in.readBoolean())
           case '"'       => Str(in.readString(null))
           case '['       => Arr(readArray(in, ctx, this, "Array", Vector.empty[Json])(Vector.newBuilder[Json]))
-          case '{' =>
+          case '{'       =>
             in.nextToken()
             val fields = VectorMap.newBuilder[String, Json]
             val keys = scala.collection.mutable.HashSet.empty[String]
@@ -50,11 +50,11 @@ object Json {
 
     private[tupson] def encode(value: Json, out: JsonWriter, sort: Boolean): Unit =
       value match {
-        case Null       => out.writeNull()
-        case Bool(flag) => out.writeVal(flag)
-        case Num(raw)   => out.writeRawVal(raw.getBytes(UTF_8))
-        case Str(text)  => out.writeVal(text)
-        case Arr(items) => TupsonWriter.writeArray(items.iterator, out, sort, this)
+        case Null        => out.writeNull()
+        case Bool(flag)  => out.writeVal(flag)
+        case Num(raw)    => out.writeRawVal(raw.getBytes(UTF_8))
+        case Str(text)   => out.writeVal(text)
+        case Arr(items)  => TupsonWriter.writeArray(items.iterator, out, sort, this)
         case Obj(fields) => TupsonWriter.writeObject(fields, out, sort, this)
       }
   }

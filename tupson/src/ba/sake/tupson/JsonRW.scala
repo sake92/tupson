@@ -186,7 +186,12 @@ object JsonRW extends LowPriorityJsonRWInstances {
   given scalaBigDecimal: JsonRW[scala.math.BigDecimal] with {
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): scala.math.BigDecimal =
       readNumber(in, ctx, "BigDecimal", null: scala.math.BigDecimal, integral = false) {
-        in.readBigDecimal(null, MathContext.UNLIMITED, JsonReader.bigDecimalScaleLimit, JsonReader.bigDecimalDigitsLimit)
+        in.readBigDecimal(
+          null,
+          MathContext.UNLIMITED,
+          JsonReader.bigDecimalScaleLimit,
+          JsonReader.bigDecimalDigitsLimit
+        )
       }
 
     private[tupson] def encode(value: scala.math.BigDecimal, out: JsonWriter, sort: Boolean): Unit =

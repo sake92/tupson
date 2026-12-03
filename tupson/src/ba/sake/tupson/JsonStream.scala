@@ -39,9 +39,9 @@ final class JsonStream[A] private[tupson] (input: InputStream, rw: JsonRW[A], ar
         syntax {
           if array then
             in.nextToken() match {
-              case ','   => state = Ready
-              case ']'   => finish()
-              case _     => in.arrayEndOrCommaError()
+              case ',' => state = Ready
+              case ']' => finish()
+              case _   => in.arrayEndOrCommaError()
             }
           else nextLine()
         }

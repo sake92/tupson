@@ -47,7 +47,7 @@ private[tupson] object JsonRWUnion {
         val value = TupsonReader.replay(json, left, ctx)
         if ctx.errorCount == before then return value
       } catch {
-        case duplicate: DuplicateKeyException => throw duplicate
+        case duplicate: DuplicateKeyException            => throw duplicate
         case _: TupsonException | _: JsonReaderException => ctx.resetPath(path)
       }
 

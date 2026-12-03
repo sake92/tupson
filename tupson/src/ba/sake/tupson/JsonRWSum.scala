@@ -31,11 +31,11 @@ private[tupson] object JsonRWSum {
 
     def entries[Cases: Type, Names: Type]: List[Expr[(String, A)]] =
       (Type.of[Cases], Type.of[Names]) match {
-        case ('[EmptyTuple], '[EmptyTuple]) => Nil
+        case ('[EmptyTuple], '[EmptyTuple])         => Nil
         case ('[element *: tail], '[name *: names]) =>
           val label = Type.valueOfConstant[name] match {
             case Some(value: String) => Expr(value)
-            case _ => report.errorAndAbort(s"Cannot resolve enum label ${Type.show[name]}")
+            case _                   => report.errorAndAbort(s"Cannot resolve enum label ${Type.show[name]}")
           }
           val singleton = Expr.summon[ValueOf[element]].getOrElse {
             report.errorAndAbort(s"Cannot resolve enum case ${Type.show[element]}")
@@ -76,8 +76,8 @@ private[tupson] object JsonRWSum {
     }
   }
 
-  /** The codec of sum type S and the labels of its leaf cases. A case that is itself a sealed sum
-    * gets a nested codec: its leaves are tagged by their own labels, as if declared directly in S.
+  /** The codec of sum type S and the labels of its leaf cases. A case that is itself a sealed sum gets a nested codec:
+    * its leaves are tagged by their own labels, as if declared directly in S.
     */
   private def tagged[S: Type, Elements: Type, Labels: Type](sum: Expr[Mirror.SumOf[S]], tagKey: String)(using
       Quotes
@@ -86,11 +86,11 @@ private[tupson] object JsonRWSum {
 
     def entries[Cases: Type, Names: Type]: List[(List[String], Expr[(String, JsonRW[S])])] =
       (Type.of[Cases], Type.of[Names]) match {
-        case ('[EmptyTuple], '[EmptyTuple]) => Nil
+        case ('[EmptyTuple], '[EmptyTuple])         => Nil
         case ('[element *: tail], '[name *: names]) =>
           val label = Type.valueOfConstant[name] match {
             case Some(value: String) => value
-            case _ => report.errorAndAbort(s"Cannot resolve subtype label ${Type.show[name]}")
+            case _                   => report.errorAndAbort(s"Cannot resolve subtype label ${Type.show[name]}")
           }
           val tpe = TypeRepr.of[element].dealias
           val symbol = tpe.typeSymbol
@@ -143,8 +143,8 @@ private[tupson] object JsonRWSum {
       out.writeVal(names(mirror.ordinal(value)))
   }
 
-  /** `cases` in ordinal order. A case whose codec is a nested TaggedCodec (a nested sealed type)
-    * contributes its leaf cases to the tags this codec reads, and writes values through that codec.
+  /** `cases` in ordinal order. A case whose codec is a nested TaggedCodec (a nested sealed type) contributes its leaf
+    * cases to the tags this codec reads, and writes values through that codec.
     */
   final class TaggedCodec[A](
       mirror: Mirror.SumOf[A],
