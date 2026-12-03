@@ -26,6 +26,7 @@ private[tupson] object JsonRWProduct {
       def location: String = path.map(_.name).mkString(".")
     }
     case class Product(tpe: TypeRepr, constructor: Symbol, fields: List[Field])
+
     /** Where the decoder keeps a field's value until it constructs the product, and whether the field was seen. */
     sealed trait Slot {
       def seen: Term
@@ -42,8 +43,8 @@ private[tupson] object JsonRWProduct {
       def assign(value: Term): Term = Assign(Ref(valueSymbol), value)
     }
 
-    /** An element of one array of values, and a bit in an array of seen flags. Arrays, not local variables, so
-      * the decoder's helper methods (see readField) can share them.
+    /** An element of one array of values, and a bit in an array of seen flags. Arrays, not local variables, so the
+      * decoder's helper methods (see readField) can share them.
       */
     final case class ArraySlot(values: Symbol, seenBits: Symbol, index: Int, tpe: TypeRepr) extends Slot {
       private def array = Ref(values).asExprOf[Array[Any]]
@@ -409,7 +410,8 @@ private[tupson] object JsonRWProduct {
         '{
           val keyHash = $hash
           ${
-            val calls = helpers.map((_, symbol) => Apply(Ref(symbol), List(argument, 'keyHash.asTerm)).asExprOf[Boolean])
+            val calls =
+              helpers.map((_, symbol) => Apply(Ref(symbol), List(argument, 'keyHash.asTerm)).asExprOf[Boolean])
             val matched = calls.reduce((left, right) => '{ $left || $right })
             Block(helpers.map(_._1), '{ if ! $matched then $unknown }.asTerm).asExprOf[Unit]
           }
@@ -448,7 +450,10 @@ private[tupson] object JsonRWProduct {
       val cases = fields.groupBy(_.name.hashCode).toList.sortBy(_._1).map { (code, sameHash) =>
         val body = sameHash.foldRight('{ false }) { (field, otherwise) =>
           val read = readOneField(field, slots, codecs, in, ctx)
-          '{ if ${ keyMatches(in, inputKey, Expr(field.name)) } then { $read; true } else $otherwise }
+          '{
+            if ${ keyMatches(in, inputKey, Expr(field.name)) } then { $read; true }
+            else $otherwise
+          }
         }
         CaseDef(Literal(IntConstant(code)), None, body.asTerm)
       }
@@ -646,8 +651,8 @@ private[tupson] object JsonRWProduct {
 
   /** Products up to this many fields keep each field codec in its own lazy val and decode into local variables, the
     * fastest code for them. Wider ones keep codecs in one lazy array, decode into arrays (see ArraySlot) and split
-    * reading and writing into helper methods: HotSpot won't JIT-compile a method with a parameter per captured codec,
-    * a live local per field, a call with more than ~50 arguments, or more than 8000 bytes of bytecode, and runs it
+    * reading and writing into helper methods: HotSpot won't JIT-compile a method with a parameter per captured codec, a
+    * live local per field, a call with more than ~50 arguments, or more than 8000 bytes of bytecode, and runs it
     * interpreted, 10-20x slower. Past 12 fields the split code was faster in benchmarks, reading and writing.
     */
   private[tupson] final val maxLocalSlots = 12
