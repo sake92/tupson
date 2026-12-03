@@ -133,63 +133,70 @@ private[tupson] object JsonRWProduct {
       }
     }
 
-    def cacheCodecs(remaining: List[Field], codecs: Map[List[Symbol], Term])(using Quotes): Expr[JsonRW[A]] =
-      remaining match {
-        case Nil =>
-          if otherFields.isEmpty then makeCodec(codecs, None)
-          else {
-            val keys = tag.map(_._1).toList ::: fields.map(_.name)
-            val names = Expr.ofSeq(keys.map(Expr(_)))
-            '{
-              val reserved = Set.from($names)
-              ${ makeCodec(codecs, Some('reserved)) }
-            }
+    // The owner of definitions created in the current splice. Generated per-field definitions
+    // go into one flat Block: nesting a quote per field makes the generated tree as deep as the
+    // product is wide, and the compiler's staging checks overflow the stack on wide case classes.
+    def currentOwner(using q: Quotes): Symbol = q.reflect.Symbol.spliceOwner.asInstanceOf[Symbol]
+
+    def cacheCodecs(using Quotes): Expr[JsonRW[A]] = {
+      val owner = currentOwner
+      val (definitions, cached) = fields.zipWithIndex.map { (field, index) =>
+        val Value(term) = field.kind: @unchecked
+        // A field codec may refer back to this product's given during initialization.
+        val tpe = TypeRepr.of[JsonRW].appliedTo(field.tpe)
+        val symbol = Symbol.newVal(owner, s"fieldCodec$index", tpe, Flags.Lazy, Symbol.noSymbol)
+        (ValDef(symbol, Some(term.changeOwner(symbol))), field.path -> (Ref(symbol): Term))
+      }.unzip
+      val codecs = cached.toMap
+      val codec =
+        if otherFields.isEmpty then makeCodec(codecs, None)
+        else {
+          val keys = tag.map(_._1).toList ::: fields.map(_.name)
+          val names = Expr.ofSeq(keys.map(Expr(_)))
+          '{
+            val reserved = Set.from($names)
+            ${ makeCodec(codecs, Some('reserved)) }
           }
-        case field :: tail =>
-          field.tpe.asType match {
-            case '[f] =>
-              val Value(term) = field.kind: @unchecked
-              val codec = term.asExprOf[JsonRW[f]]
-              '{
-                // A field codec may refer back to this product's given during initialization.
-                lazy val fieldCodec = $codec
-                ${ cacheCodecs(tail, codecs.updated(field.path, 'fieldCodec.asTerm)) }
-              }
-          }
-      }
+        }
+      Block(definitions, codec.asTerm).asExprOf[JsonRW[A]]
+    }
 
     def makeCodec(codecs: Map[List[Symbol], Term], reserved: Option[Expr[Set[String]]])(using Quotes): Expr[JsonRW[A]] =
       '{
         new ProductCodec[A](
           (in, ctx) => TupsonReader.readObject[A](in, ctx) {
-            ${ decodeFields(fields, Map.empty, codecs, 'in, 'ctx) }
+            ${ decodeFields(codecs, 'in, 'ctx) }
           },
           (value, out, sort) => ${ writeObject(codecs, reserved, 'value, 'out, 'sort) }
         )
       }
 
     def decodeFields(
-        remaining: List[Field],
-        slots: Map[List[Symbol], Slot],
         codecs: Map[List[Symbol], Term],
         in: Expr[JsonReader],
         ctx: Expr[DecodeContext]
-    )(using Quotes): Expr[A] = remaining match {
-      case Nil =>
-        if otherFields.isEmpty then readProduct(slots, codecs, None, in, ctx)
-        else '{
-          val extra = new ExtraFields
-          ${ readProduct(slots, codecs, Some('extra), in, ctx) }
-        }
-      case field :: tail =>
+    )(using Quotes): Expr[A] = {
+      val owner = currentOwner
+      val (definitions, slots) = fields.zipWithIndex.map { (field, index) =>
         field.tpe.asType match {
           case '[f] =>
-            '{
-              var value: f = null.asInstanceOf[f]
-              var seen = false
-              ${ decodeFields(tail, slots.updated(field.path, Slot('value.asTerm, 'seen.asTerm)), codecs, in, ctx) }
-            }
+            val value = Symbol.newVal(owner, s"value$index", field.tpe, Flags.Mutable, Symbol.noSymbol)
+            val seen = Symbol.newVal(owner, s"seen$index", TypeRepr.of[Boolean], Flags.Mutable, Symbol.noSymbol)
+            val definitions = List(
+              ValDef(value, Some('{ null.asInstanceOf[f] }.asTerm)),
+              ValDef(seen, Some(Expr(false).asTerm))
+            )
+            (definitions, field.path -> Slot(Ref(value), Ref(seen)))
         }
+      }.unzip
+      val slotMap = slots.toMap
+      val body =
+        if otherFields.isEmpty then readProduct(slotMap, codecs, None, in, ctx)
+        else '{
+          val extra = new ExtraFields
+          ${ readProduct(slotMap, codecs, Some('extra), in, ctx) }
+        }
+      Block(definitions.flatten, body.asTerm).asExprOf[A]
     }
 
     def readProduct(
@@ -211,9 +218,9 @@ private[tupson] object JsonRWProduct {
                   if $seen then $ctx.duplicateKey($key)
                   $markSeen
                   TupsonReader.skipValue($in)
-                } else ${ readField(fields, slots, codecs, in, ctx, inputKey, unknown) }
+                } else ${ readField(slots, codecs, in, ctx, inputKey, unknown) }
               }
-            case _ => readField(fields, slots, codecs, in, ctx, inputKey, unknown)
+            case _ => readField(slots, codecs, in, ctx, inputKey, unknown)
           }
 
         extra match {
@@ -251,16 +258,15 @@ private[tupson] object JsonRWProduct {
       }
 
     def readField(
-        remaining: List[Field],
         slots: Map[List[Symbol], Slot],
         codecs: Map[List[Symbol], Term],
         in: Expr[JsonReader],
         ctx: Expr[DecodeContext],
         inputKey: Either[Expr[Int], Expr[String]],
         unknown: Expr[Unit]
-    )(using Quotes): Expr[Unit] = remaining match {
-      case Nil => unknown
-      case field :: tail =>
+    )(using Quotes): Expr[Unit] = {
+      // A flat guarded match instead of a nested if/else chain, so wide products stay shallow.
+      val cases = fields.map { field =>
         field.tpe.asType match {
           case '[f] =>
             val slot = slots(field.path)
@@ -270,16 +276,17 @@ private[tupson] object JsonRWProduct {
             val assign = Assign(slot.value, read.asTerm).asExprOf[Unit]
             val markSeen = Assign(slot.seen, Expr(true).asTerm).asExprOf[Unit]
             val seen = slot.seen.asExprOf[Boolean]
-            val matchesKey = keyMatches(in, inputKey, key)
-            '{
-              if $matchesKey then {
-                if $seen then $ctx.duplicateKey($key)
-                $markSeen
-                if $ctx.errorLimitReached then TupsonReader.skipValue($in)
-                else $assign
-              } else ${ readField(tail, slots, codecs, in, ctx, inputKey, unknown) }
+            val matched = '{
+              if $seen then $ctx.duplicateKey($key)
+              $markSeen
+              if $ctx.errorLimitReached then TupsonReader.skipValue($in)
+              else $assign
             }
+            CaseDef(Wildcard(), Some(keyMatches(in, inputKey, key).asTerm), matched.asTerm)
         }
+      }
+      if cases.isEmpty then unknown
+      else Match(Literal(UnitConstant()), cases :+ CaseDef(Wildcard(), None, unknown.asTerm)).asExprOf[Unit]
     }
 
     def resolveProduct[P: Type](
@@ -290,24 +297,19 @@ private[tupson] object JsonRWProduct {
         ctx: Expr[DecodeContext],
         before: Expr[Int]
     )(using Quotes): Expr[P] = {
-      def resolveArguments(remaining: List[Field], args: List[Term])(using Quotes): Expr[P] =
-        remaining match {
-          case Nil =>
-            val method = applyTypeArguments(Select(New(TypeTree.of[P]), product.constructor), product.tpe)
-            val construct = Apply(method, args.reverse).asExprOf[P]
-            '{ if $ctx.errorCount == $before then $construct else null.asInstanceOf[P] }
-          case field :: tail =>
-            field.tpe.asType match {
-              case '[f] =>
-                val argument = resolveField[f](field, slots, codecs, extra, ctx, before)
-                '{
-                  val value = $argument
-                  ${ resolveArguments(tail, 'value.asTerm :: args) }
-                }
-            }
+      val owner = currentOwner
+      val (definitions, arguments) = product.fields.zipWithIndex.map { (field, index) =>
+        field.tpe.asType match {
+          case '[f] =>
+            val argument = resolveField[f](field, slots, codecs, extra, ctx, before).asTerm
+            val symbol = Symbol.newVal(owner, s"argument$index", field.tpe, Flags.EmptyFlags, Symbol.noSymbol)
+            (ValDef(symbol, Some(argument.changeOwner(symbol))), Ref(symbol): Term)
         }
-
-      resolveArguments(product.fields, Nil)
+      }.unzip
+      val method = applyTypeArguments(Select(New(TypeTree.of[P]), product.constructor), product.tpe)
+      val construct = Apply(method, arguments).asExprOf[P]
+      val result = '{ if $ctx.errorCount == $before then $construct else null.asInstanceOf[P] }
+      Block(definitions, result.asTerm).asExprOf[P]
     }
 
     def resolveField[F: Type](
@@ -429,7 +431,7 @@ private[tupson] object JsonRWProduct {
       Expr.block(output, '{ () })
     }
 
-    cacheCodecs(fields, Map.empty)
+    cacheCodecs
   }
 
   // Keep the sort flag primitive across the generated writer call.
