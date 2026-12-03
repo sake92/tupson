@@ -13,7 +13,9 @@ E.g. they either return a `String` which is ID of that object, or full object `T
 For this you can leverage union types in natural way: `someKey: String | MyObject`.
 
 When parsing, Tupson will try all types (left to right) until it finds one that parses correctly.
-If none does, the error says why each one failed, e.g. `should be Int or String but it is Boolean`.  
+Types that can't read the next JSON value (say, an object where `Int | String` expects a number or a string) are skipped
+without trying them.
+If none fits, the error says why each one failed, e.g. `should be Int or String but it is Boolean`.  
 When writing, Tupson will use its runtime type to determine how to write the value.
 
 

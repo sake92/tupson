@@ -14,6 +14,7 @@ object Patch {
   given [A](using element: JsonRW[A]): JsonRW[Patch[A]] with {
     override private[tupson] def default: Option[Patch[A]] = Some(Keep)
     override private[tupson] def shouldWriteField(value: Patch[A]): Boolean = value != Keep
+    override private[tupson] def kinds: Int = element.kinds
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Patch[A] =
       ctx.ifValid(element.decode(in, ctx))(Set(_))(Keep)

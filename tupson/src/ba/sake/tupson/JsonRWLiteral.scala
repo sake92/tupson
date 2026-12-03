@@ -26,6 +26,8 @@ private[tupson] object JsonRWLiteral {
     new JsonRW[A] {
       private val message = s"should be literal value '$expected'"
 
+      override private[tupson] def kinds: Int = codec.kinds
+
       private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = {
         val before = ctx.errorCount
         val value = codec.decode(in, ctx)
@@ -42,6 +44,8 @@ private[tupson] object JsonRWLiteral {
     new JsonRW[A] {
       private val expectedChar = ev(expected)
       private val message = s"should be literal value '$expected'"
+
+      override private[tupson] def kinds: Int = JsonKinds.String
 
       private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = {
         val before = ctx.errorCount

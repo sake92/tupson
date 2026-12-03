@@ -128,6 +128,7 @@ private[tupson] object JsonRWSum {
   }
 
   final class EnumCodec[A](mirror: Mirror.SumOf[A], cases: List[(String, A)]) extends JsonRW[A] {
+    override private[tupson] def kinds: Int = JsonKinds.String
     private val values = cases.toMap
     private val names = cases.iterator.map(_._1).toArray
     private val possibleValues = names.iterator.map(name => s"'$name'").mkString(", ")
@@ -152,6 +153,7 @@ private[tupson] object JsonRWSum {
       tagKey: String,
       cases: List[(String, JsonRW[A])]
   ) extends JsonRW[A] {
+    override private[tupson] def kinds: Int = JsonKinds.Object
     private[tupson] val leaves: List[(String, JsonRW[A])] = cases.flatMap {
       case (_, nested: TaggedCodec[?]) => nested.leaves.asInstanceOf[List[(String, JsonRW[A])]]
       case leaf                        => List(leaf)

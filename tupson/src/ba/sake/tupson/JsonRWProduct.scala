@@ -532,6 +532,7 @@ private[tupson] object JsonRWProduct {
       read: (JsonReader, DecodeContext) => A,
       writer: ProductWriter[A]
   ) extends JsonRW[A] {
+    override private[tupson] def kinds: Int = JsonKinds.Object
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = read(in, ctx)
     private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit = writer.write(value, out, state)
   }

@@ -73,7 +73,8 @@ class UnionSuite extends munit.FunSuite {
     )
     assertEquals(
       errors[Short | String]("70000"),
-      Seq(ParseError("$", "is out of range for Short, or should be String but it is Number", Some("70000")))
+      // Only Short reads a number, so only its error is reported.
+      Seq(ParseError("$", "is out of range for Short", Some("70000")))
     )
     assertEquals(
       errors["a" | "b"]("\"c\""),
@@ -113,10 +114,7 @@ class UnionSuite extends munit.FunSuite {
     val error = intercept[ParsingException]("""{"inner":{"v":1.5}}""".parseJson[Outer])
     assertEquals(
       error.errors.map(_.msg),
-      Seq(
-        "should be Int but it is a decimal number, or should be Boolean but it is Number, " +
-          "or should be String but it is Number"
-      )
+      Seq("should be Int but it is a decimal number")
     )
   }
 

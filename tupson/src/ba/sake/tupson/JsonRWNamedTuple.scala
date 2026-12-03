@@ -19,6 +19,7 @@ private[tupson] object JsonRWNamedTuple {
       names: Array[String],
       codecs: Array[JsonRW[Any]]
   ) extends JsonRW[A] {
+    override private[tupson] def kinds: Int = JsonKinds.Object
     private val fieldOrder = names.indices.toArray
     private val sortedFieldOrder = fieldOrder.sortBy(names(_))
 

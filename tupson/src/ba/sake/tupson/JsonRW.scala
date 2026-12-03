@@ -42,6 +42,9 @@ abstract class JsonRW[A] private[tupson] () {
   private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A
   private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit
   private[tupson] def default: Option[A] = None
+
+  /** The JsonKinds this codec reads; anything else it rejects without consuming input. */
+  private[tupson] def kinds: Int = JsonKinds.Any
   private[tupson] def shouldWriteField(value: A): Boolean = true
 
   private[tupson] def readJson(json: String): A = reader.read(json)
@@ -59,6 +62,8 @@ abstract class JsonRW[A] private[tupson] () {
 
   private def mapped[B](read: (A, DecodeContext) => B, write: B => A): JsonRW[B] =
     new JsonRW[B] {
+      override private[tupson] def kinds: Int = JsonRW.this.kinds
+
       private[tupson] def decode(in: JsonReader, ctx: DecodeContext): B =
         ctx.ifValid(JsonRW.this.decode(in, ctx))(read(_, ctx))(null.asInstanceOf[B])
 
@@ -79,6 +84,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   inline given [A: IsUnion]: JsonRW[A] = JsonRWUnion.derived[A]
 
   given JsonRW[String] with {
+    override private[tupson] def kinds: Int = JsonKinds.String
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): String =
       readToken(in, ctx, "String", null: String)(_ == '"')(in.readString(null))
 
@@ -87,6 +94,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given JsonRW[Char] with {
+    override private[tupson] def kinds: Int = JsonKinds.String
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Char =
       readToken(in, ctx, "Char", 0.toChar)(_ == '"') {
         val value = in.readString(null)
@@ -102,6 +111,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given JsonRW[Boolean] with {
+    override private[tupson] def kinds: Int = JsonKinds.Boolean
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Boolean =
       readToken(in, ctx, "Boolean", false)(b => b == 't' || b == 'f')(in.readBoolean())
 
@@ -110,6 +121,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given JsonRW[Int] with {
+    override private[tupson] def kinds: Int = JsonKinds.Number
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Int =
       readNumber(in, ctx, "Int", 0)(in.readInt())
 
@@ -118,6 +131,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given JsonRW[Long] with {
+    override private[tupson] def kinds: Int = JsonKinds.Number
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Long =
       readNumber(in, ctx, "Long", 0L)(in.readLong())
 
@@ -126,6 +141,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given JsonRW[Float] with {
+    override private[tupson] def kinds: Int = JsonKinds.Number
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Float =
       readNumber(in, ctx, "Float", 0f, integral = false)(finiteFloat(in, in.readFloat()))
 
@@ -134,6 +151,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given JsonRW[Double] with {
+    override private[tupson] def kinds: Int = JsonKinds.Number
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Double =
       readNumber(in, ctx, "Double", 0d, integral = false)(finiteDouble(in, in.readDouble()))
 
@@ -142,6 +161,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given JsonRW[UUID] with {
+    override private[tupson] def kinds: Int = JsonKinds.String
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): UUID =
       readStringValue(in, ctx, "UUID")(UUID.fromString)
 
@@ -169,6 +190,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   given JsonRW[DayOfWeek] = stringValue("DayOfWeek")(DayOfWeek.valueOf)
 
   given JsonRW[BigDecimal] with {
+    override private[tupson] def kinds: Int = JsonKinds.Number
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): BigDecimal =
       readNumber(in, ctx, "BigDecimal", null: BigDecimal, integral = false)(readBigDecimal(in))
 
@@ -177,6 +200,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given JsonRW[BigInteger] with {
+    override private[tupson] def kinds: Int = JsonKinds.Number
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): BigInteger =
       readNumber(in, ctx, "BigInteger", null: BigInteger)(in.readBigInt(null, JsonReader.bigIntDigitsLimit).bigInteger)
 
@@ -185,6 +210,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given scalaBigDecimal: JsonRW[scala.math.BigDecimal] with {
+    override private[tupson] def kinds: Int = JsonKinds.Number
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): scala.math.BigDecimal =
       readNumber(in, ctx, "BigDecimal", null: scala.math.BigDecimal, integral = false) {
         in.readBigDecimal(
@@ -200,6 +227,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given scalaBigInt: JsonRW[BigInt] with {
+    override private[tupson] def kinds: Int = JsonKinds.Number
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): BigInt =
       readNumber(in, ctx, "BigInt", null: BigInt)(in.readBigInt(null, JsonReader.bigIntDigitsLimit))
 
@@ -208,6 +237,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given JsonRW[Short] with {
+    override private[tupson] def kinds: Int = JsonKinds.Number
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Short =
       readNumber(in, ctx, "Short", 0.toShort)(in.readShort())
 
@@ -216,6 +247,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given JsonRW[Byte] with {
+    override private[tupson] def kinds: Int = JsonKinds.Number
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Byte =
       readNumber(in, ctx, "Byte", 0.toByte)(in.readByte())
 
@@ -224,6 +257,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given [A](using element: JsonRW[A]): JsonRW[Option[A]] with {
+    override private[tupson] def kinds: Int = JsonKinds.Null | element.kinds
+
     override private[tupson] def default: Option[Option[A]] = Some(None)
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Option[A] = {
@@ -242,6 +277,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given [A](using element: JsonRW[A]): JsonRW[List[A]] with {
+    override private[tupson] def kinds: Int = JsonKinds.Array
+
     override private[tupson] def default: Option[List[A]] = Some(Nil)
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): List[A] =
@@ -260,6 +297,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given [A](using element: JsonRW[A]): JsonRW[Set[A]] with {
+    override private[tupson] def kinds: Int = JsonKinds.Array
+
     override private[tupson] def default: Option[Set[A]] = Some(Set.empty)
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Set[A] =
@@ -270,6 +309,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given [A: ClassTag](using element: JsonRW[A]): JsonRW[Array[A]] with {
+    override private[tupson] def kinds: Int = JsonKinds.Array
+
     override private[tupson] def default: Option[Array[A]] = Some(Array.empty)
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Array[A] =
@@ -288,6 +329,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
   }
 
   given [A](using element: JsonRW[A]): JsonRW[Map[String, A]] with {
+    override private[tupson] def kinds: Int = JsonKinds.Object
+
     override private[tupson] def default: Option[Map[String, A]] = Some(Map.empty)
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Map[String, A] =
@@ -319,6 +362,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   private[tupson] def stringValue[A](expected: String, parse: String => A, render: A => String): JsonRW[A] =
     new JsonRW[A] {
+      override private[tupson] def kinds: Int = JsonKinds.String
+
       private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
         readStringValue(in, ctx, expected)(parse)
 
@@ -330,6 +375,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
 private[tupson] trait LowPriorityJsonRWInstances {
   // Prefer the List codec when a contravariant consumer can use either collection type.
   given [A](using element: JsonRW[A]): JsonRW[Seq[A]] with {
+    override private[tupson] def kinds: Int = JsonKinds.Array
+
     override private[tupson] def default: Option[Seq[A]] = Some(Seq.empty)
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Seq[A] =

@@ -72,9 +72,28 @@ private[tupson] object JsonRWUnion {
       private val right: JsonRW[A],
       isLeft: A => Boolean
   ) extends JsonRW[A] {
+    // The alternatives' kinds, read on first use: a recursive codec may not be built yet when this one is.
+    private var leftKinds = -1
+    private var rightKinds = -1
+
+    override private[tupson] def kinds: Int = left.kinds | right.kinds
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = {
-      if ctx.unions == null then ctx.unions = new UnionResults
-      ctx.unions.decode(this, in, ctx, () => decodeAlternatives(in, ctx))
+      if leftKinds < 0 then {
+        leftKinds = left.kinds
+        rightKinds = right.kinds
+      }
+      val kind = JsonKinds.of(in.nextToken())
+      in.rollbackToken()
+      val leftFits = (leftKinds & kind) != 0
+      val rightFits = (rightKinds & kind) != 0
+      // When the next token rules out one alternative, the other one reads the value directly.
+      if leftFits && !rightFits then left.decode(in, ctx)
+      else if rightFits && !leftFits then right.decode(in, ctx)
+      else {
+        if ctx.unions == null then ctx.unions = new UnionResults
+        ctx.unions.decode(this, in, ctx, () => decodeAlternatives(in, ctx))
+      }
     }
 
     private def decodeAlternatives(in: JsonReader, ctx: DecodeContext): A = {
