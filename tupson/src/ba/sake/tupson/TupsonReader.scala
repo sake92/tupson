@@ -318,8 +318,29 @@ private[tupson] object TupsonReader {
       }
     }
 
-  /** Reads a value if the next token is one `accepts`; otherwise reports a wrong JSON type, naming `expected` and,
-    * when given, an `example` of the expected form.
+  /** Reads a JSON string with one of jsoniter's own parsers, like `in.readInstant(null)`, which read the bytes without
+    * making a String. A string `read` rejects is a value error at the current path.
+    */
+  inline def readParsedString[A](in: JsonReader, ctx: DecodeContext, expected: String, example: String)(
+      inline read: A
+  ): A =
+    readToken(in, ctx, expected, null.asInstanceOf[A], example)(_ == '"') {
+      in.setMark()
+      try {
+        val value = read
+        in.resetMark()
+        value
+      } catch {
+        case _: JsonReaderException =>
+          in.rollbackToMark()
+          val text = in.readString(null) // throws if the string is malformed JSON
+          ctx.fail(expectation(expected, example), Some(text.toJson().take(100)))
+          null.asInstanceOf[A]
+      }
+    }
+
+  /** Reads a value if the next token is one `accepts`; otherwise reports a wrong JSON type, naming `expected` and, when
+    * given, an `example` of the expected form.
     */
   inline def readToken[A](in: JsonReader, ctx: DecodeContext, expected: String, fallback: A, example: String = null)(
       inline accepts: Byte => Boolean
@@ -502,8 +523,8 @@ private[tupson] object TupsonReader {
     inline def withIndex[A](index: Long)(inline read: A): A =
       withPathEntry(null, index)(read)
 
-    /** Reports `problem` at the current path, like `expected Int`, with the JSON `value` found there (", got 1.5")
-      * and a `note` on it (" (out of range)").
+    /** Reports `problem` at the current path, like `expected Int`, with the JSON `value` found there (", got 1.5") and
+      * a `note` on it (" (out of range)").
       */
     def fail(problem: String, value: Option[Any] = None, note: String = null): Unit =
       if !errorLimitReached then {

@@ -38,8 +38,7 @@ abstract class JsonRW[A] private[tupson] () {
             val reason = Option(error.getMessage).getOrElse(error.getClass.getSimpleName)
             ctx.fail(reason, Some(shown(value)))
             null.asInstanceOf[B]
-        },
-      write
+        }, write
     )
 
   /** Converts in both directions; a `Left(message)` from `read` is reported as an error at the value's path. */
@@ -55,16 +54,16 @@ abstract class JsonRW[A] private[tupson] () {
       write
     )
 
-  /** This codec, naming `name` as the expected type when the JSON has the wrong type: "expected Email, got 42",
-    * instead of the type it was mapped from. Works on any codec.
+  /** This codec, naming `name` as the expected type when the JSON has the wrong type: "expected Email, got 42", instead
+    * of the type it was mapped from. Works on any codec.
     */
   final def withName(name: String): JsonRW[A] = this match {
     case described: DescribedCodec[A @unchecked] => DescribedCodec(described.inner, name, described.exampleText)
     case _                                       => DescribedCodec(this, name, null)
   }
 
-  /** This codec, showing `example` when the JSON has the wrong type: "expected Email like 'amira@example.com', got
-    * 42". Give it as it appears inside the JSON, without quotes. Works on any codec.
+  /** This codec, showing `example` when the JSON has the wrong type: "expected Email like 'amira@example.com', got 42".
+    * Give it as it appears inside the JSON, without quotes. Works on any codec.
     */
   final def withExample(example: String): JsonRW[A] = this match {
     case described: DescribedCodec[A @unchecked] => DescribedCodec(described.inner, described.name, example)
@@ -199,33 +198,27 @@ object JsonRW extends LowPriorityJsonRWInstances {
       out.writeVal(value)
   }
 
-  given JsonRW[UUID] with {
-    override private[tupson] def kinds: Int = JsonKinds.String
-    override private[tupson] def example: String = "123e4567-e89b-12d3-a456-426614174000"
-
-    private[tupson] def decode(in: JsonReader, ctx: DecodeContext): UUID =
-      readStringValue(in, ctx, "UUID", example)(UUID.fromString)
-
-    private[tupson] def encode(value: UUID, out: JsonWriter, state: EncodeState): Unit =
-      out.writeVal(value)
-  }
-
+  // jsoniter parses and writes these from and to bytes, without a String in between.
+  given JsonRW[UUID] = parsedString("UUID", "123e4567-e89b-12d3-a456-426614174000")(_.readUUID(null))(_.writeVal(_))
   given JsonRW[URI] = stringValue("URI")(new URI(_))
 
-  given JsonRW[Instant] = stringValue("Instant", "2024-01-02T03:04:05Z")(Instant.parse)
-  given JsonRW[Duration] = stringValue("Duration", "PT1H30M")(Duration.parse)
-  given JsonRW[Period] = stringValue("Period", "P1Y2M3D")(Period.parse)
-  given JsonRW[LocalDate] = stringValue("LocalDate", "2024-01-02")(LocalDate.parse)
-  given JsonRW[LocalTime] = stringValue("LocalTime", "03:04:05")(LocalTime.parse)
-  given JsonRW[LocalDateTime] = stringValue("LocalDateTime", "2024-01-02T03:04:05")(LocalDateTime.parse)
-  given JsonRW[OffsetDateTime] = stringValue("OffsetDateTime", "2024-01-02T03:04:05+01:00")(OffsetDateTime.parse)
-  given JsonRW[OffsetTime] = stringValue("OffsetTime", "03:04:05+01:00")(OffsetTime.parse)
+  given JsonRW[Instant] = parsedString("Instant", "2024-01-02T03:04:05Z")(_.readInstant(null))(_.writeVal(_))
+  given JsonRW[Duration] = parsedString("Duration", "PT1H30M")(_.readDuration(null))(_.writeVal(_))
+  given JsonRW[Period] = parsedString("Period", "P1Y2M3D")(_.readPeriod(null))(_.writeVal(_))
+  given JsonRW[LocalDate] = parsedString("LocalDate", "2024-01-02")(_.readLocalDate(null))(_.writeVal(_))
+  given JsonRW[LocalTime] = parsedString("LocalTime", "03:04:05")(_.readLocalTime(null))(_.writeVal(_))
+  given JsonRW[LocalDateTime] =
+    parsedString("LocalDateTime", "2024-01-02T03:04:05")(_.readLocalDateTime(null))(_.writeVal(_))
+  given JsonRW[OffsetDateTime] =
+    parsedString("OffsetDateTime", "2024-01-02T03:04:05+01:00")(_.readOffsetDateTime(null))(_.writeVal(_))
+  given JsonRW[OffsetTime] = parsedString("OffsetTime", "03:04:05+01:00")(_.readOffsetTime(null))(_.writeVal(_))
   given JsonRW[ZonedDateTime] =
-    stringValue("ZonedDateTime", "2024-01-02T03:04:05+01:00[Europe/Paris]")(ZonedDateTime.parse)
-  given JsonRW[ZoneId] = stringValue("ZoneId", "Europe/Paris")(ZoneId.of)
-  given JsonRW[ZoneOffset] = stringValue("ZoneOffset", "+01:00")(ZoneOffset.of)
-  given JsonRW[YearMonth] = stringValue("YearMonth", "2024-01")(YearMonth.parse)
-  given JsonRW[MonthDay] = stringValue("MonthDay", "--01-02")(MonthDay.parse)
+    parsedString("ZonedDateTime", "2024-01-02T03:04:05+01:00[Europe/Paris]")(_.readZonedDateTime(null))(_.writeVal(_))
+  given JsonRW[ZoneId] = parsedString("ZoneId", "Europe/Paris")(_.readZoneId(null))(_.writeVal(_))
+  given JsonRW[ZoneOffset] = parsedString("ZoneOffset", "+01:00")(_.readZoneOffset(null))(_.writeVal(_))
+  given JsonRW[YearMonth] = parsedString("YearMonth", "2024-01")(_.readYearMonth(null))(_.writeVal(_))
+  given JsonRW[MonthDay] = parsedString("MonthDay", "--01-02")(_.readMonthDay(null))(_.writeVal(_))
+  // jsoniter writes years outside 1000-9999 as "0000", "+10000": Java's form keeps values written before readable.
   given JsonRW[Year] = stringValue("Year", "2024")(Year.parse)
   given JsonRW[Month] = stringValue("Month", "JANUARY")(Month.valueOf)
   given JsonRW[DayOfWeek] = stringValue("DayOfWeek", "MONDAY")(DayOfWeek.valueOf)
@@ -397,6 +390,21 @@ object JsonRW extends LowPriorityJsonRWInstances {
     private[tupson] def encode(value: Map[String, A], out: JsonWriter, state: EncodeState): Unit =
       TupsonWriter.writeObject(value, out, state, element)
   }
+
+  /** A codec for values jsoniter reads and writes itself as JSON strings. */
+  private def parsedString[A](expectedName: String, exampleText: String)(read: JsonReader => A)(
+      write: (JsonWriter, A) => Unit
+  ): JsonRW[A] =
+    new JsonRW[A] {
+      override private[tupson] def kinds: Int = JsonKinds.String
+      override private[tupson] def example: String = exampleText
+
+      private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
+        readParsedString(in, ctx, expectedName, exampleText)(read(in))
+
+      private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit =
+        write(out, value)
+    }
 
   private[tupson] def stringValue[A](expected: String)(parse: String => A): JsonRW[A] =
     stringValue(expected, parse, _.toString)

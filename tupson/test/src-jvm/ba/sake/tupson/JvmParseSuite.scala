@@ -55,4 +55,11 @@ class JvmParseSuite extends munit.FunSuite {
     thread.join()
     assertEquals(failure, null)
   }
+
+  test("read and write Year as Java does, keeping values written before readable") {
+    Seq(java.time.Year.of(0), java.time.Year.of(-1), java.time.Year.of(999), java.time.Year.of(10000)).foreach { year =>
+      assertEquals(year.toJson(), s"\"$year\"")
+      assertEquals(year.toJson().parseJson[java.time.Year], year)
+    }
+  }
 }

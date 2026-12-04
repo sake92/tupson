@@ -28,6 +28,17 @@ class TimeSuite extends munit.FunSuite {
   roundTrip[ZoneId]("ZoneId offset", "\"+02:00\"", "\"+02:00\"")
   roundTrip[ZoneOffset]("ZoneOffset", "\"+02:00\"", "\"+02:00\"")
 
+  test("read strict ISO-8601, the forms jsoniter's parsers accept") {
+    Seq(
+      intercept[ParsingException]("\"2024-01-02t03:04:05z\"".parseJson[Instant]),
+      intercept[ParsingException]("\"2024-01-02T23:59:60Z\"".parseJson[Instant]),
+      intercept[ParsingException]("\"pt1h\"".parseJson[Duration]),
+      intercept[ParsingException]("\"+0100\"".parseJson[ZoneOffset]),
+      intercept[ParsingException]("\"1-1-1-1-1\"".parseJson[java.util.UUID])
+    ).foreach(error => assertEquals(error.errors.size, 1))
+    assertEquals("\"123E4567-E89B-12D3-A456-426614174000\"".parseJson[java.util.UUID].toString.take(8), "123e4567")
+  }
+
   test("keep the target type and path for time values of the wrong JSON type") {
     val input = """{"date":123}"""
     val error = intercept[ParsingException](input.parseJson[Map[String, LocalDate]])
