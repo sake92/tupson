@@ -31,7 +31,10 @@ class TimeSuite extends munit.FunSuite {
   test("keep the target type and path for time values of the wrong JSON type") {
     val input = """{"date":123}"""
     val error = intercept[ParsingException](input.parseJson[Map[String, LocalDate]])
-    assertEquals(error.errors, Seq(ParseError("$.date", "should be LocalDate, like '2024-01-02', but it is Number", Some("123"))))
+    assertEquals(
+      error.errors,
+      Seq(ParseError("$.date", "should be LocalDate, like '2024-01-02', but it is Number", Some("123")))
+    )
   }
 
   test("report malformed time strings as value errors") {
@@ -80,7 +83,10 @@ class TimeSuite extends munit.FunSuite {
     val ex = intercept[ParsingException] {
       "123".parseJson[LocalDate]
     }
-    assertEquals(ex.errors, Seq(ParseError("$", "should be LocalDate, like '2024-01-02', but it is Number", Some("123"))))
+    assertEquals(
+      ex.errors,
+      Seq(ParseError("$", "should be LocalDate, like '2024-01-02', but it is Number", Some("123")))
+    )
   }
 
   test("LocalDate malformed string is a value error") {

@@ -21,7 +21,8 @@ class NestingSuite extends munit.FunSuite {
   }
 
   test("reject writing past the limit with a TupsonException") {
-    val deep = (0 until TupsonReader.maxDepth).foldLeft[Json](Json.Arr(Vector.empty))((inner, _) => Json.Arr(Vector(inner)))
+    val deep =
+      (0 until TupsonReader.maxDepth).foldLeft[Json](Json.Arr(Vector.empty))((inner, _) => Json.Arr(Vector(inner)))
     val error = intercept[TupsonException](deep.toJson())
     assertEquals(error.getMessage, "Cannot write JSON nested deeper than 512 levels")
   }
@@ -34,7 +35,9 @@ class NestingSuite extends munit.FunSuite {
     intercept[TupsonException](nest(Nested())(n => Nested(more = Map("m" -> n))).toJson(sort = true))
     intercept[TupsonException](nest(Nested())(n => Nested(k = Some(n))).writeJson(out))
     intercept[TupsonException](nest[Chain](End)(Node(_)).toJson())
-    intercept[TupsonException](nest[Json](Json.Null)(j => Json.Obj(scala.collection.immutable.VectorMap("a" -> j))).toJson())
+    intercept[TupsonException](
+      nest[Json](Json.Null)(j => Json.Obj(scala.collection.immutable.VectorMap("a" -> j))).toJson()
+    )
     intercept[TupsonException](nest[Json](Json.Null)(j => Json.Arr(Vector(j))).toJson())
   }
 

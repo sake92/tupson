@@ -66,7 +66,10 @@ class UnionSuite extends munit.FunSuite {
 
   test("report why every alternative failed") {
     def errors[A: JsonRW](json: String) = intercept[ParsingException](json.parseJson[A]).errors
-    assertEquals(errors[Int | String]("true"), Seq(ParseError("$", "should be Int or String but it is Boolean", Some("true"))))
+    assertEquals(
+      errors[Int | String]("true"),
+      Seq(ParseError("$", "should be Int or String but it is Boolean", Some("true")))
+    )
     assertEquals(
       errors[Int | String | Boolean]("null"),
       Seq(ParseError("$", "should be Int or String or Boolean but it is Null", Some("null")))

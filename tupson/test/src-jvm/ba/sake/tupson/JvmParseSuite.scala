@@ -35,7 +35,6 @@ class JvmParseSuite extends munit.FunSuite {
     assertEquals("\"sr-BA\"".parseJson[Locale], Locale.forLanguageTag("sr-BA"))
   }
 
-
   test("parse at the nesting limit on a 512KB stack") {
     case class Tree(v: Int = 0, kids: scala.List[Tree] = Nil) derives JsonRW
     // Each level enters a field and an index; the innermost node's empty kids enters one more field.
@@ -49,8 +48,7 @@ class JvmParseSuite extends munit.FunSuite {
         try {
           tree.parseJson[Tree]
           arrays.parseJson[Json]
-        } catch { case e: Throwable => failure = e },
-      "small-stack",
+        } catch { case e: Throwable => failure = e }, "small-stack",
       512 * 1024
     )
     thread.start()
