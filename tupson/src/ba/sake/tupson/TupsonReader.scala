@@ -311,7 +311,7 @@ private[tupson] object TupsonReader {
   inline def readStringValue[A](in: JsonReader, ctx: DecodeContext, expected: String, example: String = null)(
       inline parse: String => A
   ): A =
-    readToken(in, ctx, expected, null.asInstanceOf[A])(_ == '"') {
+    readToken(in, ctx, expected, null.asInstanceOf[A], example)(_ == '"') {
       val text = in.readString(null)
       try parse(text)
       catch {
@@ -322,19 +322,22 @@ private[tupson] object TupsonReader {
       }
     }
 
-  inline def readToken[A](in: JsonReader, ctx: DecodeContext, expected: String, fallback: A)(
+  /** Reads a value if the next token is one `accepts`; otherwise reports a wrong JSON type, naming `expected` and,
+    * when given, an `example` of the expected form.
+    */
+  inline def readToken[A](in: JsonReader, ctx: DecodeContext, expected: String, fallback: A, example: String = null)(
       inline accepts: Byte => Boolean
   )(inline read: A): A = {
     val token = in.nextToken()
     in.rollbackToken()
     if accepts(token) then read
     else {
-      mismatch(in, ctx, token, expected)
+      mismatch(in, ctx, token, expected, example)
       fallback
     }
   }
 
-  private def mismatch(in: JsonReader, ctx: DecodeContext, token: Byte, expected: String): Unit = {
+  private def mismatch(in: JsonReader, ctx: DecodeContext, token: Byte, expected: String, example: String): Unit = {
     val (actual, value) = token match {
       case '"'       => ("String", Some(in.readString(null).toJson().take(100)))
       case 't' | 'f' => ("Boolean", Some(in.readBoolean().toString))
@@ -348,7 +351,8 @@ private[tupson] object TupsonReader {
       case b if isNumber(b) => ("Number", Some(in.readNumber(null).toString))
       case _                => in.decodeError("expected JSON value")
     }
-    ctx.fail(s"should be $expected but it is $actual", value)
+    val like = if example == null then "" else s", like '$example',"
+    ctx.fail(s"should be $expected$like but it is $actual", value)
   }
 
   // Validate ignored values. JsonReader.skip can pass over malformed literals and containers.

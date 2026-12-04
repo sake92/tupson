@@ -109,7 +109,25 @@ class ErrorMessageSuite extends munit.FunSuite {
       message[UUID]("\"not-a-uuid\""),
       """Key '$' with value '"not-a-uuid"' should be a valid UUID, like '123e4567-e89b-12d3-a456-426614174000'"""
     )
-    assertEquals(message[Instant]("1704164645000"), "Key '$' with value '1704164645000' should be Instant but it is Number")
+    assertEquals(
+      message[Instant]("1704164645000"),
+      "Key '$' with value '1704164645000' should be Instant, like '2024-01-02T03:04:05Z', but it is Number"
+    )
+    assertEquals(
+      message[Duration]("5400"),
+      "Key '$' with value '5400' should be Duration, like 'PT1H30M', but it is Number"
+    )
+    assertEquals(
+      message[UUID]("null"),
+      "Key '$' with value 'null' should be UUID, like '123e4567-e89b-12d3-a456-426614174000', but it is Null"
+    )
+  }
+
+  test("unions name every alternative, with examples") {
+    assertEquals(
+      message[Instant | Int]("true"),
+      "Key '$' with value 'true' should be Instant, like '2024-01-02T03:04:05Z', or Int but it is Boolean"
+    )
   }
 
   test("invalid JSON shows the byte and the input around it") {

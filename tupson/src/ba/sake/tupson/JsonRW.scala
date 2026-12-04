@@ -45,6 +45,9 @@ abstract class JsonRW[A] private[tupson] () {
 
   /** The JsonKinds this codec reads; anything else it rejects without consuming input. */
   private[tupson] def kinds: Int = JsonKinds.Any
+
+  /** An example of the JSON this codec reads, without quotes, that errors show as the expected form; null if none. */
+  private[tupson] def example: String = null
   private[tupson] def shouldWriteField(value: A): Boolean = true
 
   private[tupson] def readJson(json: String): A = reader.read(json)
@@ -63,6 +66,7 @@ abstract class JsonRW[A] private[tupson] () {
   private def mapped[B](read: (A, DecodeContext) => B, write: B => A): JsonRW[B] =
     new JsonRW[B] {
       override private[tupson] def kinds: Int = JsonRW.this.kinds
+      override private[tupson] def example: String = JsonRW.this.example
 
       private[tupson] def decode(in: JsonReader, ctx: DecodeContext): B =
         ctx.ifValid(JsonRW.this.decode(in, ctx))(read(_, ctx))(null.asInstanceOf[B])
@@ -162,9 +166,10 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
   given JsonRW[UUID] with {
     override private[tupson] def kinds: Int = JsonKinds.String
+    override private[tupson] def example: String = "123e4567-e89b-12d3-a456-426614174000"
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): UUID =
-      readStringValue(in, ctx, "UUID", "123e4567-e89b-12d3-a456-426614174000")(UUID.fromString)
+      readStringValue(in, ctx, "UUID", example)(UUID.fromString)
 
     private[tupson] def encode(value: UUID, out: JsonWriter, state: EncodeState): Unit =
       out.writeVal(value)
@@ -370,9 +375,11 @@ object JsonRW extends LowPriorityJsonRWInstances {
       parse: String => A,
       render: A => String,
       example: String = null
-  ): JsonRW[A] =
+  ): JsonRW[A] = {
+    val exampleValue = example
     new JsonRW[A] {
       override private[tupson] def kinds: Int = JsonKinds.String
+      override private[tupson] def example: String = exampleValue
 
       private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
         readStringValue(in, ctx, expected, example)(parse)
@@ -380,6 +387,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
       private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit =
         out.writeVal(render(value))
     }
+  }
 }
 
 private[tupson] trait LowPriorityJsonRWInstances {
