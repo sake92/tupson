@@ -102,7 +102,7 @@ object Report {
       case _                   => "rejected"
     })
     row("Number in a string for an `Int`")(i => if accepted("Int as string", i) then "accepted" else "rejected")
-    row("Type tag at the other end of the object")(i => outcomeOf(results, "type tag at the other end", i) match {
+    row("Reads the type tag anywhere in the object")(i => outcomeOf(results, "type tag at the other end", i) match {
       case Outcome.Accepted(_) => "accepted"
       case Outcome.Unsupported => "no tag field: `{\"Cat\":{...}}`"
       case _                   => "rejected"
