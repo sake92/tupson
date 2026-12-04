@@ -7,7 +7,7 @@ Stupid simple, minimalistic Scala 3 library for writing and reading JSON.
 - **Simple**: add `derives JsonRW`, then call `.toJson` and `.parseJson[T]`. No codecs to wire up by hand.
 - **Cross-platform**: one API on the JVM, Scala.js and Scala Native.
 - **Built for Scala 3**: case classes, sealed traits, enums, union types, named tuples and literal types.
-- **Fast**: built on [jsoniter-scala](https://github.com/plokhotnyuk/jsoniter-scala)'s core reader/writer. On the JVM a nested object decodes in ~0.4 µs, and 10,000 records encode in ~2 ms ([benchmarks](benchmarks/README.md)).
+- **Fast**: built on [jsoniter-scala](https://github.com/plokhotnyuk/jsoniter-scala)'s core reader/writer. On the JVM a nested object decodes in ~0.4 µs, and 10,000 records encode in ~2 ms ([benchmarks](benchmarks/tupson/README.md)).
 - **Helpful errors**: parsing reports every problem at once, with a JSON path for each (`$.address.street`).
 - **Sensible defaults**: missing keys fall back to constructor defaults, `None`, empty collections.
 - **Integrations**: [Typesafe Config](https://sake92.github.io/tupson/tutorials/parsing-config.html) (`tupson-config`, JVM) and [sttp client4](https://sake92.github.io/tupson/tutorials/sttp.html) (`tupson-sttp`, JVM/JS/Native).
@@ -36,7 +36,7 @@ Full documentation lives at https://sake92.github.io/tupson:
 
 ## Benchmarks
 
-Benchmarks run on the JVM, Scala Native and Scala.js. See [benchmarks/README.md](benchmarks/README.md) for
+Benchmarks run on the JVM, Scala Native and Scala.js. See [benchmarks/tupson/README.md](benchmarks/tupson/README.md) for
 reference results and how to run them.
 
 ## Cheatsheet

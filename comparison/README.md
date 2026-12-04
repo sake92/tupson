@@ -20,3 +20,5 @@ It writes [results/behavior.md](results/behavior.md): a summary, each library's 
   like reading `"1"` as an `Int` are listed, not judged.
 
 To add a library, implement `Lib` and add it to `allLibs` in `Main.scala`.
+
+Speed is measured separately, through the same adapters: see [`benchmarks/comparison`](../benchmarks/comparison/README.md).

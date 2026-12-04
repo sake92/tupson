@@ -37,6 +37,7 @@ local const microbench = new Microbench.MicrobenchPlugin {
       ["benchmarks-jvm"] { enabled = true }
       ["benchmarks-native"] { enabled = true }
       ["benchmarks-js"] { enabled = true }
+      ["benchmarks-comparison"] { enabled = true }
     }
   }
 }
@@ -255,7 +256,7 @@ local const smhTemplate = (baseTemplate) {
 
 local const benchmarksJvm = (smhTemplate) {
   id = "benchmarks-jvm"
-  root = "benchmarks"
+  root = "benchmarks/tupson"
   moduleDeps {
     tupsonModules.jvm
   }
@@ -266,7 +267,7 @@ local const benchmarksJvm = (smhTemplate) {
 
 local const benchmarksNative = (smhTemplate.asNative()) {
   id = "benchmarks-native"
-  root = "benchmarks"
+  root = "benchmarks/tupson"
   scalaNativeVersion = versions.scalaNative
   multithreading = true
   moduleDeps {
@@ -279,10 +280,22 @@ local const benchmarksNative = (smhTemplate.asNative()) {
 
 local const benchmarksJs = (smhTemplate.asJs()) {
   id = "benchmarks-js"
-  root = "benchmarks"
+  root = "benchmarks/tupson"
   scalaJsVersion = versions.scalaJs
   moduleDeps {
     tupsonModules.js
+  }
+  deps {
+    ...microbench.deps()
+  }
+}
+
+// Times Tupson against the libraries in `comparison`, through the same adapters. JVM only.
+local const benchmarksComparison = (smhTemplate) {
+  id = "benchmarks-comparison"
+  root = "benchmarks/comparison"
+  moduleDeps {
+    comparison
   }
   deps {
     ...microbench.deps()
@@ -298,4 +311,5 @@ modules {
   benchmarksJvm
   benchmarksNative
   benchmarksJs
+  benchmarksComparison
 }

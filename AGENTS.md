@@ -19,7 +19,7 @@ This repository uses **Deder** (`deder.pkl`) for contributor workflows.
 - Format sources: `deder exec -t runMvnApp fmt`
 - Publish locally for downstream testing: `deder exec -t publishLocal`
 - Run examples: `deder exec -m examples -t runMain parse` (swap `parse` for `write`, `roundtrip`, `backwards`, or `sttpExample`)
-- Run benchmarks (shared sources in `benchmarks/src`, SMH via the `microbench` plugin): `deder exec -m benchmarks-jvm -t microbenchRun -- ...` (or `benchmarks-native` / `benchmarks-js`). Compare against a base commit with `scala-cli scripts/bench.scala -- compare main [--platform jvm|native|js]`.
+- Run benchmarks (shared sources in `benchmarks/tupson/src`, SMH via the `microbench` plugin): `deder exec -m benchmarks-jvm -t microbenchRun -- ...` (or `benchmarks-native` / `benchmarks-js`). Compare against a base commit with `scala-cli scripts/bench.scala -- compare main [--platform jvm|native|js]`. Tupson against other libraries: `deder exec -m benchmarks-comparison -t microbenchRun -- ...` (sources in `benchmarks/comparison/src`, reusing the `comparison` adapters).
 - Release: `./scripts/release.sh <version>`
 - If you change docs, the site is built with Flatmark: `flatmark build -i docs`
 
