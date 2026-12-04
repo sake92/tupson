@@ -1,0 +1,918 @@
+[
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "small"
+    },
+    "primaryMetric": {
+      "score": 0.0923643280791521,
+      "scoreError": 0.0016808898011603977,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "nested"
+    },
+    "primaryMetric": {
+      "score": 0.38733457973310353,
+      "scoreError": 0.004399247206575496,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "large"
+    },
+    "primaryMetric": {
+      "score": 3955.1530658153024,
+      "scoreError": 655.4059627346375,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "escaped"
+    },
+    "primaryMetric": {
+      "score": 21.15363016855892,
+      "scoreError": 0.5365456369933465,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "numbers"
+    },
+    "primaryMetric": {
+      "score": 440.7478306832262,
+      "scoreError": 6.885164385499075,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "tag-first"
+    },
+    "primaryMetric": {
+      "score": 29.007111446412676,
+      "scoreError": 0.21126687907979136,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "tag-last"
+    },
+    "primaryMetric": {
+      "score": 41.00764931385145,
+      "scoreError": 0.3840723095901333,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "union"
+    },
+    "primaryMetric": {
+      "score": 2.776594811934637,
+      "scoreError": 0.01202892913973728,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "named-tuple"
+    },
+    "primaryMetric": {
+      "score": 0.14526272182390462,
+      "scoreError": 0.0015652479874619025,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.decode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "dynamic"
+    },
+    "primaryMetric": {
+      "score": 0.5361929768434088,
+      "scoreError": 0.010660731489668906,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "small"
+    },
+    "primaryMetric": {
+      "score": 0.13404512697321003,
+      "scoreError": 0.0046024930622460625,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "nested"
+    },
+    "primaryMetric": {
+      "score": 0.203552311385863,
+      "scoreError": 0.004161954794266702,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "large"
+    },
+    "primaryMetric": {
+      "score": 1866.5356219291134,
+      "scoreError": 9.706544382763427,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "escaped"
+    },
+    "primaryMetric": {
+      "score": 19.7167771860876,
+      "scoreError": 0.09628506278230174,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "numbers"
+    },
+    "primaryMetric": {
+      "score": 128.03257196642338,
+      "scoreError": 1.4246992292744465,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "tag-first"
+    },
+    "primaryMetric": {
+      "score": 12.310237648173587,
+      "scoreError": 0.03259021197586371,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "tag-last"
+    },
+    "primaryMetric": {
+      "score": 12.340452865422717,
+      "scoreError": 0.15264181436010382,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "union"
+    },
+    "primaryMetric": {
+      "score": 1.150611683949224,
+      "scoreError": 0.004483611305109058,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "named-tuple"
+    },
+    "primaryMetric": {
+      "score": 0.17327589336634047,
+      "scoreError": 0.0068851987124250265,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonFeatureBenchmark.encode",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "scenario": "dynamic"
+    },
+    "primaryMetric": {
+      "score": 0.20062493360148054,
+      "scoreError": 0.0016615243006322948,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.decodeInvalid",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {},
+    "primaryMetric": {
+      "score": 1.522762488555364,
+      "scoreError": 0.006326490004521786,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayIterator",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 1.1534261008371096,
+      "scoreError": 0.0113403674109199,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayIterator",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 22.31374617458812,
+      "scoreError": 0.18661070701104177,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayIterator",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 432.6082005915538,
+      "scoreError": 6.3872550975133855,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayJsoniterScan",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 1.2718679640044723,
+      "scoreError": 0.01028572077928937,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayJsoniterScan",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 22.174429791654724,
+      "scoreError": 0.4610272798113368,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayJsoniterScan",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 430.1834154555437,
+      "scoreError": 0.7245115699317429,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayWhole",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 1.3160068444134732,
+      "scoreError": 0.01936773347519025,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayWhole",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 19.842486112952223,
+      "scoreError": 0.11770597483575915,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readArrayWhole",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 352.76453426079496,
+      "scoreError": 3.044248365801382,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readLinesIterator",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 1.157526286621108,
+      "scoreError": 0.015179532589005331,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readLinesIterator",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 22.30056532783265,
+      "scoreError": 0.27935439461929173,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.readLinesIterator",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 433.73090239911346,
+      "scoreError": 7.828638796304701,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.toJsonString",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.2739222545050686,
+      "scoreError": 4.977806307999404E-4,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.toJsonString",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 10.236802970819454,
+      "scoreError": 0.03615943794945288,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.toJsonString",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 195.45913011197104,
+      "scoreError": 1.0981418273509476,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayStream",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.1848029803308244,
+      "scoreError": 4.534175019047874E-4,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayStream",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 9.365271148143169,
+      "scoreError": 0.05791070044999168,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayStream",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 175.902238724881,
+      "scoreError": 0.756801607926044,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayWhole",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.20397953739139427,
+      "scoreError": 0.0051871097348997015,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayWhole",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 9.532593275961725,
+      "scoreError": 0.19543897059155124,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeArrayWhole",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 174.22949550262723,
+      "scoreError": 1.7940588065898677,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesLoop",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.1801015430470181,
+      "scoreError": 0.0013008990169489424,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesLoop",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 9.49259933245288,
+      "scoreError": 0.11766265232496402,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesLoop",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 188.1976356642603,
+      "scoreError": 6.101968103793996,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesStream",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.17904220214976346,
+      "scoreError": 8.369027922528773E-4,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesStream",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 9.203529385583204,
+      "scoreError": 0.05498257806720372,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeLinesStream",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 174.3914895916031,
+      "scoreError": 0.8089047412430111,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeStream",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.2302599184804707,
+      "scoreError": 0.02288882029711275,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeStream",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 9.671152140510497,
+      "scoreError": 0.09615941278295904,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeStream",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 177.22815302138474,
+      "scoreError": 1.7795753881475103,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeStreamNested",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1"
+    },
+    "primaryMetric": {
+      "score": 0.2019575131679859,
+      "scoreError": 0.002452332919339232,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeStreamNested",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "50"
+    },
+    "primaryMetric": {
+      "score": 8.796116586874453,
+      "scoreError": 0.22748264415153216,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  },
+  {
+    "benchmark": "ba.sake.tupson.benchmarks.TupsonIoBenchmark.writeStreamNested",
+    "forks": 1,
+    "jdkVersion": "21.0.13.1",
+    "jmhVersion": "JVM (OpenJDK 64-Bit Server VM) (JMH API 1.37)",
+    "measurementIterations": 5,
+    "params": {
+      "items": "1000"
+    },
+    "primaryMetric": {
+      "score": 175.00682374465572,
+      "scoreError": 0.856381957398075,
+      "scoreUnit": "us/op"
+    },
+    "vmVersion": "21.0.13.1+2-LTS",
+    "warmupIterations": 3
+  }
+]

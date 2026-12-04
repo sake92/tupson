@@ -17,6 +17,7 @@ Record each file here with its commit, machine (CPU, OS), platform runtime and s
 | [2026-12-01-17ff4a8-jvm.json](2026-12-01-17ff4a8-jvm.json) | `17ff4a8` | Apple M1 Pro, 10 cores, macOS 27.2 | Temurin 21.0.13 | SMH 1.0.1, 1 fork, 3×1 s warmup, 5×1 s measurement |
 | [2026-12-01-17ff4a8-native.json](2026-12-01-17ff4a8-native.json) | `17ff4a8` | Apple M1 Pro, 10 cores, macOS 27.2 | Scala Native 0.5.13, release-full, multithreaded | SMH 1.0.1, 1 fork, 3×1 s warmup, 5×1 s measurement |
 | [2026-12-01-17ff4a8-js.json](2026-12-01-17ff4a8-js.json) | `17ff4a8` | Apple M1 Pro, 10 cores, macOS 27.2 | Scala.js 1.23.0 (full link), Node.js 22.23.5 | SMH 1.0.1, 1 fork, 3×1 s warmup, 5×1 s measurement |
+| [2026-12-04-a09b48c-jvm.json](2026-12-04-a09b48c-jvm.json) | `a09b48c` | Apple M1 Pro, 10 cores, macOS 27.2 | Temurin 21.0.13 | SMH 1.0.1, 1 fork, 3×1 s warmup, 5×1 s measurement |
 
 A few JS rows (`readArrayIterator` at 50 items, `readArrayJsoniterScan` at 1,000 items) were still warming up during
 measurement; use more warmup iterations on JS when comparing those.
