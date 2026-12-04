@@ -3,8 +3,8 @@ package comparison
 import java.time.{Instant, LocalDate}
 import java.util.UUID
 
-/** One JSON library, used the way its docs show: codecs derived with default settings. A codec is None when the
-  * library has no instance or derivation for that type out of the box.
+/** One JSON library, used the way its docs show: codecs derived with default settings. A codec is None when the library
+  * has no instance or derivation for that type out of the box.
   */
 abstract class Lib(val name: String, val derivation: String) {
   type Codec[A]

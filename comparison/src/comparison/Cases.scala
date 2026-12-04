@@ -36,7 +36,7 @@ final case class Case(
   /** If accepted, the value must not contain a null. */
   def noNull: Case = copy(wrong = {
     case Outcome.Accepted(value) if value.contains("null") => Some(s"$label gave $value")
-    case _                                                  => None
+    case _                                                 => None
   })
 }
 
@@ -47,8 +47,8 @@ object Cases {
     try Outcome.Accepted(String.valueOf(body))
     catch {
       case error: Throwable if lib.isRejection(error) => Outcome.Rejected(Option(error.getMessage).getOrElse(""))
-      case error: StackOverflowError                   => Outcome.Crashed("StackOverflowError")
-      case error: Exception                            => Outcome.Crashed(s"${error.getClass.getName}: ${error.getMessage}")
+      case error: StackOverflowError                  => Outcome.Crashed("StackOverflowError")
+      case error: Exception => Outcome.Crashed(s"${error.getClass.getName}: ${error.getMessage}")
     }
 
   /** Parses `json` as an A. */
@@ -57,7 +57,12 @@ object Cases {
 
   /** Writes `value` as JSON. */
   private def write[A](group: String, label: String, value: A)(pick: Pick[A]): Case =
-    Case(group, label, value.toString, lib => pick(lib).fold(Outcome.Unsupported)(codec => outcome(lib)(lib.write(value, codec))))
+    Case(
+      group,
+      label,
+      value.toString,
+      lib => pick(lib).fold(Outcome.Unsupported)(codec => outcome(lib)(lib.write(value, codec)))
+    )
 
   /** Writes `value` with the library's own encoding, changes that JSON with `change`, and parses it back. Tests input
     * mistakes against each library's own format, whatever it is. `change` returns None when the mistake doesn't apply
@@ -73,7 +78,8 @@ object Cases {
       lib =>
         pick(lib).fold(Outcome.Unsupported) { codec =>
           change(lib.write(value, codec)) match {
-            case Some(json) => outcome(lib)(lib.read(json, codec)) match {
+            case Some(json) =>
+              outcome(lib)(lib.read(json, codec)) match {
                 case Outcome.Accepted(v) => Outcome.Accepted(s"$v (from $json)")
                 case other               => other
               }
@@ -91,10 +97,16 @@ object Cases {
     write("Writing", "Scala 3 enum", Color.DarkBlue)(_.color),
     write("Writing", "sealed trait case class", Cat("Tom"): Pet)(_.pet),
     write("Writing", "sealed trait case object", Fish: Pet)(_.pet),
-    write("Writing", "UUID, Instant, LocalDate", Event(uuid, Instant.parse("2024-01-02T03:04:05Z"), LocalDate.of(2024, 1, 2)))(
+    write(
+      "Writing",
+      "UUID, Instant, LocalDate",
+      Event(uuid, Instant.parse("2024-01-02T03:04:05Z"), LocalDate.of(2024, 1, 2))
+    )(
       _.event
     ),
-    write("Writing", "Long.MaxValue, BigDecimal", Amounts(Long.MaxValue, BigDecimal("0.1000000000000000000001")))(_.amounts),
+    write("Writing", "Long.MaxValue, BigDecimal", Amounts(Long.MaxValue, BigDecimal("0.1000000000000000000001")))(
+      _.amounts
+    ),
     write("Writing", "Map", Map("a" -> 1, "b" -> 2))(_.intMap)
   )
 
@@ -143,21 +155,25 @@ object Cases {
     mutate("Enums and sealed traits", "unknown type tag", Cat("Tom"): Pet, "Cat as Cow")(json =>
       Option.when(json.contains("Cat"))(json.replace("Cat", "Cow"))
     )(_.pet).mustReject("unknown type tag accepted"),
-    mutate("Enums and sealed traits", "type tag at the other end", Cat("Tom"): Pet, "tag moved to the other end")(json =>
-      json match {
-        case tagFirst(tag, rest) => Some(s"{$rest,$tag}")
-        case tagLast(rest, tag)  => Some(s"{$tag,$rest}")
-        case _                   => None
-      }
+    mutate("Enums and sealed traits", "type tag at the other end", Cat("Tom"): Pet, "tag moved to the other end")(
+      json =>
+        json match {
+          case tagFirst(tag, rest) => Some(s"{$rest,$tag}")
+          case tagLast(rest, tag)  => Some(s"{$tag,$rest}")
+          case _                   => None
+        }
     )(_.pet)
   )
 
   val syntax: List[Case] = List(
-    read("Invalid JSON", "trailing comma", """{"name":"Amira","age":30,}""")(_.user).mustReject("invalid JSON accepted"),
+    read("Invalid JSON", "trailing comma", """{"name":"Amira","age":30,}""")(_.user)
+      .mustReject("invalid JSON accepted"),
     read("Invalid JSON", "single quotes", """{'name':'Amira','age':30}""")(_.user).mustReject("invalid JSON accepted"),
-    read("Invalid JSON", "comment", """{"name":"Amira", /* admin */ "age":30}""")(_.user).mustReject("invalid JSON accepted"),
+    read("Invalid JSON", "comment", """{"name":"Amira", /* admin */ "age":30}""")(_.user)
+      .mustReject("invalid JSON accepted"),
     read("Invalid JSON", "truncated", """{"name":"Amira","age":""")(_.user).mustReject("invalid JSON accepted"),
-    read("Invalid JSON", "trailing garbage", """{"name":"Amira","age":30} x""")(_.user).mustReject("invalid JSON accepted"),
+    read("Invalid JSON", "trailing garbage", """{"name":"Amira","age":30} x""")(_.user)
+      .mustReject("invalid JSON accepted"),
     read("Invalid JSON", "empty input", "")(_.user).mustReject("invalid JSON accepted"),
     read("Invalid JSON", "UTF-8 byte order mark", "\uFEFF{\"name\":\"Amira\",\"age\":30}")(_.user),
     read("Invalid JSON", "NaN", "NaN")(_.int).mustReject("invalid JSON accepted")

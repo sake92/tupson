@@ -93,20 +93,32 @@ object Report {
     row("Derivation")(i => allLibs(i).derivation)
     row("Sealed trait written as")(i => written("sealed trait case class", i).fold("—")(code))
     row("Scala 3 enum written as")(i => written("Scala 3 enum", i).fold("no derivation")(code))
-    row("`None` written as")(i => written("None field", i).fold("—")(j => if j.contains("null") then "`null`" else "omitted"))
-    row("Fields equal to their defaults")(i => written("fields equal to their defaults", i).fold("—")(j => if j == "{}" then "omitted" else "written"))
-    row("Missing field with a default")(i => if accepted("fields with defaults missing", i) then "uses the default" else "error")
-    row("`java.time` and `UUID`")(i => if written("UUID, Instant, LocalDate", i).isDefined then "built in" else "`UUID` only")
-    row("Duplicate keys")(i => outcomeOf(results, "duplicate key", i) match {
-      case Outcome.Accepted(v) => s"accepted, ${if v.contains("Mia") then "last" else "first"} wins"
-      case _                   => "rejected"
-    })
+    row("`None` written as")(i =>
+      written("None field", i).fold("—")(j => if j.contains("null") then "`null`" else "omitted")
+    )
+    row("Fields equal to their defaults")(i =>
+      written("fields equal to their defaults", i).fold("—")(j => if j == "{}" then "omitted" else "written")
+    )
+    row("Missing field with a default")(i =>
+      if accepted("fields with defaults missing", i) then "uses the default" else "error"
+    )
+    row("`java.time` and `UUID`")(i =>
+      if written("UUID, Instant, LocalDate", i).isDefined then "built in" else "`UUID` only"
+    )
+    row("Duplicate keys")(i =>
+      outcomeOf(results, "duplicate key", i) match {
+        case Outcome.Accepted(v) => s"accepted, ${if v.contains("Mia") then "last" else "first"} wins"
+        case _                   => "rejected"
+      }
+    )
     row("Number in a string for an `Int`")(i => if accepted("Int as string", i) then "accepted" else "rejected")
-    row("Reads the type tag anywhere in the object")(i => outcomeOf(results, "type tag at the other end", i) match {
-      case Outcome.Accepted(_) => "accepted"
-      case Outcome.Unsupported => "no tag field: `{\"Cat\":{...}}`"
-      case _                   => "rejected"
-    })
+    row("Reads the type tag anywhere in the object")(i =>
+      outcomeOf(results, "type tag at the other end", i) match {
+        case Outcome.Accepted(_) => "accepted"
+        case Outcome.Unsupported => "no tag field: `{\"Cat\":{...}}`"
+        case _                   => "rejected"
+      }
+    )
   }
 
   private def cell(outcome: Outcome): String = outcome match {

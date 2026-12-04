@@ -11,7 +11,7 @@ object PlayJsonLib extends Lib("play-json", "`Json.format` per type") {
   def read[A](json: String, codec: Format[A]): A =
     Json.parse(json).validate[A](using codec) match {
       case JsSuccess(value, _) => value
-      case JsError(errors) =>
+      case JsError(errors)     =>
         throw Rejected(
           errors.map((path, problems) => s"$path: ${problems.flatMap(_.messages).mkString(", ")}").mkString("; ")
         )
