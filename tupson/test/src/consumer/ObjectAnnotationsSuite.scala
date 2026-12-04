@@ -25,7 +25,7 @@ class ObjectAnnotationsSuite extends munit.FunSuite {
     val error = intercept[ParsingException] {
       """{"count":4}""".parseJson[Defaulted]
     }
-    assertEquals(error.errors, Seq(ParseError("$.city name", "is missing")))
+    assertEquals(error.errors, Seq(ParseError("$.city name", "missing")))
   }
 
   test("report flattened validation paths and reject duplicate flattened keys") {
@@ -33,7 +33,7 @@ class ObjectAnnotationsSuite extends munit.FunSuite {
       """{"name":false,"city name":1,"active":"on"}""".parseJson[Record]
     }
     assertEquals(error.errors.map(_.path), Seq("$.name", "$.city name", "$.active"))
-    interceptMessage[TupsonException]("Duplicate JSON key at '$.city name'") {
+    interceptMessage[TupsonException]("$.city name: duplicate key") {
       """{"name":"event","city name":"a","city\u0020name":"b","active":true}""".parseJson[Record]
     }
   }
@@ -72,7 +72,7 @@ class ObjectAnnotationsSuite extends munit.FunSuite {
   }
 
   test("reject duplicate unknown keys and writing extras with reserved keys") {
-    interceptMessage[TupsonException]("Duplicate JSON key at '$.extra'") {
+    interceptMessage[TupsonException]("$.extra: duplicate key") {
       """{"id":1,"city name":"Sarajevo","extra":null,"\u0065xtra":false}""".parseJson[Envelope]
     }
     for key <- Seq("id", "city name", "count"); sort <- Seq(false, true) do

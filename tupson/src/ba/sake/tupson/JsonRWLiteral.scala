@@ -8,8 +8,12 @@ import TupsonWriter.EncodeState
 private[tupson] object JsonRWLiteral {
 
   /** Any value but the literal (wrong value or wrong JSON type) is one error that names the literal. */
-  private def expectedLiteral(ctx: DecodeContext, before: Int, message: String): Unit =
-    ctx.replaceErrorsAfter(before)(_.take(1).map(_.copy(msg = message)))
+  // Keeps the value the error found: "expected "a", got 1".
+  private def expectedLiteral(ctx: DecodeContext, before: Int, problem: String): Unit =
+    ctx.replaceErrorsAfter(before)(_.take(1).map { error =>
+      val got = error.msg.indexOf(", got ")
+      error.copy(msg = problem + (if got < 0 then "" else error.msg.substring(got)))
+    })
 
   inline def derived[A <: String | Char | Boolean | Int | Long | Float | Double](using valueOf: ValueOf[A]): JsonRW[A] =
     summonFrom {
@@ -24,7 +28,7 @@ private[tupson] object JsonRWLiteral {
 
   private def literal[A, B](expected: A, codec: JsonRW[B])(using ev: A <:< B): JsonRW[A] =
     new JsonRW[A] {
-      private val message = s"should be literal value '$expected'"
+      private val message = s"expected ${codec.renderJson(ev(expected), 0, sort = false)}"
 
       override private[tupson] def kinds: Int = codec.kinds
 
@@ -32,7 +36,7 @@ private[tupson] object JsonRWLiteral {
         val before = ctx.errorCount
         val value = codec.decode(in, ctx)
         if ctx.errorCount != before then expectedLiteral(ctx, before, message)
-        else if value != ev(expected) then ctx.fail(message, Some(value))
+        else if value != ev(expected) then ctx.fail(message, Some(codec.renderJson(value, 0, sort = false).take(100)))
         expected
       }
 
@@ -43,7 +47,7 @@ private[tupson] object JsonRWLiteral {
   private def literalChar[A](expected: A)(using ev: A <:< Char): JsonRW[A] =
     new JsonRW[A] {
       private val expectedChar = ev(expected)
-      private val message = s"should be literal value '$expected'"
+      private val message = s"expected ${expectedChar.toString.toJson()}"
 
       override private[tupson] def kinds: Int = JsonKinds.String
 
@@ -51,8 +55,7 @@ private[tupson] object JsonRWLiteral {
         val before = ctx.errorCount
         TupsonReader.readToken(in, ctx, "Char", expected)(_ == '"') {
           val text = in.readString(null)
-          if text.length != 1 then ctx.fail(message, Some(text))
-          else if text.charAt(0) != expectedChar then ctx.fail(message, Some(text.charAt(0)))
+          if text != expectedChar.toString then ctx.fail(message, Some(text.toJson().take(100)))
           expected
         }
         if ctx.errorCount != before then expectedLiteral(ctx, before, message)

@@ -28,7 +28,7 @@ Errors point at the failing element:
 
 ```scala
 """ [1, "two", 3] """.parseJson[List[Int]]
-// ParsingException: Key '$[1]' with value '"two"' should be Int but it is String
+// ParsingException: $[1]: expected Int, got "two"
 ```
 
 ## Missing vs null
@@ -43,7 +43,7 @@ case class Batch(items: List[Int]) derives JsonRW
 // Batch(List())
 
 """{"items":null}""".parseJson[Batch]
-// ParsingException: Key '$.items' with value 'null' should be List but it is Null
+// ParsingException: $.items: expected List, got null
 ```
 
 For very large top-level arrays, see [streaming](/tutorials/streaming.html).

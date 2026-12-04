@@ -36,6 +36,6 @@ case class LogEntry(level: String, message: String) derives JsonRW
     case Left(error)  => println(s"skipped: ${error.getMessage}")
   }
   // ok: LogEntry(INFO,ok)
-  // skipped: Key '$[1].level' with value '1' should be String but it is Number; Key '$[1].message' is missing
+  // skipped: $[1].level: expected String, got 1; $[1].message: missing
   // ok: LogEntry(INFO,ok again)
 }

@@ -11,7 +11,7 @@ class CollectionSuite extends munit.FunSuite {
     }
     assertEquals(
       ex1.errors,
-      Seq(ParseError("$", "should be Seq but it is Number", Some("5")))
+      Seq(ParseError("$", "expected Seq, got 5", Some("5")))
     )
 
     val ex2 = intercept[ParsingException] {
@@ -20,8 +20,8 @@ class CollectionSuite extends munit.FunSuite {
     assertEquals(
       ex2.errors,
       Seq(
-        ParseError("$[0]", "should be Int but it is Boolean", Some("true")),
-        ParseError("$[1]", "should be Int but it is String", Some(""""""""))
+        ParseError("$[0]", "expected Int, got true", Some("true")),
+        ParseError("$[1]", "expected Int, got \"\"", Some(""""""""))
       )
     )
   }
@@ -68,7 +68,7 @@ class CollectionSuite extends munit.FunSuite {
     val error = intercept[ParsingException] {
       """{"number":false}""".parseJson[Map[String, Option[Int]]]
     }
-    assertEquals(error.errors, Seq(ParseError("$.number", "should be Int but it is Boolean", Some("false"))))
+    assertEquals(error.errors, Seq(ParseError("$.number", "expected Int, got false", Some("false"))))
 
     val syntax = intercept[TupsonException]("nulx".parseJson[Option[Int]])
     assert(syntax.getMessage.startsWith("Invalid JSON"), syntax.getMessage)
@@ -139,7 +139,7 @@ class CollectionSuite extends munit.FunSuite {
 
   test("reject repeated map keys even after an invalid value") {
     val json = """{"outer":{"a":false,"\u0061":2}}"""
-    interceptMessage[TupsonException]("Duplicate JSON key at '$.outer.a'") {
+    interceptMessage[TupsonException]("$.outer.a: duplicate key") {
       json.parseJson[Map[String, Map[String, Int]]]
     }
   }
@@ -155,7 +155,7 @@ class CollectionSuite extends munit.FunSuite {
     val error = intercept[ParsingException] {
       """{"outer":{"ok":1,"bad":false,"alsoBad":true}}""".parseJson[Map[String, Map[String, Int]]]
     }
-    assertEquals(error.errors, Seq(ParseError("$.outer.bad", "should be Int but it is Boolean", Some("false"))))
+    assertEquals(error.errors, Seq(ParseError("$.outer.bad", "expected Int, got false", Some("false"))))
 
     val syntax = intercept[TupsonException] {
       """{"bad":false,"extra":[1,]}""".parseJson[Map[String, Int]]

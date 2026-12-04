@@ -26,7 +26,8 @@ abstract class JsonRW[A] private[tupson] () {
   private val unsortedWriter = new TupsonWriter(this, sort = false)
 
   /** Converts in both directions. An exception thrown by `read`, like a constructor's `require`, is reported as an
-    * error at the value's path, with the exception's message; use [[emap]] to choose the message.
+    * error at the value's path, with the exception's message ("requirement failed: ..., got 0"); use [[emap]] to choose
+    * the message.
     */
   final def bimap[B](read: A => B)(write: B => A): JsonRW[B] =
     mapped(
@@ -35,7 +36,7 @@ abstract class JsonRW[A] private[tupson] () {
         catch {
           case NonFatal(error) =>
             val reason = Option(error.getMessage).getOrElse(error.getClass.getSimpleName)
-            ctx.fail(s"is invalid: $reason", Some(shown(value)))
+            ctx.fail(reason, Some(shown(value)))
             null.asInstanceOf[B]
         },
       write
@@ -54,16 +55,16 @@ abstract class JsonRW[A] private[tupson] () {
       write
     )
 
-  /** This codec, naming `name` as the expected type when the JSON has the wrong type: "should be Email but it is
-    * Number", instead of the type it was mapped from. Works on any codec.
+  /** This codec, naming `name` as the expected type when the JSON has the wrong type: "expected Email, got 42",
+    * instead of the type it was mapped from. Works on any codec.
     */
   final def withName(name: String): JsonRW[A] = this match {
     case described: DescribedCodec[A @unchecked] => DescribedCodec(described.inner, name, described.exampleText)
     case _                                       => DescribedCodec(this, name, null)
   }
 
-  /** This codec, showing `example` when the JSON has the wrong type: "should be Email, like 'amira@example.com', but
-    * it is Number". Give it as it appears inside the JSON, without quotes. Works on any codec.
+  /** This codec, showing `example` when the JSON has the wrong type: "expected Email like 'amira@example.com', got
+    * 42". Give it as it appears inside the JSON, without quotes. Works on any codec.
     */
   final def withExample(example: String): JsonRW[A] = this match {
     case described: DescribedCodec[A @unchecked] => DescribedCodec(described.inner, described.name, example)
@@ -139,7 +140,7 @@ object JsonRW extends LowPriorityJsonRWInstances {
         val value = in.readString(null)
         if value.length == 1 then value.charAt(0)
         else {
-          ctx.fail("should be a single character", Some(value.toJson().take(100)))
+          ctx.fail("expected one character", Some(value.toJson().take(100)))
           0.toChar
         }
       }
@@ -468,8 +469,8 @@ private[tupson] final class DescribedCodec[A](val inner: JsonRW[A], val name: St
       val value = inner.decode(in, ctx)
       ctx.replaceErrorsAfter(before)(_.map { error =>
         error.msg match {
-          case DescribedCodec.WrongType(expected, _, actual) =>
-            error.copy(msg = s"should be $expected, like '$exampleText', but it is $actual")
+          case DescribedCodec.WrongType(expected, _, got) =>
+            error.copy(msg = s"expected $expected like '$exampleText'$got")
           case _ => error
         }
       })
@@ -481,5 +482,5 @@ private[tupson] final class DescribedCodec[A](val inner: JsonRW[A], val name: St
 }
 
 private[tupson] object DescribedCodec {
-  private val WrongType = """should be (.+?)(, like '.*',)? but it is (.+)""".r
+  private val WrongType = """expected (.+?)( like '.*')?(, got .+)""".r
 }

@@ -22,7 +22,7 @@ Semaphore.Red.toJson()
 // Green
 
 """ "Blue" """.parseJson[Semaphore]
-// ParsingException: Key '$' with value '"Blue"' should be one of 'Red', 'Yellow', 'Green'
+// ParsingException: $: expected one of "Red", "Yellow", "Green", got "Blue"
 ```
 
 If any case has parameters, the whole enum is a [sum type](/reference/sum-types.html) and uses a discriminator object instead.

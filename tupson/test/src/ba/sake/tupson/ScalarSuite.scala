@@ -16,7 +16,7 @@ class ScalarSuite extends munit.FunSuite {
     }
     assertEquals(
       ex.errors,
-      Seq(ParseError("$", "should be Boolean but it is Number", Some("5")))
+      Seq(ParseError("$", "expected Boolean, got 5", Some("5")))
     )
 
     // https://github.com/scala-js/scala-js/blob/v1.7.1/test-suite/shared/src/test/scala/org/scalajs/testsuite/javalib/lang/FloatTest.scala#L81-L85
@@ -98,10 +98,10 @@ class ScalarSuite extends munit.FunSuite {
     val badUuid = intercept[ParsingException]("\"bad-uuid\"".parseJson[UUID])
     assertEquals(
       badUuid.errors,
-      Seq(ParseError("$", "should be a valid UUID, like '123e4567-e89b-12d3-a456-426614174000'", Some("\"bad-uuid\"")))
+      Seq(ParseError("$", "expected UUID like '123e4567-e89b-12d3-a456-426614174000', got \"bad-uuid\"", Some("\"bad-uuid\"")))
     )
     val mismatch = intercept[ParsingException]("123".parseJson[URI])
-    assertEquals(mismatch.errors, Seq(ParseError("$", "should be URI but it is Number", Some("123"))))
+    assertEquals(mismatch.errors, Seq(ParseError("$", "expected URI, got 123", Some("123"))))
   }
 
   test("read and write exact decimals without rounding or losing scale") {
@@ -124,7 +124,7 @@ class ScalarSuite extends munit.FunSuite {
 
     Seq("1.5", "1e0").foreach { input =>
       val error = intercept[ParsingException](input.parseJson[BigInteger])
-      assertEquals(error.errors, Seq(ParseError("$", "should be BigInteger but it is a decimal number", Some(input))))
+      assertEquals(error.errors, Seq(ParseError("$", s"expected BigInteger, got $input", Some(input))))
     }
     interceptInvalidJson {
       "01".parseJson[BigInteger]
@@ -149,15 +149,16 @@ class ScalarSuite extends munit.FunSuite {
 
   test("report type mismatches and reject malformed values") {
     val error = intercept[ParsingException]("5".parseJson[Boolean])
-    assertEquals(error.errors, Seq(ParseError("$", "should be Boolean but it is Number", Some("5"))))
+    assertEquals(error.errors, Seq(ParseError("$", "expected Boolean, got 5", Some("5"))))
 
     val nullValue = intercept[ParsingException]("null".parseJson[Int])
-    assertEquals(nullValue.errors, Seq(ParseError("$", "should be Int but it is Null", Some("null"))))
+    assertEquals(nullValue.errors, Seq(ParseError("$", "expected Int, got null", Some("null"))))
     intercept[ParsingException]("[null]".parseJson[Int])
 
     Seq("\"\"", "\"ab\"", "\"\\uD83D\\uDE00\"").foreach { input =>
       val error = intercept[ParsingException](input.parseJson[Char])
-      assertEquals(error.errors.map(_.msg), Seq("should be a single character"), input)
+      // The value is shown as JSON again: "\uD83D\uDE00" as the emoji it encodes.
+      assertEquals(error.errors.map(_.msg), Seq(s"expected one character, got ${input.parseJson[String].toJson()}"), input)
     }
 
     Seq("[1,]", "{\"a\":trux}", "true false").foreach { input =>
@@ -171,17 +172,24 @@ class ScalarSuite extends munit.FunSuite {
 
     assertEquals(("9" * 307).parseJson[BigInteger], new BigInteger("9" * 307))
     assertEquals(("9" * 307).parseJson[BigDecimal], new BigDecimal("9" * 307))
-    assertEquals(error[BigInteger]("9" * 308).map(_.msg), Seq("is out of range for BigInteger"))
-    assertEquals(error[BigDecimal]("9" * 308).map(_.msg), Seq("is out of range for BigDecimal"))
-    assertEquals(error[BigDecimal]("1." + "1" * 307).map(_.msg), Seq("is out of range for BigDecimal"))
+    // Values are shown up to 100 characters.
+    assertEquals(error[BigInteger]("9" * 308).map(_.msg), Seq(s"expected BigInteger, got ${"9" * 100} (out of range)"))
+    assertEquals(error[BigDecimal]("9" * 308).map(_.msg), Seq(s"expected BigDecimal, got ${"9" * 100} (out of range)"))
+    assertEquals(
+      error[BigDecimal]("1." + "1" * 307).map(_.msg),
+      Seq(s"expected BigDecimal, got 1.${"1" * 98} (out of range)")
+    )
     assertEquals("1e6177".parseJson[BigDecimal], new BigDecimal("1e6177"))
     assertEquals("1e-6177".parseJson[BigDecimal], new BigDecimal("1e-6177"))
-    assertEquals(error[BigDecimal]("1e6178").map(_.msg), Seq("is out of range for BigDecimal"))
+    assertEquals(error[BigDecimal]("1e6178").map(_.msg), Seq("expected BigDecimal, got 1e6178 (out of range)"))
     assertEquals(
       error[BigDecimal]("1e1000000000"),
-      Seq(ParseError("$", "is out of range for BigDecimal", Some("1e1000000000")))
+      Seq(ParseError("$", "expected BigDecimal, got 1e1000000000 (out of range)", Some("1e1000000000")))
     )
-    assertEquals(error[BigDecimal]("1e-1000000000").map(_.msg), Seq("is out of range for BigDecimal"))
+    assertEquals(
+      error[BigDecimal]("1e-1000000000").map(_.msg),
+      Seq("expected BigDecimal, got 1e-1000000000 (out of range)")
+    )
   }
 
   test("reject numbers too large for Double and Float instead of reading infinity") {
@@ -191,12 +199,12 @@ class ScalarSuite extends munit.FunSuite {
     assertEquals(
       double.errors,
       Seq(
-        ParseError("$[0]", "is out of range for Double", Some("1e400")),
-        ParseError("$[1]", "is out of range for Double", Some("-1e400"))
+        ParseError("$[0]", "expected Double, got 1e400 (out of range)", Some("1e400")),
+        ParseError("$[1]", "expected Double, got -1e400 (out of range)", Some("-1e400"))
       )
     )
     val float = intercept[ParsingException]("1e39".parseJson[Float])
-    assertEquals(float.errors, Seq(ParseError("$", "is out of range for Float", Some("1e39"))))
+    assertEquals(float.errors, Seq(ParseError("$", "expected Float, got 1e39 (out of range)", Some("1e39"))))
   }
 
   test("report values JSON cannot represent as TupsonException when writing") {
@@ -215,13 +223,13 @@ class ScalarSuite extends munit.FunSuite {
   test("report numbers a type cannot hold as value errors") {
     def error[A: JsonRW](json: String): Seq[ParseError] = intercept[ParsingException](json.parseJson[A]).errors
 
-    assertEquals(error[Int]("5.0"), Seq(ParseError("$", "should be Int but it is a decimal number", Some("5.0"))))
-    assertEquals(error[Int]("1e2"), Seq(ParseError("$", "should be Int but it is a decimal number", Some("1e2"))))
-    assertEquals(error[Int]("2147483648"), Seq(ParseError("$", "is out of range for Int", Some("2147483648"))))
-    assertEquals(error[Int]("-2147483649"), Seq(ParseError("$", "is out of range for Int", Some("-2147483649"))))
+    assertEquals(error[Int]("5.0"), Seq(ParseError("$", "expected Int, got 5.0", Some("5.0"))))
+    assertEquals(error[Int]("1e2"), Seq(ParseError("$", "expected Int, got 1e2", Some("1e2"))))
+    assertEquals(error[Int]("2147483648"), Seq(ParseError("$", "expected Int, got 2147483648 (out of range)", Some("2147483648"))))
+    assertEquals(error[Int]("-2147483649"), Seq(ParseError("$", "expected Int, got -2147483649 (out of range)", Some("-2147483649"))))
     assertEquals(
       error[Long]("9223372036854775808"),
-      Seq(ParseError("$", "is out of range for Long", Some("9223372036854775808")))
+      Seq(ParseError("$", "expected Long, got 9223372036854775808 (out of range)", Some("9223372036854775808")))
     )
     // Malformed numbers are still syntax errors.
     Seq("01", "-", "1.", "1e").foreach { input =>
@@ -237,12 +245,12 @@ class ScalarSuite extends munit.FunSuite {
     assertEquals(
       error.errors,
       Seq(
-        ParseError("$.a", "should be Int but it is a decimal number", Some("1.5")),
-        ParseError("$.b", "is out of range for Long", Some("99999999999999999999")),
-        ParseError("$.id", "should be a valid UUID, like '123e4567-e89b-12d3-a456-426614174000'", Some("\"nope\"")),
-        ParseError("$.day", "should be a valid LocalDate, like '2024-01-02'", Some("\"2024-13-01\"")),
-        ParseError("$.items[1]", "is out of range for Int", Some("2147483648")),
-        ParseError("$.c", "should be Int but it is String", Some("\"x\""))
+        ParseError("$.a", "expected Int, got 1.5", Some("1.5")),
+        ParseError("$.b", "expected Long, got 99999999999999999999 (out of range)", Some("99999999999999999999")),
+        ParseError("$.id", "expected UUID like '123e4567-e89b-12d3-a456-426614174000', got \"nope\"", Some("\"nope\"")),
+        ParseError("$.day", "expected LocalDate like '2024-01-02', got \"2024-13-01\"", Some("\"2024-13-01\"")),
+        ParseError("$.items[1]", "expected Int, got 2147483648 (out of range)", Some("2147483648")),
+        ParseError("$.c", "expected Int, got \"x\"", Some("\"x\""))
       )
     )
   }
@@ -259,9 +267,9 @@ class ScalarSuite extends munit.FunSuite {
     assertEquals(value.toJson()(using email).parseJson[Email](using email), value)
 
     val invalid = intercept[ParsingException]("\"ada\"".parseJson[Email](using email))
-    assertEquals(invalid.errors, Seq(ParseError("$", "must contain @", Some("\"ada\""))))
+    assertEquals(invalid.errors, Seq(ParseError("$", "must contain @, got \"ada\"", Some("\"ada\""))))
     val mismatch = intercept[ParsingException]("42".parseJson[Email](using email))
-    assertEquals(mismatch.errors.map(_.msg), Seq("should be String but it is Number"))
+    assertEquals(mismatch.errors.map(_.msg), Seq("expected String, got 42"))
   }
 
   test("parse UUID") {
@@ -285,7 +293,7 @@ class ScalarSuite extends munit.FunSuite {
     val ex = intercept[ParsingException] {
       "\"abc\"".parseJson[BigDecimal]
     }
-    assertEquals(ex.errors, Seq(ParseError("$", "should be BigDecimal but it is String", Some("\"abc\""))))
+    assertEquals(ex.errors, Seq(ParseError("$", "expected BigDecimal, got \"abc\"", Some("\"abc\""))))
   }
 
   test("BigInteger roundtrip exact") {
@@ -307,20 +315,20 @@ class ScalarSuite extends munit.FunSuite {
     val ex = intercept[ParsingException] {
       "123".parseJson[URI]
     }
-    assertEquals(ex.errors, Seq(ParseError("$", "should be URI but it is Number", Some("123"))))
+    assertEquals(ex.errors, Seq(ParseError("$", "expected URI, got 123", Some("123"))))
   }
 
   test("Short and Byte round-trip and report values out of range") {
     assertEquals(Short.MinValue.toJson().parseJson[Short], Short.MinValue)
     assertEquals(Byte.MaxValue.toJson().parseJson[Byte], Byte.MaxValue)
     val short = intercept[ParsingException]("32768".parseJson[Short])
-    assertEquals(short.errors, Seq(ParseError("$", "is out of range for Short", Some("32768"))))
+    assertEquals(short.errors, Seq(ParseError("$", "expected Short, got 32768 (out of range)", Some("32768"))))
     val byte = intercept[ParsingException]("[1.5,-129]".parseJson[List[Byte]])
     assertEquals(
       byte.errors,
       Seq(
-        ParseError("$[0]", "should be Byte but it is a decimal number", Some("1.5")),
-        ParseError("$[1]", "is out of range for Byte", Some("-129"))
+        ParseError("$[0]", "expected Byte, got 1.5", Some("1.5")),
+        ParseError("$[1]", "expected Byte, got -129 (out of range)", Some("-129"))
       )
     )
   }
@@ -333,11 +341,11 @@ class ScalarSuite extends munit.FunSuite {
     assertEquals(BigInt("-123456789012345678901234567890").toJson(), "-123456789012345678901234567890")
     assertEquals(
       intercept[ParsingException]("1e1000000000".parseJson[scala.math.BigDecimal]).errors.map(_.msg),
-      Seq("is out of range for BigDecimal")
+      Seq("expected BigDecimal, got 1e1000000000 (out of range)")
     )
     assertEquals(
       intercept[ParsingException]("1.5".parseJson[BigInt]).errors.map(_.msg),
-      Seq("should be BigInt but it is a decimal number")
+      Seq("expected BigInt, got 1.5")
     )
   }
 }

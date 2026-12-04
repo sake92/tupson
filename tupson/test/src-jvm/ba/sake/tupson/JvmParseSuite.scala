@@ -9,7 +9,7 @@ class JvmParseSuite extends munit.FunSuite {
     val error = intercept[ParsingException] {
       """ "/?cmd=200&json={port:1,state:1}" """.parseJson[URI]
     }
-    assertEquals(error.errors.map(_.msg), Seq("should be a valid URI"))
+    assertEquals(error.errors.map(_.msg), Seq("expected URI, got \"/?cmd=200&json={port:1,state:1}\""))
   }
 
   test("parse URL") {
@@ -26,7 +26,7 @@ class JvmParseSuite extends munit.FunSuite {
 
   test("Currency unknown code is a value error") {
     val error = intercept[ParsingException]("\"XXXZZZ\"".parseJson[Currency])
-    assertEquals(error.errors, Seq(ParseError("$", "should be a valid Currency", Some("\"XXXZZZ\""))))
+    assertEquals(error.errors, Seq(ParseError("$", "expected Currency, got \"XXXZZZ\"", Some("\"XXXZZZ\""))))
   }
 
   test("Locale roundtrip") {

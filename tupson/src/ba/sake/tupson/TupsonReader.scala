@@ -200,7 +200,7 @@ private[tupson] object TupsonReader {
     }
     // Release the reader's mark before the subtype codec reads the object.
     in.rollbackToMark()
-    if !found then ctx.withField(key)(ctx.fail("is missing"))
+    if !found then ctx.withField(key)(ctx.fail("missing"))
     tag
   }
 
@@ -299,11 +299,8 @@ private[tupson] object TupsonReader {
     readExactDecimal(in) // throws if the number is malformed JSON
     in.rollbackToMark()
     val raw = new String(in.readRawValAsBytes(), UTF_8)
-    val message =
-      if integral && raw.exists(c => c == '.' || c == 'e' || c == 'E') then
-        s"should be $expected but it is a decimal number"
-      else s"is out of range for $expected"
-    ctx.fail(message, Some(raw.take(100)))
+    val decimal = integral && raw.exists(c => c == '.' || c == 'e' || c == 'E')
+    ctx.fail(s"expected $expected", Some(raw.take(100)), if decimal then null else "out of range")
   }
 
   /** Reads a JSON string and converts it with `parse`. A string `parse` rejects is a value error at the current path.
@@ -316,8 +313,7 @@ private[tupson] object TupsonReader {
       try parse(text)
       catch {
         case NonFatal(_) =>
-          val like = if example == null then "" else s", like '$example'"
-          ctx.fail(s"should be a valid $expected$like", Some(text.toJson().take(100)))
+          ctx.fail(expectation(expected, example), Some(text.toJson().take(100)))
           null.asInstanceOf[A]
       }
     }
@@ -346,14 +342,70 @@ private[tupson] object TupsonReader {
         ("Null", Some(in.readNullOrError("null", "expected null")))
       case '[' | '{' =>
         skipValue(in)
-        val kind = if token == '[' then "Array" else "Object"
-        (kind, None)
+        (if token == '[' then "an array" else "an object", None)
       case b if isNumber(b) => ("Number", Some(in.readNumber(null).toString))
       case _                => in.decodeError("expected JSON value")
     }
-    val like = if example == null then "" else s", like '$example',"
-    ctx.fail(s"should be $expected$like but it is $actual", value)
+    val problem = expectation(expected, example)
+    if value.isEmpty then ctx.fail(s"$problem, got $actual") else ctx.fail(problem, value)
   }
+
+  /** "expected Instant like '2024-01-02T03:04:05Z'" */
+  def expectation(expected: String, example: String): String =
+    if example == null then s"expected $expected" else s"expected $expected like '$example'"
+
+  /** "expected one of "Red", "DarkBlue"", naming up to five. */
+  def oneOf(names: Array[String]): String = {
+    val shown = names.iterator.take(5).map(_.toJson()).mkString(", ")
+    if names.length <= 5 then s"expected one of $shown" else s"expected one of $shown, … (${names.length - 5} more)"
+  }
+
+  /** The names `got` was most likely meant to be, at most three, comparing without case: the one equal to it, else
+    * those starting with it, else the closest within two edits. Like deder's task suggestions, but only close ones:
+    * errors already list the valid names.
+    */
+  def suggestions(got: String, names: Array[String]): Seq[String] = {
+    val lower = got.toLowerCase
+    val same = names.filter(_.equalsIgnoreCase(got))
+    if same.nonEmpty then same.toSeq.take(3)
+    else {
+      val prefixed = if lower.isEmpty then Array.empty[String] else names.filter(_.toLowerCase.startsWith(lower))
+      if prefixed.nonEmpty then prefixed.toSeq.sortBy(_.length).take(3)
+      else if got.length > 64 then Nil
+      else {
+        // Two edits turn any three-letter word into most others: short words get one.
+        val allowed = if got.length < 6 then 1 else 2
+        val close = names.map(name => name -> editDistance(lower, name.toLowerCase)).filter(_._2 <= allowed)
+        if close.isEmpty then Nil
+        else {
+          val best = close.minBy(_._2)._2
+          close.filter(_._2 == best).map(_._1).toSeq.take(3)
+        }
+      }
+    }
+  }
+
+  /** "did you mean "Red"?", for an unknown name; null without a suggestion. */
+  def didYouMean(got: String, names: Array[String]): String = {
+    val names2 = suggestions(got, names)
+    if names2.isEmpty then null else s"did you mean ${names2.map(_.toJson()).mkString(" or ")}?"
+  }
+
+  private def editDistance(a: String, b: String): Int =
+    if math.abs(a.length - b.length) > 2 then 3
+    else {
+      var previous = Array.tabulate(b.length + 1)(identity)
+      for i <- 1 to a.length do {
+        val current = new Array[Int](b.length + 1)
+        current(0) = i
+        for j <- 1 to b.length do
+          current(j) =
+            if a.charAt(i - 1) == b.charAt(j - 1) then previous(j - 1)
+            else 1 + math.min(previous(j - 1), math.min(previous(j), current(j - 1)))
+        previous = current
+      }
+      previous(b.length)
+    }
 
   // Validate ignored values. JsonReader.skip can pass over malformed literals and containers.
   def skipValue(in: JsonReader, depth: Int = 0): Unit = {
@@ -450,11 +502,15 @@ private[tupson] object TupsonReader {
     inline def withIndex[A](index: Long)(inline read: A): A =
       withPathEntry(null, index)(read)
 
-    def fail(message: String, value: Option[Any] = None): Unit =
+    /** Reports `problem` at the current path, like `expected Int`, with the JSON `value` found there (", got 1.5")
+      * and a `note` on it (" (out of range)").
+      */
+    def fail(problem: String, value: Option[Any] = None, note: String = null): Unit =
       if !errorLimitReached then {
         val path = renderPath()
-        val error = ParseError(path, message, value)
-        errors = errors.appended(error)
+        val got = value.fold("")(v => s", got $v")
+        val noted = if note == null then "" else s" ($note)"
+        errors = errors.appended(ParseError(path, problem + got + noted, value))
       }
 
     def result[A](value: A): Either[ParsingException, A] =

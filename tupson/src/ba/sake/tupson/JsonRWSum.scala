@@ -132,13 +132,13 @@ private[tupson] object JsonRWSum {
     override private[tupson] def kinds: Int = JsonKinds.String
     private val values = cases.toMap
     private val names = cases.iterator.map(_._1).toArray
-    private val possibleValues = names.iterator.map(name => s"'$name'").mkString(", ")
+    private val expected = TupsonReader.oneOf(names)
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
       TupsonReader.readToken(in, ctx, "String", null.asInstanceOf[A])(_ == '"') {
         val name = in.readString(null)
         val value = values.getOrElse(name, null.asInstanceOf[A])
-        if value == null then ctx.fail(s"should be one of $possibleValues", Some(name.toJson().take(100)))
+        if value == null then ctx.fail(expected, Some(name.toJson().take(100)), TupsonReader.didYouMean(name, names))
         value
       }
 
@@ -164,7 +164,8 @@ private[tupson] object JsonRWSum {
       .distinctBy(_._1)
     private val codecsByTag = leaves.toMap
     private val codecsByOrdinal = cases.iterator.map(_._2).toArray
-    private val possibleValues = leaves.iterator.map((name, _) => s"'$name'").mkString(", ")
+    private val tags = leaves.iterator.map(_._1).toArray
+    private val expected = TupsonReader.oneOf(tags)
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
       TupsonReader.readToken(in, ctx, "Object", null.asInstanceOf[A])(_ == '{') {
@@ -177,7 +178,9 @@ private[tupson] object JsonRWSum {
           if codec != null then codec.decode(in, ctx)
           else {
             TupsonReader.skipTaggedObject(in, ctx, tagKey)
-            ctx.withField(tagKey)(ctx.fail(s"should be one of $possibleValues", Some(tag.toJson().take(100))))
+            ctx.withField(tagKey)(
+              ctx.fail(expected, Some(tag.toJson().take(100)), TupsonReader.didYouMean(tag, tags))
+            )
             null.asInstanceOf[A]
           }
         }

@@ -61,13 +61,13 @@ object Email {
 }
 
 "\"amira\"".parseJson[Email]
-// ParsingException: Key '$' with value '"amira"' must contain @
+// ParsingException: $: must contain @, got "amira"
 "42".parseJson[Email]
-// ParsingException: Key '$' with value '42' should be Email, like 'amira@example.com', but it is Number
+// ParsingException: $: expected Email like 'amira@example.com', got 42
 ```
 
 `withName` and `withExample` are optional, and work on any codec. They describe the type in errors where the JSON has
-the wrong type; without them, those errors name the type you mapped from (`should be String but it is Number`).
+the wrong type; without them, those errors name the type you mapped from (`expected String, got 42`).
 
 The same works for opaque types and Scala 2-style value classes.
 

@@ -14,8 +14,8 @@ class StructuralTypesSuite extends munit.FunSuite {
     assertEquals(
       error.errors,
       Seq(
-        ParseError("$.name", "should be literal value 'backup'", Some("wrong")),
-        ParseError("$.grade", "should be literal value 'a'", Some("ab"))
+        ParseError("$.name", "expected \"backup\", got \"wrong\"", Some("\"wrong\"")),
+        ParseError("$.grade", "expected \"a\", got \"ab\"", Some("\"ab\""))
       )
     )
   }
@@ -44,18 +44,18 @@ class StructuralTypesSuite extends munit.FunSuite {
 
   test("require named tuple keys and preserve field paths") {
     val missing = intercept[ParsingException]("{}".parseJson[(value: Option[Int])])
-    assertEquals(missing.errors, Seq(ParseError("$.value", "is missing")))
+    assertEquals(missing.errors, Seq(ParseError("$.value", "missing")))
     assertEquals("""{"value":null}""".parseJson[(value: Option[Int])].value, None)
 
     val notObject = intercept[ParsingException]("[]".parseJson[(value: Int)])
-    assertEquals(notObject.errors, Seq(ParseError("$", "should be Object but it is Array")))
+    assertEquals(notObject.errors, Seq(ParseError("$", "expected Object, got an array")))
 
     val invalid = intercept[ParsingException] {
       """{"details":{"id":"changed","person":{"name":"Ada","age":42}}}""".parseJson[Envelope]
     }
-    assertEquals(invalid.errors, Seq(ParseError("$.details.id", "should be literal value 'fixed'", Some("changed"))))
+    assertEquals(invalid.errors, Seq(ParseError("$.details.id", "expected \"fixed\", got \"changed\"", Some("\"changed\""))))
 
-    interceptMessage[TupsonException]("Duplicate JSON key at '$.age'") {
+    interceptMessage[TupsonException]("$.age: duplicate key") {
       """{"name":"Ada","age":42,"age":42}""".parseJson[Person]
     }
   }
@@ -97,7 +97,7 @@ class StructuralTypesSuite extends munit.FunSuite {
     assertEquals(
       ex.errors,
       Seq(
-        ParseError("$.x", "should be literal value 'abc'", Some("def"))
+        ParseError("$.x", "expected \"abc\", got \"def\"", Some("\"def\""))
       )
     )
 
@@ -107,7 +107,7 @@ class StructuralTypesSuite extends munit.FunSuite {
     assertEquals(
       tupleEx.errors,
       Seq(
-        ParseError("$.x", "should be literal value 'abc'", Some("def"))
+        ParseError("$.x", "expected \"abc\", got \"def\"", Some("\"def\""))
       )
     )
 
@@ -117,7 +117,7 @@ class StructuralTypesSuite extends munit.FunSuite {
     assertEquals(
       charEx.errors,
       Seq(
-        ParseError("$.x", "should be literal value 'a'", Some("ab"))
+        ParseError("$.x", "expected \"a\", got \"ab\"", Some("\"ab\""))
       )
     )
 
@@ -128,14 +128,14 @@ class StructuralTypesSuite extends munit.FunSuite {
       unionEx.errors,
       Seq(
         // Only `true` reads a boolean, so only its error is reported.
-        ParseError("$", "should be literal value 'true'", Some(false))
+        ParseError("$", "expected true, got false", Some("false"))
       )
     )
   }
 
   test("name the literal when the JSON type is wrong") {
     val error = intercept[ParsingException]("""{"x":false}""".parseJson[LiteralStringCaseClass])
-    assertEquals(error.errors, Seq(ParseError("$.x", "should be literal value 'abc'", Some("false"))))
+    assertEquals(error.errors, Seq(ParseError("$.x", "expected \"abc\", got false", Some("false"))))
   }
 
   test("write literal types") {

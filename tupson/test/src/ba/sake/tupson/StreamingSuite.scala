@@ -38,7 +38,7 @@ class StreamingSuite extends munit.FunSuite {
   test("preserve validation errors when reading from a stream") {
     val input = new RecordingInputStream("""{"items":[{"name":"test","id":false}],"label":"test"}""")
     val error = intercept[ParsingException](input.parseJson[Payload])
-    assertEquals(error.errors, Seq(ParseError("$.items[0].id", "should be Int but it is Boolean", Some("false"))))
+    assertEquals(error.errors, Seq(ParseError("$.items[0].id", "expected Int, got false", Some("false"))))
     assert(!input.closed)
   }
 

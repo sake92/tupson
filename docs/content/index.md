@@ -23,7 +23,7 @@ Person("Meho", 33).toJson()
 ```
 
 - `derives JsonRW` for case classes, enums and sealed traits. No implicit configuration.
-- Path-aware errors that report every problem at once: `Key '$.address.street' is missing`.
+- Path-aware errors that report every problem at once: `$.address.street: missing`.
 - Fast, using [jsoniter-scala](https://github.com/plokhotnyuk/jsoniter-scala) under the hood.
 - `String`, `Array[Byte]` and `InputStream` input, plus [streaming](/tutorials/streaming.html) of large arrays and NDJSON.
 - Integrations for [Typesafe Config](/tutorials/parsing-config.html) and [sttp client4](/tutorials/sttp.html).

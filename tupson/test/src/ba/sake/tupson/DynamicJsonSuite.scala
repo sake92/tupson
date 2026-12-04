@@ -33,7 +33,7 @@ class DynamicJsonSuite extends munit.FunSuite {
       }
     }
     intercept[IllegalArgumentException](Json.Num("""0,"extra":1"""))
-    interceptMessage[TupsonException]("Duplicate JSON key at '$[0].a'") {
+    interceptMessage[TupsonException]("$[0].a: duplicate key") {
       """[{"a":1,"a":2}]""".parseJson[Json]
     }
   }

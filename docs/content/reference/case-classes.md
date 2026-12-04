@@ -26,7 +26,7 @@ Use backticks for [unusual key names](/howtos/weird-key-names.html).
 When a key is missing, Tupson uses, in order:
 1. the constructor default argument, if any (evaluated each time it's needed)
 2. an empty value for `Option`, `Seq`/`List`/`Set`/`Array`, `Map` and `Patch` (`None`, empty, `Patch.Keep`)
-3. otherwise, an `is missing` error
+3. otherwise, a `missing` error
 
 ```scala
 case class Job(name: String, retries: Int = 3, email: Option[String], tags: Seq[String]) derives JsonRW

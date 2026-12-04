@@ -52,7 +52,7 @@ class JsonStreamSuite extends munit.FunSuite {
     val stream = input(json).parseJsonArray[Item]
     assertEquals(stream.next(), Item("a", 1))
     val error = intercept[ParsingException](stream.next())
-    assertEquals(error.errors, Seq(ParseError("$[1].id", "should be Int but it is Boolean", Some("false"))))
+    assertEquals(error.errors, Seq(ParseError("$[1].id", "expected Int, got false", Some("false"))))
   }
 
   test("continue after validation errors with results") {

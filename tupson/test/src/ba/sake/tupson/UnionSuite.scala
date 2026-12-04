@@ -27,7 +27,7 @@ class UnionSuite extends munit.FunSuite {
     assertEquals(value.toJson(), json)
 
     val error = intercept[ParsingException]("""{"id":false}""".parseJson[JobId])
-    assertEquals(error.errors, Seq(ParseError("$.id", "should be Int or String but it is Boolean", Some("false"))))
+    assertEquals(error.errors, Seq(ParseError("$.id", "expected Int or String, got false", Some("false"))))
   }
 
   test("use mapped value types as union alternatives") {
@@ -57,9 +57,9 @@ class UnionSuite extends munit.FunSuite {
     assertEquals(
       failed.errors,
       Seq(
-        ParseError("$.before", "should be Int but it is Boolean", Some("false")),
-        ParseError("$.value.id", "is missing"),
-        ParseError("$.value.name", "is missing")
+        ParseError("$.before", "expected Int, got false", Some("false")),
+        ParseError("$.value.id", "missing"),
+        ParseError("$.value.name", "missing")
       )
     )
   }
@@ -68,20 +68,20 @@ class UnionSuite extends munit.FunSuite {
     def errors[A: JsonRW](json: String) = intercept[ParsingException](json.parseJson[A]).errors
     assertEquals(
       errors[Int | String]("true"),
-      Seq(ParseError("$", "should be Int or String but it is Boolean", Some("true")))
+      Seq(ParseError("$", "expected Int or String, got true", Some("true")))
     )
     assertEquals(
       errors[Int | String | Boolean]("null"),
-      Seq(ParseError("$", "should be Int or String or Boolean but it is Null", Some("null")))
+      Seq(ParseError("$", "expected Int or String or Boolean, got null", Some("null")))
     )
     assertEquals(
       errors[Short | String]("70000"),
       // Only Short reads a number, so only its error is reported.
-      Seq(ParseError("$", "is out of range for Short", Some("70000")))
+      Seq(ParseError("$", "expected Short, got 70000 (out of range)", Some("70000")))
     )
     assertEquals(
       errors["a" | "b"]("\"c\""),
-      Seq(ParseError("$", "should be literal value 'a' or 'b'", Some("c")))
+      Seq(ParseError("$", "expected \"a\" or \"b\", got \"c\"", Some("\"c\"")))
     )
   }
 
@@ -103,10 +103,10 @@ class UnionSuite extends munit.FunSuite {
     assertEquals(
       missing.errors,
       Seq(
-        ParseError("$.x.x.a", "is missing"),
-        ParseError("$.x.x.b", "is missing"),
-        ParseError("$.x.a", "is missing"),
-        ParseError("$.x.b", "is missing")
+        ParseError("$.x.x.a", "missing"),
+        ParseError("$.x.x.b", "missing"),
+        ParseError("$.x.a", "missing"),
+        ParseError("$.x.b", "missing")
       )
     )
   }
@@ -117,7 +117,7 @@ class UnionSuite extends munit.FunSuite {
     val error = intercept[ParsingException]("""{"inner":{"v":1.5}}""".parseJson[Outer])
     assertEquals(
       error.errors.map(_.msg),
-      Seq("should be Int but it is a decimal number")
+      Seq("expected Int, got 1.5")
     )
   }
 
@@ -129,7 +129,7 @@ class UnionSuite extends munit.FunSuite {
   }
 
   test("do not use fallback to hide duplicate keys or malformed JSON") {
-    interceptMessage[TupsonException]("Duplicate JSON key at '$.id'") {
+    interceptMessage[TupsonException]("$.id: duplicate key") {
       """{"id":1,"id":2,"name":"backup"}""".parseJson[First | Second]
     }
     interceptInvalidJson {

@@ -38,7 +38,7 @@ An unknown discriminator value is reported like any other parse error:
 
 ```scala
 """{"@type":"Triangle"}""".parseJson[Shape]
-// ParsingException: Key '$.@type' with value '"Triangle"' should be one of 'Circle', 'Rectangle', 'Point'
+// ParsingException: $.@type: expected one of "Circle", "Rectangle", "Point", got "Triangle"
 ```
 
 ## Nested sealed types
@@ -125,7 +125,7 @@ enum Notification derives JsonRW {
 
   try """{"@type":"Triangle"}""".parseJson[Shape]
   catch { case e: ParsingException => println(e.getMessage) }
-  // Key '$.@type' with value '"Triangle"' should be one of 'Circle', 'Rectangle', 'Point'
+  // $.@type: expected one of "Circle", "Rectangle", "Point", got "Triangle"
 }
 ```
 <!-- example:end -->

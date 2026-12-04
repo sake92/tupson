@@ -687,7 +687,7 @@ private[tupson] object JsonRWProduct {
       codec.default match {
         case Some(default) => default
         case None          =>
-          ctx.withField(key)(ctx.fail("is missing"))
+          ctx.withField(key)(ctx.fail("missing"))
           null.asInstanceOf[F]
       }
 

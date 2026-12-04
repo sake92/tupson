@@ -43,7 +43,7 @@ private[tupson] object JsonRWNamedTuple {
         }
         var index = 0
         while index < names.length && !ctx.errorLimitReached do {
-          if !seen(index) then ctx.withField(names(index))(ctx.fail("is missing"))
+          if !seen(index) then ctx.withField(names(index))(ctx.fail("missing"))
           index = index + 1
         }
         if ctx.errorCount == before then Tuple.fromArray(values).asInstanceOf[A]

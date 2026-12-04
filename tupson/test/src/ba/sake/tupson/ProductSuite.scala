@@ -38,9 +38,9 @@ class ProductSuite extends munit.FunSuite {
     assertEquals(
       error.errors,
       Seq(
-        ParseError("$.retries", "should be Int but it is Boolean", Some("false")),
-        ParseError("$.email", "should be String but it is Number", Some("1")),
-        ParseError("$.name", "is missing")
+        ParseError("$.retries", "expected Int, got false", Some("false")),
+        ParseError("$.email", "expected String, got 1", Some("1")),
+        ParseError("$.name", "missing")
       )
     )
     val syntax = intercept[TupsonException]("""{"name":"backup","ignored":[1,]}""".parseJson[Job])
@@ -64,14 +64,14 @@ class ProductSuite extends munit.FunSuite {
     val error = intercept[ParsingException] {
       """{"email":"ada"}""".parseJson[Contact]
     }
-    assertEquals(error.errors, Seq(ParseError("$.email", "must contain @", Some("\"ada\""))))
+    assertEquals(error.errors, Seq(ParseError("$.email", "must contain @, got \"ada\"", Some("\"ada\""))))
   }
 
   test("default an absent list field and reject explicit null") {
     assertEquals("{}".parseJson[Batch], Batch(Nil))
     assertEquals("""{"items":[1,2]}""".parseJson[Batch], Batch(List(1, 2)))
     val error = intercept[ParsingException]("""{"items":null}""".parseJson[Batch])
-    assertEquals(error.errors, Seq(ParseError("$.items", "should be List but it is Null", Some("null"))))
+    assertEquals(error.errors, Seq(ParseError("$.items", "expected List, got null", Some("null"))))
   }
 
   test("skip product fields after reaching the document error limit") {
@@ -81,13 +81,13 @@ class ProductSuite extends munit.FunSuite {
     assertEquals(error.errors.map(_.path), (0 until 10).map(index => s"$$.batch.items[$index]"))
 
     val duplicate = s"""{"batch":{"items":$invalid},"name":"a","name":"b"}"""
-    interceptMessage[TupsonException]("Duplicate JSON key at '$.name'") {
+    interceptMessage[TupsonException]("$.name: duplicate key") {
       duplicate.parseJson[CappedProduct]
     }
   }
 
   test("reject repeated product fields") {
-    interceptMessage[TupsonException]("Duplicate JSON key at '$.name'") {
+    interceptMessage[TupsonException]("$.name: duplicate key") {
       """{"name":"backup","name":"backup"}""".parseJson[Job]
     }
   }
@@ -135,7 +135,7 @@ class ProductSuite extends munit.FunSuite {
     }
     assertEquals(
       ex1.errors,
-      Seq(ParseError("$.integer", "is missing", None))
+      Seq(ParseError("$.integer", "missing", None))
     )
 
     intercept[TupsonException] {
@@ -148,8 +148,8 @@ class ProductSuite extends munit.FunSuite {
     assertEquals(
       ex2.errors,
       Seq(
-        ParseError("$.str", "should be String but it is Number", Some("123")),
-        ParseError("$.integer", "is missing", None)
+        ParseError("$.str", "expected String, got 123", Some("123")),
+        ParseError("$.integer", "missing", None)
       )
     )
 
@@ -159,8 +159,8 @@ class ProductSuite extends munit.FunSuite {
     assertEquals(
       ex3.errors,
       Seq(
-        ParseError("$.c1.str", "should be String but it is Number", Some("123")),
-        ParseError("$.c1.integer", "is missing", None)
+        ParseError("$.c1.str", "expected String, got 123", Some("123")),
+        ParseError("$.c1.integer", "missing", None)
       )
     )
   }

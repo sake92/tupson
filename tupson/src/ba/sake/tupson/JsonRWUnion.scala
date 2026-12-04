@@ -35,7 +35,7 @@ private[tupson] object JsonRWUnion {
   }
 
   object UnionCodec {
-    private val ShouldBe = """should be (.+?)( but it is .+)?""".r
+    private val Expected = """expected (.+?)(, got .+)?""".r
 
     /** One error when both alternatives rejected the value at the same path, otherwise all of them. */
     def merge(left: Vector[ParseError], right: Vector[ParseError]): Vector[ParseError] =
@@ -47,13 +47,12 @@ private[tupson] object JsonRWUnion {
         case _ => left ++ right.filterNot(left.contains)
       }
 
-    // "should be Int but it is Boolean" + "should be String but it is Boolean"
-    // -> "should be Int or String but it is Boolean";
-    // "should be literal value 'a'" + "should be literal value 'b'" -> "should be literal value 'a' or 'b'"
+    // "expected Int, got true" + "expected String, got true" -> "expected Int or String, got true";
+    // "expected "a", got "c"" + "expected "b", got "c"" -> "expected "a" or "b", got "c""
     private def mergeMessages(left: String, right: String): String = (left, right) match {
-      case (ShouldBe(l, actual), ShouldBe(r, other)) if actual == other =>
+      case (Expected(l, got), Expected(r, other)) if got == other =>
         val expected = (l.split(" or ") ++ r.drop(sharedWords(l, r)).split(" or ")).distinct.mkString(" or ")
-        s"should be $expected${Option(actual).getOrElse("")}"
+        s"expected $expected${Option(got).getOrElse("")}"
       case _ => (left.split(", or ") ++ right.split(", or ")).distinct.mkString(", or ")
     }
 

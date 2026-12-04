@@ -22,7 +22,7 @@ class PatchSuite extends munit.FunSuite {
 
   test("reject null for nonnullable fields and Keep outside a product field") {
     val error = intercept[ParsingException]("""{"name":null}""".parseJson[UserPatch])
-    assertEquals(error.errors, Seq(ParseError("$.name", "should be String but it is Null", Some("null"))))
+    assertEquals(error.errors, Seq(ParseError("$.name", "expected String, got null", Some("null"))))
 
     val set: Patch[Int] = Set(42)
     assertEquals("42".parseJson[Patch[Int]], set)

@@ -37,21 +37,20 @@ extension [A](values: IterableOnce[A])
 /* exceptions */
 sealed class TupsonException private[tupson] (msg: String, cause: Throwable = null) extends Exception(msg, cause)
 
-private[tupson] final class DuplicateKeyException(path: String)
-    extends TupsonException(s"Duplicate JSON key at '$path'")
+private[tupson] final class DuplicateKeyException(path: String) extends TupsonException(s"$path: duplicate key")
 
 final class ParsingException private[tupson] (val errors: Seq[ParseError])
     extends TupsonException(errors.map(_.text).mkString("; "))
 
+/** One problem in a parsed document: where (`path`, like `$.items[2].name`), what (`msg`, like `expected Int, got
+  * "30"`), and the JSON value found there, if any.
+  */
 case class ParseError(
     path: String,
     msg: String,
     value: Option[Any] = None
 ) {
-  def text: String = value match {
-    case Some(v) => s"Key '$path' with value '$v' $msg"
-    case None    => s"Key '$path' $msg"
-  }
+  def text: String = s"$path: $msg"
 }
 
 /* annotations */

@@ -47,7 +47,7 @@ If the JSON is valid but doesn't match the type, Tupson reports as many specific
 instead of stopping at the first one:
 ```scala
 """{ "bln":123 }""".parseJson[MyData]
-// ParsingException: Key '$.bln' with value '123' should be Boolean but it is Number; Key '$.int' is missing; Key '$.s' is missing
+// ParsingException: $.bln: expected Boolean, got 123; $.int: missing; $.s: missing
 ```
 
 At most 10 errors are collected per document, so a huge bad input doesn't produce a huge exception.  
@@ -57,7 +57,8 @@ A key that appears twice in the same object is always rejected.
 
 You can catch `ParsingException` to collect the errors.  
 This exception contains `errors: Seq[ParseError]`, the errors that happened while parsing.  
-Every `ParseError` contains a [JSONPath](https://www.ietf.org/archive/id/draft-goessner-dispatch-jsonpath-00.html#name-jsonpath-examples) path to the field which has errors in it.
+Every `ParseError(path, msg, value)` has a [JSONPath](https://www.ietf.org/archive/id/draft-goessner-dispatch-jsonpath-00.html#name-jsonpath-examples) path to the field which has errors in it,
+the problem, and the JSON value found there, if any.
 
 ```scala
 try {
@@ -66,9 +67,9 @@ try {
   case pe: ParsingException =>
     println(pe.errors.mkString("\n"))
 }
-// ParseError($.bln,should be Boolean but it is Number,Some(123))
-// ParseError($.int,is missing,None)
-// ParseError($.s,is missing,None)
+// ParseError($.bln,expected Boolean, got 123,Some(123))
+// ParseError($.int,missing,None)
+// ParseError($.s,missing,None)
 ```
 
 That makes it easy to map errors to form fields, or return them in an API response.
