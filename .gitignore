@@ -12,6 +12,7 @@ target/
 out/
 
 _site/
+_preview/
 .flatmark-cache
 
 docs/superpowers/plans/
