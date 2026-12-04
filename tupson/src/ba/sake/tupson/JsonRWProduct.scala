@@ -624,12 +624,15 @@ private[tupson] object JsonRWProduct {
           $out.writeVal($value)
         }
       }
-      val members = discriminator.toList ::: writes
-      val ordered = if sorted then members.sortBy(_._1) else members
+      // The discriminator always comes first, also in sorted output: readers that need it first (streaming ones,
+      // jsoniter-scala's by default) can read anything Tupson writes. Sorting orders the keys after it.
+      val ordered = discriminator.toList ::: (if sorted then writes.sortBy(_._1) else writes)
       def output(members: List[(String, Expr[Unit])]): Expr[Unit] =
         Expr.block(
           members.flatMap { (name, write) =>
-            extra.toList.map(rest => '{ $rest.writeBefore(${ Expr(name) }) }) :+ write
+            // @other keys go in sorted order between the fields, never before the discriminator.
+            val isTag = discriminator.exists(_._1 == name)
+            extra.toList.filterNot(_ => isTag).map(rest => '{ $rest.writeBefore(${ Expr(name) }) }) :+ write
           },
           '{ () }
         )

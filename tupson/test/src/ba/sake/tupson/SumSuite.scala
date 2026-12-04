@@ -18,10 +18,10 @@ class SumSuite extends munit.FunSuite {
     assertEquals(deleted.toJson(), """{"@type":"Deleted","id":42}""")
   }
 
-  test("write tagged fields directly and sort the tag with the other keys") {
+  test("write the tag first, also when sorting the other keys") {
     val value: Event = Created("backup", 42)
     assertEquals(value.toJson(), """{"@type":"Created","name":"backup","!id":42}""")
-    assertEquals(value.toJson(sort = true), """{"!id":42,"@type":"Created","name":"backup"}""")
+    assertEquals(value.toJson(sort = true), """{"@type":"Created","!id":42,"name":"backup"}""")
   }
 
   test("round-trip a case object as a tag-only object") {
@@ -86,7 +86,7 @@ class SumSuite extends munit.FunSuite {
     assertEquals(first.parseJson[Command], value)
     assertEquals(last.parseJson[Command], value)
     assertEquals(value.toJson(), first)
-    assertEquals(value.toJson(sort = true), last)
+    assertEquals(value.toJson(sort = true), first)
 
     val missing = intercept[ParsingException]("""{"@type":"Start","job":"backup"}""".parseJson[Command])
     assertEquals(missing.errors, Seq(ParseError("$.kind", "is missing")))

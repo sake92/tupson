@@ -85,7 +85,10 @@ class ObjectAnnotationsSuite extends munit.FunSuite {
     val json = """{"extra":null,"city name":"Sarajevo","kind":"Created"}"""
     val expected: Event = Created(Location("Sarajevo"), Map("extra" -> Json.Null))
     assertEquals(json.parseJson[Event], expected)
-    assertEquals(expected.toJson(sort = true), """{"city name":"Sarajevo","extra":null,"kind":"Created"}""")
+    // The tag comes first, also when sorting; extra keys that sort before it follow it.
+    assertEquals(expected.toJson(sort = true), """{"kind":"Created","city name":"Sarajevo","extra":null}""")
+    val early: Event = Created(Location("Sarajevo"), Map("aaa" -> Json.Num("1"), "zzz" -> Json.Num("2")))
+    assertEquals(early.toJson(sort = true), """{"kind":"Created","aaa":1,"city name":"Sarajevo","zzz":2}""")
     val collision: Event = Created(Location("Sarajevo"), Map("kind" -> Json.Null))
     interceptMessage[TupsonException]("@other field conflicts with JSON key 'kind'")(collision.toJson())
   }

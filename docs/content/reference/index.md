@@ -21,7 +21,7 @@ import ba.sake.tupson.{*, given}
 
 | Call | What it does |
 | ---- | ------------ |
-| `value.toJson(spaces = 0, sort = false)` | write to a `String`; compact and in declaration order by default |
+| `value.toJson(spaces = 0, sort = false)` | write to a `String`; compact and in declaration order by default; `sort = true` sorts keys, after a sum type's discriminator |
 | `value.writeJson(out, spaces, sort)` | write UTF-8 to an `OutputStream` (flushed, not closed) |
 | `values.writeJsonArray(out)` / `values.writeJsonLines(out)` | [stream](/tutorials/streaming.html) a JSON array / NDJSON |
 | `string.parseJson[T]` | parse a `String`; also works on `Array[Byte]` and `InputStream` |
