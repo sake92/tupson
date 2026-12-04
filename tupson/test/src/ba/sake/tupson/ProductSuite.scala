@@ -64,7 +64,7 @@ class ProductSuite extends munit.FunSuite {
     val error = intercept[ParsingException] {
       """{"email":"ada"}""".parseJson[Contact]
     }
-    assertEquals(error.errors, Seq(ParseError("$.email", "must contain @")))
+    assertEquals(error.errors, Seq(ParseError("$.email", "must contain @", Some("\"ada\""))))
   }
 
   test("default an absent list field and reject explicit null") {

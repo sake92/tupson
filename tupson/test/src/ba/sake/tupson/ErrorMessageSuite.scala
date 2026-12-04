@@ -13,7 +13,10 @@ class ErrorMessageSuite extends munit.FunSuite {
     intercept[TupsonException](json.parseJson[A]).getMessage
 
   test("wrong JSON types name the path, the expected type and the found value") {
-    assertEquals(message[User]("""{"name":1,"age":1}"""), "Key '$.name' with value '1' should be String but it is Number")
+    assertEquals(
+      message[User]("""{"name":1,"age":1}"""),
+      "Key '$.name' with value '1' should be String but it is Number"
+    )
     assertEquals(
       message[User]("""{"name":"a","age":"1"}"""),
       """Key '$.age' with value '"1"' should be Int but it is String"""
@@ -130,6 +133,59 @@ class ErrorMessageSuite extends munit.FunSuite {
     )
   }
 
+  test("custom types: emap shows the value, bimap reports exceptions, withName and withExample describe the type") {
+    assertEquals(message[Email]("\"amira\""), """Key '$' with value '"amira"' must contain @""")
+    assertEquals(
+      message[Port]("70000"),
+      "Key '$' with value '70000' is invalid: requirement failed: should be a port number"
+    )
+    assertEquals(
+      message[Email]("42"),
+      "Key '$' with value '42' should be Email, like 'amira@example.com', but it is Number"
+    )
+    assertEquals(message[Port]("\"80\""), """Key '$' with value '"80"' should be Port but it is String""")
+    // Errors in custom types are collected with the other errors, at their paths.
+    assertEquals(
+      message[Contact]("""{"email":"amira","port":0}"""),
+      """Key '$.email' with value '"amira"' must contain @; """ +
+        "Key '$.port' with value '0' is invalid: requirement failed: should be a port number"
+    )
+    assertEquals(
+      """{"email":"amira@example.com","port":80}""".parseJson[Contact],
+      Contact(Email("amira@example.com"), Port(80))
+    )
+  }
+
+  test("withExample alone keeps the source type's name, and the last call wins") {
+    val email = JsonRW[String].withExample("amira@example.com")
+    assertEquals(
+      intercept[ParsingException]("42".parseJson[String](using email)).getMessage,
+      "Key '$' with value '42' should be String, like 'amira@example.com', but it is Number"
+    )
+    // An example replaces the one a built-in codec has.
+    val day = JsonRW[java.time.LocalDate].withExample("2026-12-31")
+    assertEquals(
+      intercept[ParsingException]("1".parseJson[java.time.LocalDate](using day)).getMessage,
+      "Key '$' with value '1' should be LocalDate, like '2026-12-31', but it is Number"
+    )
+    val renamed = JsonRW[String].withName("Email").withExample("a@b.c").withName("Login")
+    assertEquals(
+      intercept[ParsingException]("true".parseJson[String](using renamed)).getMessage,
+      "Key '$' with value 'true' should be Login, like 'a@b.c', but it is Boolean"
+    )
+    // Any codec: a derived product, and the value still parses through it.
+    val contact = summon[JsonRW[Contact]].withName("Contact")
+    assertEquals(
+      intercept[ParsingException]("[]".parseJson[Contact](using contact)).getMessage,
+      "Key '$' should be Contact but it is Array"
+    )
+    assertEquals(
+      """{"email":"a@b.c","port":1}""".parseJson[Contact](using contact),
+      Contact(Email("a@b.c"), Port(1))
+    )
+    assertEquals(Contact(Email("a@b.c"), Port(1)).toJson()(using contact), """{"email":"a@b.c","port":1}""")
+  }
+
   test("invalid JSON shows the byte and the input around it") {
     assertEquals(
       message[User]("""{"name":"a","age":1,}"""),
@@ -187,6 +243,20 @@ class ErrorMessageSuite extends munit.FunSuite {
 }
 
 object ErrorMessageSuite {
+  case class Email(value: String)
+  object Email {
+    given JsonRW[Email] = JsonRW[String]
+      .emap(value => if value.contains('@') then Right(Email(value)) else Left("must contain @"))(_.value)
+      .withName("Email")
+      .withExample("amira@example.com")
+  }
+  case class Port(value: Int) {
+    require(value > 0 && value < 65536, "should be a port number")
+  }
+  object Port {
+    given JsonRW[Port] = JsonRW[Int].bimap(Port(_))(_.value).withName("Port")
+  }
+  case class Contact(email: Email, port: Port) derives JsonRW
   case class User(name: String, age: Int) derives JsonRW
   case class Profile(name: String, nick: Option[String]) derives JsonRW
   case class Settings(role: String = "user", tags: List[String] = Nil) derives JsonRW

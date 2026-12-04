@@ -27,6 +27,7 @@ import ba.sake.tupson.{*, given}
 | `string.parseJson[T]` | parse a `String`; also works on `Array[Byte]` and `InputStream` |
 | `in.parseJsonArray[T]` / `in.parseJsonLines[T]` | lazily [stream](/tutorials/streaming.html) values from an `InputStream` |
 | `JsonRW[A].bimap(...)(...)` / `.emap(...)(...)` | build a [custom codec](/howtos/plain-classes.html) from an existing one |
+| `codec.withName("Email")` / `.withExample("amira@example.com")` | name the type, and show an example, in [wrong-type errors](/howtos/plain-classes.html) |
 
 ## Built-in types
 

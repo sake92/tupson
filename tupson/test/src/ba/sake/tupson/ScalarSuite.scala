@@ -96,7 +96,10 @@ class ScalarSuite extends munit.FunSuite {
     compare[UUID]("\"2d931510-d99f-494a-8c67-87feb05e1594\"")
     compare[URI]("\"https://example.com/a%20b?c=d\"")
     val badUuid = intercept[ParsingException]("\"bad-uuid\"".parseJson[UUID])
-    assertEquals(badUuid.errors, Seq(ParseError("$", "should be a valid UUID, like '123e4567-e89b-12d3-a456-426614174000'", Some("\"bad-uuid\""))))
+    assertEquals(
+      badUuid.errors,
+      Seq(ParseError("$", "should be a valid UUID, like '123e4567-e89b-12d3-a456-426614174000'", Some("\"bad-uuid\"")))
+    )
     val mismatch = intercept[ParsingException]("123".parseJson[URI])
     assertEquals(mismatch.errors, Seq(ParseError("$", "should be URI but it is Number", Some("123"))))
   }
@@ -256,7 +259,7 @@ class ScalarSuite extends munit.FunSuite {
     assertEquals(value.toJson()(using email).parseJson[Email](using email), value)
 
     val invalid = intercept[ParsingException]("\"ada\"".parseJson[Email](using email))
-    assertEquals(invalid.errors, Seq(ParseError("$", "must contain @")))
+    assertEquals(invalid.errors, Seq(ParseError("$", "must contain @", Some("\"ada\""))))
     val mismatch = intercept[ParsingException]("42".parseJson[Email](using email))
     assertEquals(mismatch.errors.map(_.msg), Seq("should be String but it is Number"))
   }

@@ -9,6 +9,7 @@ import java.time.{OffsetDateTime, OffsetTime, ZoneId, ZoneOffset, ZonedDateTime}
 import java.util.UUID
 import scala.collection.mutable.HashSet
 import scala.deriving.Mirror
+import scala.util.control.NonFatal
 import scala.NamedTuple.AnyNamedTuple
 import scala.reflect.ClassTag
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonWriter}
@@ -24,20 +25,53 @@ abstract class JsonRW[A] private[tupson] () {
   private val sortedWriter = new TupsonWriter(this, sort = true)
   private val unsortedWriter = new TupsonWriter(this, sort = false)
 
+  /** Converts in both directions. An exception thrown by `read`, like a constructor's `require`, is reported as an
+    * error at the value's path, with the exception's message; use [[emap]] to choose the message.
+    */
   final def bimap[B](read: A => B)(write: B => A): JsonRW[B] =
-    mapped((value, _) => read(value), write)
+    mapped(
+      (value, ctx) =>
+        try read(value)
+        catch {
+          case NonFatal(error) =>
+            val reason = Option(error.getMessage).getOrElse(error.getClass.getSimpleName)
+            ctx.fail(s"is invalid: $reason", Some(shown(value)))
+            null.asInstanceOf[B]
+        },
+      write
+    )
 
+  /** Converts in both directions; a `Left(message)` from `read` is reported as an error at the value's path. */
   final def emap[B](read: A => Either[String, B])(write: B => A): JsonRW[B] =
     mapped(
       (value, ctx) =>
         read(value) match {
           case Right(result) => result
           case Left(message) =>
-            ctx.fail(message)
+            ctx.fail(message, Some(shown(value)))
             null.asInstanceOf[B]
         },
       write
     )
+
+  /** This codec, naming `name` as the expected type when the JSON has the wrong type: "should be Email but it is
+    * Number", instead of the type it was mapped from. Works on any codec.
+    */
+  final def withName(name: String): JsonRW[A] = this match {
+    case described: DescribedCodec[A @unchecked] => DescribedCodec(described.inner, name, described.exampleText)
+    case _                                       => DescribedCodec(this, name, null)
+  }
+
+  /** This codec, showing `example` when the JSON has the wrong type: "should be Email, like 'amira@example.com', but
+    * it is Number". Give it as it appears inside the JSON, without quotes. Works on any codec.
+    */
+  final def withExample(example: String): JsonRW[A] = this match {
+    case described: DescribedCodec[A @unchecked] => DescribedCodec(described.inner, described.name, example)
+    case _                                       => DescribedCodec(this, null, example)
+  }
+
+  /** `value` as JSON, for error messages. */
+  private def shown(value: A): String = renderJson(value, 0, sort = false).take(100)
 
   private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A
   private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit
@@ -409,4 +443,43 @@ private[tupson] trait LowPriorityJsonRWInstances {
 
   inline given [A <: AnyNamedTuple](using A <:< AnyNamedTuple): JsonRW[A] =
     JsonRWNamedTuple.derived[A]
+}
+
+/** A codec with a name and an example for wrong-type errors; see JsonRW.withName and JsonRW.withExample. Either may be
+  * null.
+  */
+private[tupson] final class DescribedCodec[A](val inner: JsonRW[A], val name: String, val exampleText: String)
+    extends JsonRW[A] {
+  override private[tupson] def kinds: Int = inner.kinds
+  override private[tupson] def example: String = if exampleText != null then exampleText else inner.example
+  override private[tupson] def default: Option[A] = inner.default
+  override private[tupson] def shouldWriteField(value: A): Boolean = inner.shouldWriteField(value)
+
+  private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = {
+    val token = in.nextToken()
+    in.rollbackToken()
+    if (JsonKinds.of(token) & kinds) != 0 then inner.decode(in, ctx)
+    else if name != null then {
+      TupsonReader.mismatch(in, ctx, token, name, example)
+      null.asInstanceOf[A]
+    } else {
+      // No name: keep the one the inner codec reports, and put this example in its message.
+      val before = ctx.errorCount
+      val value = inner.decode(in, ctx)
+      ctx.replaceErrorsAfter(before)(_.map { error =>
+        error.msg match {
+          case DescribedCodec.WrongType(expected, _, actual) =>
+            error.copy(msg = s"should be $expected, like '$exampleText', but it is $actual")
+          case _ => error
+        }
+      })
+      value
+    }
+  }
+
+  private[tupson] def encode(value: A, out: JsonWriter, state: EncodeState): Unit = inner.encode(value, out, state)
+}
+
+private[tupson] object DescribedCodec {
+  private val WrongType = """should be (.+?)(, like '.*',)? but it is (.+)""".r
 }

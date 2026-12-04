@@ -11,9 +11,12 @@ A "normal" class like `class Money(val amount: Long, val currency: String)` has 
 
 Instead, take a codec Tupson already has and **map** it:
 
-- `bimap(read)(write)` converts in both directions. Use it when every value of the source type is valid.
-- `emap(read)(write)` is the same, but `read` returns `Either[String, B]`. A `Left(message)` becomes a normal
-  path-aware `ParseError`, so validation errors are collected together with other field errors.
+- `bimap(read)(write)` converts in both directions. If `read` throws, for example a constructor's `require`, the
+  exception's message becomes a normal path-aware `ParseError`.
+- `emap(read)(write)` is the same, but `read` returns `Either[String, B]`, so you choose the message: a
+  `Left(message)` becomes the `ParseError`.
+
+Either way, the errors are collected together with other field errors, and show the value that failed.
 
 Put the `given` in the companion object, so it's found without any import.
 
@@ -51,11 +54,20 @@ Map a scalar codec to write a wrapper type as a bare value, with validation:
 case class Email(value: String)
 
 object Email {
-  given JsonRW[Email] = JsonRW[String].emap { value =>
-    if value.contains('@') then Right(Email(value)) else Left("must contain @")
-  }(_.value)
+  given JsonRW[Email] = JsonRW[String]
+    .emap(value => if value.contains('@') then Right(Email(value)) else Left("must contain @"))(_.value)
+    .withName("Email")
+    .withExample("amira@example.com")
 }
+
+"\"amira\"".parseJson[Email]
+// ParsingException: Key '$' with value '"amira"' must contain @
+"42".parseJson[Email]
+// ParsingException: Key '$' with value '42' should be Email, like 'amira@example.com', but it is Number
 ```
+
+`withName` and `withExample` are optional, and work on any codec. They describe the type in errors where the JSON has
+the wrong type; without them, those errors name the type you mapped from (`should be String but it is Number`).
 
 The same works for opaque types and Scala 2-style value classes.
 

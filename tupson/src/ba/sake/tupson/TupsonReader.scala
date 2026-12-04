@@ -337,7 +337,7 @@ private[tupson] object TupsonReader {
     }
   }
 
-  private def mismatch(in: JsonReader, ctx: DecodeContext, token: Byte, expected: String, example: String): Unit = {
+  def mismatch(in: JsonReader, ctx: DecodeContext, token: Byte, expected: String, example: String): Unit = {
     val (actual, value) = token match {
       case '"'       => ("String", Some(in.readString(null).toJson().take(100)))
       case 't' | 'f' => ("Boolean", Some(in.readBoolean().toString))
