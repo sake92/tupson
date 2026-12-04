@@ -11,6 +11,8 @@ jobs:
   test:
     name: test
     runs-on: ubuntu-latest
+    # Tests normally take ~4 minutes (longer on a cold cache); fail instead of hanging on stuck dependency downloads.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -49,6 +51,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
+    # Snapshot publishing normally takes ~2 minutes; fail instead of hanging on stuck dependency downloads.
+    timeout-minutes: 30
     # Queue snapshot publishes so an older commit can't overwrite a newer one mid-flight.
     concurrency:
       group: publish-snapshots
