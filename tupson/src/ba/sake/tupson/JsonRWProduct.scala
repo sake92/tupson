@@ -5,7 +5,7 @@ import scala.collection.mutable
 import scala.quoted.*
 import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonWriter}
 import TupsonReader.DecodeContext
-import TupsonWriter.{EncodeState, nested, sort}
+import TupsonWriter.{EncodeState, dropNone, nested, sort}
 
 private[tupson] object JsonRWProduct {
   inline def derived[A]: JsonRW[A] = ${ derive[A] }
@@ -31,7 +31,9 @@ private[tupson] object JsonRWProduct {
         tpe: TypeRepr,
         default: Option[Term],
         kind: FieldKind,
-        aliases: List[String]
+        aliases: List[String],
+        // Inside a @flatten field with a default: leaving it out could make the whole flattened value its default.
+        inDefaultedFlatten: Boolean = false
     ) {
       def name: String = path.last.name
 
@@ -158,11 +160,11 @@ private[tupson] object JsonRWProduct {
       case None    => describe(model, Nil, Set.empty)
     }
 
-    def wireFields(product: Product): List[Field] =
+    def wireFields(product: Product, inDefaultedFlatten: Boolean = false): List[Field] =
       product.fields.flatMap { field =>
         field.kind match {
-          case Value(_)      => List(field)
-          case Flatten(next) => wireFields(next)
+          case Value(_)      => List(field.copy(inDefaultedFlatten = inDefaultedFlatten))
+          case Flatten(next) => wireFields(next, inDefaultedFlatten || field.default.nonEmpty)
           case Other         => Nil
         }
       }
@@ -626,11 +628,22 @@ private[tupson] object JsonRWProduct {
             val key = Expr(field.name)
             val codec = codecs(field.path).asExprOf[JsonRW[f]]
             val member = field.path.foldLeft(value.asTerm)(Select(_, _)).asExprOf[f]
+            // dropNone leaves a None out only if a missing key reads back as None: through the field's default, or
+            // without one, the codec's.
+            val missingIsNone: Expr[Boolean] =
+              if field.inDefaultedFlatten then '{ false }
+              else
+                field.default match {
+                  case Some(default) => '{ $codec.isNone(${ default.asExprOf[f] }) }
+                  case None          => '{ $codec.default.exists($codec.isNone) }
+                }
             // Inline, so each field has its own call sites for the JIT to profile and inline.
             val write = '{
               val fieldCodec = $codec
               val fieldValue = $member
-              if fieldCodec.shouldWriteField(fieldValue) then {
+              if fieldCodec.shouldWriteField(fieldValue) &&
+                !($children.dropNone && fieldCodec.isNone(fieldValue) && $missingIsNone)
+              then {
                 $out.writeKey($key)
                 fieldCodec.encode(fieldValue, $out, $children)
               }

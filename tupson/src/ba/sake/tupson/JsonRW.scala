@@ -22,8 +22,8 @@ import TupsonWriter.{EncodeState, nested}
   */
 abstract class JsonRW[A] private[tupson] () {
   private val reader = new TupsonReader(this)
-  private val sortedWriter = new TupsonWriter(this, sort = true)
-  private val unsortedWriter = new TupsonWriter(this, sort = false)
+  private val sortedWriter = new TupsonWriter(this, EncodeState(sort = true))
+  private val unsortedWriter = new TupsonWriter(this, EncodeState(sort = false))
 
   /** Converts in both directions. An exception thrown by `read`, like a constructor's `require`, is reported as an
     * error at the value's path, with the exception's message ("requirement failed: ..., got 0"); use [[emap]] to choose
@@ -84,18 +84,23 @@ abstract class JsonRW[A] private[tupson] () {
   private[tupson] def example: String = null
   private[tupson] def shouldWriteField(value: A): Boolean = true
 
+  /** Whether `value` is an empty Option, which `dropNone` leaves out of case classes. */
+  private[tupson] def isNone(value: A): Boolean = false
+
   private[tupson] def readJson(json: String): A = reader.read(json)
   private[tupson] def readJson(json: Array[Byte]): A = reader.read(json)
   private[tupson] def readJson(in: InputStream): A = reader.read(in)
 
-  private[tupson] def renderJson(value: A, spaces: Int, sort: Boolean): String =
-    writer(sort).render(value, spaces)
+  private[tupson] def renderJson(value: A, spaces: Int, sort: Boolean, dropNone: Boolean = false): String =
+    writer(sort, dropNone).render(value, spaces)
 
-  private[tupson] def writeTo(value: A, out: OutputStream, spaces: Int, sort: Boolean): Unit =
-    writer(sort).write(value, out, spaces)
+  private[tupson] def writeTo(value: A, out: OutputStream, spaces: Int, sort: Boolean, dropNone: Boolean): Unit =
+    writer(sort, dropNone).write(value, out, spaces)
 
-  private def writer(sort: Boolean): TupsonWriter[A] =
-    if sort then sortedWriter else unsortedWriter
+  private def writer(sort: Boolean, dropNone: Boolean): TupsonWriter[A] =
+    if dropNone then new TupsonWriter(this, EncodeState(sort, dropNone))
+    else if sort then sortedWriter
+    else unsortedWriter
 
   private def mapped[B](read: (A, DecodeContext) => B, write: B => A): JsonRW[B] =
     new JsonRW[B] {
@@ -295,6 +300,8 @@ object JsonRW extends LowPriorityJsonRWInstances {
 
     override private[tupson] def default: Option[Option[A]] = Some(None)
 
+    override private[tupson] def isNone(value: Option[A]): Boolean = value.isEmpty
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): Option[A] = {
       if in.isNextToken('n') then in.readNullOrError(None, "expected null")
       else {
@@ -463,6 +470,7 @@ private[tupson] final class DescribedCodec[A](val inner: JsonRW[A], val name: St
   override private[tupson] def example: String = if exampleText != null then exampleText else inner.example
   override private[tupson] def default: Option[A] = inner.default
   override private[tupson] def shouldWriteField(value: A): Boolean = inner.shouldWriteField(value)
+  override private[tupson] def isNone(value: A): Boolean = inner.isNone(value)
 
   private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = {
     val token = in.nextToken()

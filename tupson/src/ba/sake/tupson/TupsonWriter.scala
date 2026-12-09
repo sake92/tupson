@@ -11,7 +11,8 @@ private[tupson] abstract class WriteOnlyCodec[A] extends JsonValueCodec[A] {
     throw new UnsupportedOperationException("write adapter")
 }
 
-private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) extends WriteOnlyCodec[A] {
+private[tupson] final class TupsonWriter[A](codec: JsonRW[A], state: TupsonWriter.EncodeState)
+    extends WriteOnlyCodec[A] {
   def render(value: A, spaces: Int): String =
     TupsonWriter.writing(writeToStringReentrant(value, config(spaces))(using this))
 
@@ -20,7 +21,7 @@ private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) ext
     out.flush()
   }
 
-  def encodeValue(value: A, out: JsonWriter): Unit = codec.encode(value, out, TupsonWriter.EncodeState(sort))
+  def encodeValue(value: A, out: JsonWriter): Unit = codec.encode(value, out, state)
 
   private def config(spaces: Int): WriterConfig =
     if spaces <= 0 then WriterConfig else WriterConfig.withIndentionStep(spaces)
@@ -28,23 +29,28 @@ private[tupson] final class TupsonWriter[A](codec: JsonRW[A], sort: Boolean) ext
 
 private[tupson] object TupsonWriter {
 
-  /** What a codec needs while writing: the sort flag (bit 0) and the nesting depth (the bits above it), packed in an
-    * Int so it stays primitive through the generated writers. A container passes `nested` to its children.
+  /** What a codec needs while writing: the sort flag (bit 0), the dropNone flag (bit 1) and the nesting depth (the bits
+    * above them), packed in an Int so it stays primitive through the generated writers. A container passes `nested` to
+    * its children.
     */
   opaque type EncodeState = Int
 
   object EncodeState {
-    inline def apply(sort: Boolean): EncodeState = if sort then 1 else 0
+    inline def apply(sort: Boolean, dropNone: Boolean = false): EncodeState =
+      (if sort then 1 else 0) | (if dropNone then 2 else 0)
   }
 
   // A container opened at this state would put its children past TupsonReader.maxDepth.
-  private final val tooDeepState = TupsonReader.maxDepth << 1
+  private final val tooDeepState = TupsonReader.maxDepth << 2
 
   extension (state: EncodeState) {
     inline def sort: Boolean = (state & 1) != 0
 
+    /** Whether case class fields that are None, and would read back as None when missing, are left out. */
+    inline def dropNone: Boolean = (state & 2) != 0
+
     /** The state for a container's children; fails past the nesting depth Tupson can read back. */
-    inline def nested: EncodeState = if state >= tooDeepState then nestingTooDeep() else state + 2
+    inline def nested: EncodeState = if state >= tooDeepState then nestingTooDeep() else state + 4
   }
 
   def nestingTooDeep(): Nothing =
@@ -133,10 +139,12 @@ private[tupson] object TupsonWriter {
       out: OutputStream,
       spaces: Int,
       sort: Boolean,
+      dropNone: Boolean,
       element: JsonRW[A]
   ): Unit = {
     val codec = new WriteOnlyCodec[Iterator[A]] {
-      def encodeValue(values: Iterator[A], out: JsonWriter): Unit = writeArray(values, out, EncodeState(sort), element)
+      def encodeValue(values: Iterator[A], out: JsonWriter): Unit =
+        writeArray(values, out, EncodeState(sort, dropNone), element)
     }
     writeToStream(values.iterator, out, streamConfig(spaces))(using codec)
     out.flush()
@@ -145,8 +153,14 @@ private[tupson] object TupsonWriter {
   /** NDJSON. A single jsoniter writer would put commas between top-level values, so each value gets its own writer pass
     * through the shared stream buffer, followed by a newline. The stream is flushed once at the end.
     */
-  def writeLines[A](values: IterableOnce[A], out: OutputStream, sort: Boolean, element: JsonRW[A]): Unit = {
-    val codec = new TupsonWriter(element, sort)
+  def writeLines[A](
+      values: IterableOnce[A],
+      out: OutputStream,
+      sort: Boolean,
+      dropNone: Boolean,
+      element: JsonRW[A]
+  ): Unit = {
+    val codec = new TupsonWriter(element, EncodeState(sort, dropNone))
     val it = values.iterator
     writing(withStreamBuffer { buf =>
       while it.hasNext do {

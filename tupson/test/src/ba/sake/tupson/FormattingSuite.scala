@@ -54,4 +54,42 @@ class FormattingSuite extends munit.FunSuite {
       CaseClass2("c2", CaseClass1("str", 123)).toJson(spaces = 0)
     )
   }
+
+  test("dropNone leaves out None fields that read back as None") {
+    import FormattingSuite.*
+    val empty = Contact("ada", None, None, Some(None), None, Inner(None), Wrapper(None))
+    assertEquals(
+      empty.toJson(),
+      """{"name":"ada","email":null,"phone":null,"nested":null,"port":null,"inner":{"note":null},"maybe":null}"""
+    )
+    // email and phone read back as None; a None port would read back as its default Some(8080), and the flattened
+    // maybe as its default Wrapper(Some(1)), so they stay. A Some(None) is written as null and kept.
+    val dropped = empty.toJson(dropNone = true)
+    assertEquals(dropped, """{"name":"ada","nested":null,"port":null,"inner":{},"maybe":null}""")
+    assertEquals(dropped.parseJson[Contact], empty.copy(nested = None))
+    assertEquals(empty.copy(nested = None).toJson(dropNone = true).parseJson[Contact], empty.copy(nested = None))
+    // Some values, sorting and named tuples are unaffected.
+    val full = Contact("ada", Some("a@b.c"), Some("1"), Some(Some(1)), Some(1), Inner(Some("x")), Wrapper(Some(2)))
+    assertEquals(full.toJson(dropNone = true), full.toJson())
+    assertEquals(empty.toJson(sort = true, dropNone = true), """{"inner":{},"maybe":null,"name":"ada","nested":null,"port":null}""")
+    assertEquals((a = None: Option[Int]).toJson(dropNone = true), """{"a":null}""")
+    // Streams and lines too.
+    val out = new java.io.ByteArrayOutputStream
+    List(Inner(None)).writeJsonLines(out, dropNone = true)
+    assertEquals(out.toString("UTF-8"), "{}\n")
+  }
+}
+
+object FormattingSuite {
+  case class Inner(note: Option[String]) derives JsonRW
+  case class Wrapper(maybe: Option[Int])
+  case class Contact(
+      name: String,
+      email: Option[String],
+      phone: Option[String] = None,
+      nested: Option[Option[Int]],
+      port: Option[Int] = Some(8080),
+      inner: Inner,
+      @flatten wrapper: Wrapper = Wrapper(Some(1))
+  ) derives JsonRW
 }

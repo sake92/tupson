@@ -38,5 +38,19 @@ case class Conf(host: Option[String], port: Option[Int] = Some(8080)) derives Js
 // Conf(None,None)
 ```
 
-When writing, `None` fields are written as `null`.  
-If you need to omit a key, or tell "missing" and "null" apart, use [`Patch`](/howtos/patch-requests.html).
+When writing, `None` fields are written as `null`. Pass `dropNone = true` to leave them out instead:
+
+```scala
+Conf(None, None).toJson()
+// {"host":null,"port":null}
+
+Conf(None, None).toJson(dropNone = true)
+// {"port":null}
+```
+
+A field is left out only if the missing key reads back as `None`: `port` stays, since it would read back as `Some(8080)`.
+The same holds for the fields of a [`@flatten`](/reference/object-annotations.html) parameter that has a default.
+`dropNone` applies to case class fields; named tuples always write every key, since they have no defaults.  
+`writeJson`, `writeJsonArray` and `writeJsonLines` take `dropNone` too.
+
+To tell "missing" and "null" apart, use [`Patch`](/howtos/patch-requests.html).
