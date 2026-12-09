@@ -10,9 +10,9 @@ permissions:
 
 jobs:
   build-and-deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: VirtusLab/scala-cli-setup@main
         with:
           jvm: temurin:21
@@ -24,7 +24,7 @@ jobs:
         run: |
             FLATMARK_VERSION=0.4.0
             curl -L https://github.com/sake92/flatmark/releases/download/v${FLATMARK_VERSION}/flatmark_${FLATMARK_VERSION}_amd64.deb -o flatmark.deb
-            sudo apt-get install -y ./flatmark.deb
+            sudo dpkg -i flatmark.deb
             flatmark build -i docs
       - name: Deploy
         uses: JamesIves/github-pages-deploy-action@v4
