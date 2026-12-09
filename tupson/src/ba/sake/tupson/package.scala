@@ -61,6 +61,12 @@ case class discriminator(name: String) extends StaticAnnotation
   */
 final case class aliases(names: String*) extends StaticAnnotation
 
+/** Marks the case of a sum type or simple enum that parses values with an unknown discriminator or name, e.g. ones
+  * added by a newer producer. At most one per sum type, nested sealed types included. A fallback case with a String
+  * field named like the discriminator reads the tag into it, and writes it back.
+  */
+final class fallback extends StaticAnnotation
+
 /** Inlines a nested case class's derived fields into the containing JSON object. */
 final class flatten extends StaticAnnotation
 

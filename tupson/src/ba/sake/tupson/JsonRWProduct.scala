@@ -13,7 +13,12 @@ private[tupson] object JsonRWProduct {
   private def derive[A: Type](using Quotes): Expr[JsonRW[A]] =
     derive[A](None)
 
-  def derive[A: Type](tag: Option[(String, String)])(using Quotes): Expr[JsonRW[A]] = {
+  /** `tag` is the discriminator key and value written first. `firstField` is a field written first instead, also when
+    * sorting: a `@fallback` case's field holding the discriminator.
+    */
+  def derive[A: Type](tag: Option[(String, String)], firstField: Option[String] = None)(using
+      Quotes
+  ): Expr[JsonRW[A]] = {
     import quotes.reflect.*
 
     sealed trait FieldKind
@@ -643,12 +648,13 @@ private[tupson] object JsonRWProduct {
       }
       // The discriminator always comes first, also in sorted output: readers that need it first (streaming ones,
       // jsoniter-scala's by default) can read anything Tupson writes. Sorting orders the keys after it.
-      val ordered = discriminator.toList ::: (if sorted then writes.sortBy(_._1) else writes)
+      val (first, rest) = (if sorted then writes.sortBy(_._1) else writes).partition(w => firstField.contains(w._1))
+      val ordered = discriminator.toList ::: first ::: rest
       def output(members: List[(String, Expr[Unit])]): Expr[Unit] =
         Expr.block(
           members.flatMap { (name, write) =>
             // @other keys go in sorted order between the fields, never before the discriminator.
-            val isTag = discriminator.exists(_._1 == name)
+            val isTag = discriminator.exists(_._1 == name) || firstField.contains(name)
             extra.toList.filterNot(_ => isTag).map(rest => '{ $rest.writeBefore(${ Expr(name) }) }) :+ write
           },
           '{ () }

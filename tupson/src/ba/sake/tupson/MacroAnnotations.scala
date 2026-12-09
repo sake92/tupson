@@ -5,6 +5,13 @@ import scala.quoted.*
 /** Reads Tupson's annotations at derivation time. */
 private[tupson] object MacroAnnotations {
 
+  /** Whether any of `symbols` is annotated with `@fallback`. */
+  def isFallback(using Quotes)(symbols: List[quotes.reflect.Symbol]): Boolean = {
+    import quotes.reflect.*
+    val annotation = TypeRepr.of[fallback].typeSymbol
+    symbols.exists(symbol => symbol != Symbol.noSymbol && symbol.hasAnnotation(annotation))
+  }
+
   /** The names in the first `@aliases` found on `symbols`, empty without one. `owner` names the annotated definition in
     * errors. They must be distinct string literals, at least one, none equal to `name`.
     */

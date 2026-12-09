@@ -508,6 +508,71 @@ class SumSuite extends munit.FunSuite {
     assert(nested.contains("@aliases has no effect on nested sealed type"), nested)
   }
 
+  test("parse unknown tags with the @fallback case, keeping the tag") {
+    val unknown = """{"z":1,"@type":"Renamed","name":"x"}""".parseJson[Hook]
+    assertEquals(unknown, UnknownHook("Renamed", Map("z" -> Json.Num("1"), "name" -> Json.Str("x"))))
+    // The tag field is written first, also when sorting.
+    assertEquals((unknown: Hook).toJson(), """{"@type":"Renamed","z":1,"name":"x"}""")
+    assertEquals((unknown: Hook).toJson(sort = true), """{"@type":"Renamed","name":"x","z":1}""")
+    // Known tags, and the fallback's own name, parse as usual.
+    assertEquals("""{"@type":"Pushed","ref":"main"}""".parseJson[Hook], Pushed("main"))
+    assertEquals("""{"@type":"UnknownHook"}""".parseJson[Hook], UnknownHook("UnknownHook", Map.empty))
+    // A missing or invalid tag is still an error.
+    val missing = intercept[ParsingException]("""{"ref":"main"}""".parseJson[Hook])
+    assertEquals(missing.errors, Seq(ParseError("$.@type", "missing")))
+    val invalid = intercept[ParsingException]("""{"@type":1}""".parseJson[Hook])
+    assertEquals(invalid.errors, Seq(ParseError("$.@type", "expected String, got 1", Some("1"))))
+  }
+
+  test("a @fallback case without a tag field writes its own name") {
+    assert("""{"@type":"Triangle","a":1}""".parseJson[Sign] eq OtherSign)
+    assertEquals((OtherSign: Sign).toJson(), """{"@type":"OtherSign"}""")
+    // A nested sealed type's fallback is also the outer type's.
+    assertEquals("""{"kind":"Mole","legs":4}""".parseJson[Creature], Unseen("", Map("legs" -> Json.Num("4"))))
+    assertEquals("""{"kind":"Owl","wings":2}""".parseJson[Creature], Owl(2))
+    // Errors inside the fallback case are reported as usual.
+    val error = intercept[ParsingException]("""{"kind":"Mole","note":1}""".parseJson[Creature])
+    assertEquals(error.errors, Seq(ParseError("$.note", "expected String, got 1", Some("1"))))
+  }
+
+  test("parse unknown simple enum names with the @fallback case") {
+    assertEquals("\"Purple\"".parseJson[Tint], Tint.Unknown)
+    assertEquals("\"Red\"".parseJson[Tint], Tint.Red)
+    assertEquals(Tint.Unknown.toJson(), "\"Unknown\"")
+    val notString = intercept[ParsingException]("1".parseJson[Tint])
+    assertEquals(notString.errors.map(_.msg), Seq("expected String, got 1"))
+  }
+
+  test("reject misplaced @fallback at derivation time") {
+    val two = compileErrors("""
+      sealed trait Outer derives JsonRW
+      @fallback case class A(x: Int) extends Outer
+      sealed trait Group extends Outer
+      @fallback case object B extends Group
+    """)
+    assert(two.contains("Only one @fallback case is allowed"), two)
+
+    val twoInEnum = compileErrors("""
+      enum Mode derives JsonRW:
+        @fallback case Fast
+        @fallback case Slow
+    """)
+    assert(twoInEnum.contains("Only one @fallback case is allowed"), twoInEnum)
+
+    val nested = compileErrors("""
+      sealed trait Outer derives JsonRW
+      @fallback sealed trait Group extends Outer
+      case class A(x: Int) extends Group
+    """)
+    assert(nested.contains("@fallback goes on a case, not on nested sealed type"), nested)
+
+    val tagType = compileErrors("""
+      sealed trait Outer derives JsonRW
+      @fallback case class Other(`@type`: Int) extends Outer
+    """)
+    assert(tagType.contains("Discriminator field '@type' of @fallback case"), tagType)
+  }
+
   test("reject ambiguous nested sealed types at derivation time") {
     val duplicate = compileErrors("""
       sealed trait Outer derives JsonRW
@@ -537,6 +602,24 @@ class SumSuite extends munit.FunSuite {
 }
 
 object SumSuite {
+  sealed trait Hook derives JsonRW
+  case class Pushed(ref: String) extends Hook
+  @fallback case class UnknownHook(`@type`: String, @other rest: Map[String, Json]) extends Hook
+
+  sealed trait Sign derives JsonRW
+  case class Square3(side: Int) extends Sign
+  @fallback case object OtherSign extends Sign
+
+  @discriminator("kind") sealed trait Creature derives JsonRW
+  case class Owl(wings: Int) extends Creature
+  sealed trait Hidden extends Creature
+  @fallback case class Unseen(note: String = "", @other rest: Map[String, Json]) extends Hidden
+
+  enum Tint derives JsonRW {
+    case Red, Green
+    @fallback case Unknown
+  }
+
   sealed trait Figure derives JsonRW
   @aliases("circle", "round") case class Circle2(r: Int) extends Figure
   @aliases("dot") case object Dot2 extends Figure

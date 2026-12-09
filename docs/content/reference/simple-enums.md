@@ -27,6 +27,19 @@ Semaphore.Red.toJson()
 
 If any case has parameters, the whole enum is a [sum type](/reference/sum-types.html) and uses a discriminator object instead.
 
+To parse names your code doesn't know yet, e.g. ones added by a newer producer, mark one case `@fallback`:
+
+```scala
+enum Tint derives JsonRW:
+  case Red, Green
+  @fallback case Unknown
+
+""" "Purple" """.parseJson[Tint]
+// Unknown
+```
+
+A simple enum can't keep the unknown name: `Tint.Unknown` is written as `"Unknown"`.
+
 To rename a case without breaking existing JSON, list its old names in `@aliases`.
 They are accepted when parsing; writing uses the Scala name:
 

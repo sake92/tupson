@@ -8,11 +8,12 @@ import TupsonWriter.EncodeState
 
 private[tupson] object JsonRWSum {
 
-  /** A leaf case at compile time: one of its JSON names, and its full type name. */
-  private type Leaf = (name: String, fullName: String)
+  /** A leaf case at compile time: one of its JSON names, its full type name, and whether it is the `@fallback`. */
+  private type Leaf = (name: String, fullName: String, fallback: Boolean)
 
-  /** A case at runtime: its JSON name first, then its aliases. */
-  type Case[V] = (names: List[String], value: V)
+  /** A case at runtime: its JSON name first, then its aliases, and whether it is the `@fallback`. */
+  type Case[V] = (names: List[String], value: V, fallback: Boolean)
+
   inline def derived[A](inline mirror: Mirror.SumOf[A]): JsonRW[A] = ${ derive[A]('mirror) }
 
   private def derive[A: Type](mirror: Expr[Mirror.SumOf[A]])(using Quotes): Expr[JsonRW[A]] =
@@ -36,7 +37,7 @@ private[tupson] object JsonRWSum {
   ): Expr[JsonRW[A]] = {
     import quotes.reflect.*
 
-    def entries[Cases: Type, Names: Type]: List[(names: List[String], entry: Expr[Case[A]])] =
+    def entries[Cases: Type, Names: Type]: List[(names: List[String], fallback: Boolean, entry: Expr[Case[A]])] =
       (Type.of[Cases], Type.of[Names]) match {
         case ('[EmptyTuple], '[EmptyTuple])         => Nil
         case ('[element *: tail], '[name *: names]) =>
@@ -48,8 +49,11 @@ private[tupson] object JsonRWSum {
             report.errorAndAbort(s"Cannot resolve enum case ${Type.show[element]}")
           }
           val jsonNames = caseNames(TypeRepr.of[element], label)
-          val entry = '{ (names = ${ Expr(jsonNames) }, value = $singleton.value.asInstanceOf[A]) }
-          (names = jsonNames, entry = entry) :: entries[tail, names]
+          val fallback = isFallback(TypeRepr.of[element])
+          val entry = '{
+            (names = ${ Expr(jsonNames) }, value = $singleton.value.asInstanceOf[A], fallback = ${ Expr(fallback) })
+          }
+          (names = jsonNames, fallback = fallback, entry = entry) :: entries[tail, names]
         case _ => report.errorAndAbort(s"Cannot resolve enum cases for ${Type.show[A]}")
       }
 
@@ -57,6 +61,7 @@ private[tupson] object JsonRWSum {
     cases.flatMap(_.names).groupBy(identity).collectFirst { case (name, all) if all.size > 1 => name }.foreach { name =>
       report.errorAndAbort(s"Duplicate enum case name '$name' in ${Type.show[A]}")
     }
+    if cases.count(_.fallback) > 1 then report.errorAndAbort(s"Only one @fallback case is allowed in ${Type.show[A]}")
     '{ new EnumCodec[A]($sum, ${ Expr.ofList(cases.map(_.entry)) }) }
   }
 
@@ -72,6 +77,9 @@ private[tupson] object JsonRWSum {
       label =>
         report.errorAndAbort(s"Duplicate subtype label '$label' in ${Type.show[A]}: nested sealed types are flattened")
     }
+    val fallbacks = result.leaves.filter(_.fallback).map(_.fullName).distinct
+    if fallbacks.size > 1 then
+      report.errorAndAbort(s"Only one @fallback case is allowed in ${Type.show[A]}: ${fallbacks.mkString(", ")}")
     result.codec
   }
 
@@ -93,6 +101,9 @@ private[tupson] object JsonRWSum {
   /** The JSON names of a case: its Scala label, then its `@aliases`. A class case carries the annotation on its class,
     * a singleton enum case on its val.
     */
+  private def isFallback(using Quotes)(tpe: quotes.reflect.TypeRepr): Boolean =
+    MacroAnnotations.isFallback(List(tpe.termSymbol, tpe.typeSymbol))
+
   private def caseNames(using Quotes)(tpe: quotes.reflect.TypeRepr, label: String): List[String] =
     label :: MacroAnnotations.aliases(List(tpe.termSymbol, tpe.typeSymbol), label, s"case ${tpe.show}")
 
@@ -120,14 +131,35 @@ private[tupson] object JsonRWSum {
           val jsonNames = caseNames(tpe, label)
           if nested && jsonNames != List(label) then
             report.errorAndAbort(s"@aliases has no effect on nested sealed type ${Type.show[element]}: alias its cases")
+          val fallback = isFallback(tpe)
+          if nested && fallback then
+            report.errorAndAbort(s"@fallback goes on a case, not on nested sealed type ${Type.show[element]}")
           val result: (leaves: List[Leaf], codec: Expr[JsonRW[element]]) =
             if nested then nestedSum[element](symbol)
-            else
+            else {
+              // A fallback case may keep the tag it was read with in a field named like the discriminator.
+              val tagField = if fallback then symbol.caseFields.find(_.name == tagKey) else None
+              tagField.foreach { field =>
+                if !(tpe.memberType(field).widen =:= TypeRepr.of[String]) then
+                  report.errorAndAbort(
+                    s"Discriminator field '$tagKey' of @fallback case ${Type.show[element]} must be a String"
+                  )
+              }
+              val codec =
+                if tagField.isEmpty then JsonRWProduct.derive[element](Some(tagKey -> label))
+                else JsonRWProduct.derive[element](None, firstField = Some(tagKey))
               (
-                leaves = jsonNames.map(name => (name = name, fullName = symbol.fullName)),
-                codec = JsonRWProduct.derive[element](Some(tagKey -> label))
+                leaves = jsonNames.map(name => (name = name, fullName = symbol.fullName, fallback = fallback)),
+                codec = codec
               )
-          val entry = '{ (names = ${ Expr(jsonNames) }, value = ${ result.codec }.asInstanceOf[JsonRW[S]]) }
+            }
+          val entry = '{
+            (
+              names = ${ Expr(jsonNames) },
+              value = ${ result.codec }.asInstanceOf[JsonRW[S]],
+              fallback = ${ Expr(fallback) }
+            )
+          }
           (leaves = result.leaves, entry = entry) :: entries[tail, names]
         case _ => report.errorAndAbort(s"Cannot resolve subtypes for ${Type.show[S]}")
       }
@@ -160,12 +192,13 @@ private[tupson] object JsonRWSum {
     override private[tupson] def kinds: Int = JsonKinds.String
     private val values = cases.flatMap(c => c.names.map(_ -> c.value)).toMap
     private val names = cases.iterator.map(_.names.head).toArray
+    private val fallback = cases.find(_.fallback).map(_.value).getOrElse(null.asInstanceOf[A])
     private val expected = TupsonReader.oneOf(names)
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
       TupsonReader.readToken(in, ctx, "String", null.asInstanceOf[A])(_ == '"') {
         val name = in.readString(null)
-        val value = values.getOrElse(name, null.asInstanceOf[A])
+        val value = values.getOrElse(name, fallback)
         if value == null then ctx.fail(expected, Some(name.toJson().take(100)), TupsonReader.didYouMean(name, names))
         value
       }
@@ -194,6 +227,7 @@ private[tupson] object JsonRWSum {
       .distinctBy(_.names.head)
     private val codecsByTag = leaves.flatMap(leaf => leaf.names.map(_ -> leaf.value)).toMap
     private val codecsByOrdinal = cases.iterator.map(_.value).toArray
+    private val fallback = leaves.find(_.fallback).map(_.value).orNull
     // Errors and suggestions name only the current names, not aliases.
     private val tags = leaves.iterator.map(_.names.head).toArray
     private val expected = TupsonReader.oneOf(tags)
@@ -207,6 +241,7 @@ private[tupson] object JsonRWSum {
         } else {
           val codec = codecsByTag.getOrElse(tag, null)
           if codec != null then codec.decode(in, ctx)
+          else if fallback != null then fallback.decode(in, ctx)
           else {
             TupsonReader.skipTaggedObject(in, ctx, tagKey)
             ctx.withField(tagKey)(

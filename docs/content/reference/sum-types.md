@@ -98,6 +98,30 @@ case class Circle(r: Double) extends Shape
 - `@aliases` goes on the cases, not on a nested sealed type: its cases are flattened into the outer type.
 - It works the same on enum cases, on [simple enums](/reference/simple-enums.html) and on [fields](/reference/object-annotations.html#aliases).
 
+## Unknown cases
+
+A newer producer may send cases your code doesn't know yet. Parsing them is an error, unless one case is marked `@fallback`:
+values with an unknown discriminator are then parsed as that case.
+
+```scala
+sealed trait Hook derives JsonRW
+case class Pushed(ref: String) extends Hook
+@fallback case class UnknownHook(`@type`: String, @other rest: Map[String, Json]) extends Hook
+
+"""{"@type":"Tagged","tag":"v1"}""".parseJson[Hook]
+// UnknownHook("Tagged", Map("tag" -> Json.Str("v1")))
+
+(UnknownHook("Tagged", Map("tag" -> Json.Str("v1"))): Hook).toJson()
+// {"@type":"Tagged","tag":"v1"}
+```
+
+- A `String` field named like the discriminator keeps the tag that was read, and is written as the discriminator.
+  Without one, the fallback case writes its own name.
+- With an [`@other`](/reference/object-annotations.html#other) field it keeps the rest of the object, so unknown values round-trip unchanged.
+- A missing or non-string discriminator is still an error.
+- Only one case may be the fallback, nested sealed types included. It goes on a case, not on a nested sealed type.
+- It works the same on [simple enums](/reference/simple-enums.html).
+
 ## Generic sum types
 
 Parameterized sum types derive too:
