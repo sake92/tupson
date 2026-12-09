@@ -67,6 +67,18 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 <span class="hljs-comment">// ParsingException: $: expected one of "Red", "Yellow", "Green", got "Blue"</span>
 </code></pre>
      <p>If any case has parameters, the whole enum is a <a href="https://sake92.github.io/tupson/reference/sum-types.html">sum type</a> and uses a discriminator object instead.</p>
+     <p>To rename a case without breaking existing JSON, annotate it with <code>@named</code>. Its <code>aliases</code> are also accepted when parsing:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">enum</span> <span class="hljs-type">Level</span> derives <span class="hljs-type">JsonRW</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Info</span>
+  <span class="hljs-meta">@named</span>(<span class="hljs-string">"warn"</span>, aliases = <span class="hljs-type">Seq</span>(<span class="hljs-string">"Warn"</span>, <span class="hljs-string">"warning"</span>)) <span class="hljs-keyword">case</span> <span class="hljs-type">Warn</span>
+
+<span class="hljs-type">Level</span>.<span class="hljs-type">Warn</span>.toJson()
+<span class="hljs-comment">// "warn"</span>
+
+<span class="hljs-string">""" "Warn" """</span>.parseJson[<span class="hljs-type">Level</span>]
+<span class="hljs-comment">// Warn</span>
+</code></pre>
+     <p>See <a href="https://sake92.github.io/tupson/reference/sum-types.html#renaming-cases">renaming cases</a> for the rules.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/tupson/reference/maps.html">⬅️ Maps</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/case-classes.html">Case Classes ➡️</a>
      </div>
