@@ -72,9 +72,17 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 <span class="hljs-string">"""{"port":null}"""</span>.parseJson[<span class="hljs-type">Conf</span>]
 <span class="hljs-comment">// Conf(None,None)</span>
 </code></pre>
-     <p>When writing, <code>None</code> fields are written as <code>null</code>.
+     <p>When writing, <code>None</code> fields are written as <code>null</code>. Pass <code>dropNone = true</code> to leave them out instead:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-type">Conf</span>(<span class="hljs-type">None</span>, <span class="hljs-type">None</span>).toJson()
+<span class="hljs-comment">// {"host":null,"port":null}</span>
+
+<span class="hljs-type">Conf</span>(<span class="hljs-type">None</span>, <span class="hljs-type">None</span>).toJson(dropNone = <span class="hljs-literal">true</span>)
+<span class="hljs-comment">// {"port":null}</span>
+</code></pre>
+     <p>A field is left out only if the missing key reads back as <code>None</code>: <code>port</code> stays, since it would read back as <code>Some(8080)</code>. The same holds for the fields of a <a href="https://sake92.github.io/tupson/reference/object-annotations.html"><code>@flatten</code></a> parameter that has a default. <code>dropNone</code> applies to case class fields; named tuples always write every key, since they have no defaults.
       <br>
-      If you need to omit a key, or tell "missing" and "null" apart, use <a href="https://sake92.github.io/tupson/howtos/patch-requests.html"><code>Patch</code></a>.</p>
+      <code>writeJson</code>, <code>writeJsonArray</code> and <code>writeJsonLines</code> take <code>dropNone</code> too.</p>
+     <p>To tell "missing" and "null" apart, use <a href="https://sake92.github.io/tupson/howtos/patch-requests.html"><code>Patch</code></a>.</p>
      <div role="group">
       <span></span> <span></span> <a role="button" href="https://sake92.github.io/tupson/reference/literal-types.html">Literal Types ➡️</a>
      </div>

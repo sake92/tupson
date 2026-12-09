@@ -78,6 +78,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Unknown keys are ignored. Keep them with an <a href="https://sake92.github.io/tupson/reference/object-annotations.html"><code>@other</code></a> field.
       <br>
       A key that appears twice is rejected with a <code>TupsonException</code>.</p>
+     <h2 id="renamed-fields">Renamed fields<a href="#renamed-fields" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Keys are the field names. To keep reading a field's old key after renaming it, list it in <a href="https://sake92.github.io/tupson/reference/object-annotations.html#aliases"><code>@aliases</code></a>.</p>
      <h2 id="nesting-without-nesting">Nesting without nesting<a href="#nesting-without-nesting" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p><a href="https://sake92.github.io/tupson/reference/object-annotations.html"><code>@flatten</code></a> inlines the fields of a nested case class into the parent object.</p>
      <h2 id="plain-classes">Plain classes<a href="#plain-classes" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
@@ -95,6 +97,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
          <ul>
           <li><a href="#missing-keys">Missing keys</a></li>
           <li><a href="#unknown-and-duplicate-keys">Unknown and duplicate keys</a></li>
+          <li><a href="#renamed-fields">Renamed fields</a></li>
           <li><a href="#nesting-without-nesting">Nesting without nesting</a></li>
           <li><a href="#plain-classes">Plain classes</a></li>
          </ul></li>

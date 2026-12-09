@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Inlining nested fields with @flatten and keeping unknown keys with @other">
-  <title>Flatten and Other | Tupson Documentation</title>
+  <meta name="description" content="Renamed fields with @aliases, inlining nested fields with @flatten and keeping unknown keys with @other">
+  <title>Field Annotations | Tupson Documentation</title>
   <link rel="canonical" href="https://sake92.github.io/tupson/reference/object-annotations.html">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Flatten and Other">
-  <meta property="og:description" content="Inlining nested fields with @flatten and keeping unknown keys with @other">
+  <meta property="og:title" content="Field Annotations">
+  <meta property="og:description" content="Renamed fields with @aliases, inlining nested fields with @flatten and keeping unknown keys with @other">
   <meta property="og:url" content="https://sake92.github.io/tupson/reference/object-annotations.html">
   <meta property="og:site_name" content="Tupson Documentation">
   <meta property="og:locale" content="en">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Flatten and Other">
-  <meta name="twitter:description" content="Inlining nested fields with @flatten and keeping unknown keys with @other">
+  <meta name="twitter:title" content="Field Annotations">
+  <meta name="twitter:description" content="Renamed fields with @aliases, inlining nested fields with @flatten and keeping unknown keys with @other">
   <link rel="shortcut icon" href="https://sake92.github.io/tupson/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -48,8 +48,25 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   <main class="pico container">
    <div>
     <div class="content">
-     <h1 id="flatten-and-other">Flatten and Other<a href="#flatten-and-other" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Two annotations on case class parameters change how an object maps to JSON.</p>
+     <h1 id="field-annotations">Field Annotations<a href="#field-annotations" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Three annotations on case class parameters change how an object maps to JSON.</p>
+     <h2 id="aliases">@aliases<a href="#aliases" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>A field is always written with its Scala name. <code>@aliases</code> lists other keys it is read from, e.g. its names before a rename:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">User</span>(<span class="hljs-params">@aliases("userName", "user_name"</span>) <span class="hljs-title">username</span></span>: <span class="hljs-type">String</span>) derives <span class="hljs-type">JsonRW</span>
+
+<span class="hljs-string">"""{"userName":"ada"}"""</span>.parseJson[<span class="hljs-type">User</span>]
+<span class="hljs-comment">// User(ada)</span>
+
+<span class="hljs-type">User</span>(<span class="hljs-string">"ada"</span>).toJson()
+<span class="hljs-comment">// {"username":"ada"}</span>
+</code></pre>
+     <ul>
+      <li>An error in a value read from an alias points at that key, e.g. <code>$.userName</code>.</li>
+      <li>The name and its aliases are one field: an object with both is a duplicate key error.</li>
+      <li>A key used by two fields, or by a field and the discriminator, is a compile error.</li>
+      <li>Not supported on <code>@flatten</code> and <code>@other</code> fields, which have no key of their own. Aliases work inside a flattened class.</li>
+      <li><code>@aliases</code> also works on <a href="https://sake92.github.io/tupson/reference/sum-types.html#renaming-cases">sum type cases</a>.</li>
+     </ul>
      <h2 id="flatten">@flatten<a href="#flatten" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p><code>@flatten</code> writes the fields of a nested case class directly into the enclosing JSON object, and reads them back from there:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Audit</span>(<span class="hljs-params">createdBy: <span class="hljs-type">String</span>, version: <span class="hljs-type">Int</span> = 1</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
@@ -92,8 +109,9 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#flatten-and-other">Flatten and Other</a>
+        <li><a href="#field-annotations">Field Annotations</a>
          <ul>
+          <li><a href="#aliases">@aliases</a></li>
           <li><a href="#flatten">@flatten</a></li>
           <li><a href="#other">@other</a></li>
           <li><a href="#how-tos">How-tos</a></li>

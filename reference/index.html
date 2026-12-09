@@ -76,8 +76,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       </thead>
       <tbody>
        <tr>
-        <td><code>value.toJson(spaces = 0, sort = false)</code></td>
-        <td>write to a <code>String</code>; compact and in declaration order by default; <code>sort = true</code> sorts keys, after a sum type's discriminator</td>
+        <td><code>value.toJson(spaces = 0, sort = false, dropNone = false)</code></td>
+        <td>write to a <code>String</code>; compact and in declaration order by default; <code>sort = true</code> sorts keys, after a sum type's discriminator; <code>dropNone = true</code> <a href="https://sake92.github.io/tupson/reference/option.html#option-fields">leaves out <code>None</code> fields</a></td>
        </tr>
        <tr>
         <td><code>value.writeJson(out, spaces, sort)</code></td>

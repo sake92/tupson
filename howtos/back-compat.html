@@ -49,45 +49,69 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="maintaining-backwards-compatibility">Maintaining backwards compatibility<a href="#maintaining-backwards-compatibility" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Let's say you have a <code>case class MyConfig(url: String)</code>.
-      <br>
-      Now you need to add another property: <code>port: Int</code>, but <strong>without breaking existing serialized values</strong>.</p>
-     <p>You have 2 options:</p>
-     <ol>
-      <li>use an <code>Option[Int]</code>, and set a default value later if it is missing</li>
-      <li>use a <code>Int = MyDefaultValue</code> to avoid <code>Option</code> gymnastics</li>
-     </ol>
-     <h2 id="using-option">Using Option<a href="#using-option" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Using <code>Option[T]</code> is handy when you don't have a default value.
-      <br>
-      A missing key parses as <code>None</code>, but it's a bit cumbersome to handle:</p>
+     <p>JSON outlives code: old documents sit in databases, old clients keep sending requests, newer producers send things you don't know yet. Here is how to change your models without breaking any of them.</p>
+     <h2 id="adding-a-field">Adding a field<a href="#adding-a-field" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Let's say you have a <code>case class MyConfig(url: String)</code>, and you need to add a <code>port: Int</code>.</p>
+     <p>Use an <code>Option[Int]</code> when there's no sensible default. A missing key parses as <code>None</code>:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MyConfig</span>(<span class="hljs-params">url: <span class="hljs-type">String</span>, port: <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 parsedConfig.port.getOrElse(...)
 </code></pre>
-     <h2 id="using-default-value">Using default value<a href="#using-default-value" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>If you do have a default value for a particular property, by all means do use it.
-      <br>
-      It will make your life much easier, you can pretend it was always there:</p>
+     <p>If you do have a default, use it. It will make your life much easier, you can pretend it was always there:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MyConfig</span>(<span class="hljs-params">url: <span class="hljs-type">String</span>, port: <span class="hljs-type">Int</span> = 1234</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 </code></pre>
-     <p>The same goes for collections and maps: a missing key parses as an empty one, no default needed.
-      <br>
-      Unknown keys are ignored, so <em>removing</em> a field is backwards compatible too.</p>
+     <p>The same goes for collections and maps: a missing key parses as an empty one, no default needed.</p>
+     <h2 id="removing-a-field">Removing a field<a href="#removing-a-field" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Unknown keys are ignored, so removing a field is backwards compatible. To keep them anyway, e.g. to write the object back unchanged, use an <a href="https://sake92.github.io/tupson/reference/object-annotations.html#other"><code>@other</code></a> field.</p>
+     <h2 id="renaming-a-field-or-a-case">Renaming a field or a case<a href="#renaming-a-field-or-a-case" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Tupson always writes the Scala name. List the old names in <code>@aliases</code>, and they are still accepted when parsing:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">User</span>(<span class="hljs-params">@aliases("userName"</span>) <span class="hljs-title">username</span></span>: <span class="hljs-type">String</span>) derives <span class="hljs-type">JsonRW</span>
+
+<span class="hljs-keyword">sealed</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Shape</span> <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-meta">@aliases</span>(<span class="hljs-string">"Circle"</span>) <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Round</span>(<span class="hljs-params">r: <span class="hljs-type">Double</span></span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Shape</span></span>
+</code></pre>
+     <p>The same works on enum cases. See <a href="https://sake92.github.io/tupson/reference/object-annotations.html#aliases">field aliases</a> and <a href="https://sake92.github.io/tupson/reference/sum-types.html#renaming-cases">renaming cases</a>.</p>
+     <h2 id="cases-from-a-newer-producer">Cases from a newer producer<a href="#cases-from-a-newer-producer" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>A producer may add a case, e.g. a new event type, before your code knows it. Mark one case <code>@fallback</code>, and unknown discriminators parse as that case instead of failing. With a field named like the discriminator and an <code>@other</code> field, it writes the value back unchanged:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-meta">@fallback</span> <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">OtherShape</span>(<span class="hljs-params">`@type`: <span class="hljs-type">String</span>, @other rest: <span class="hljs-type">Map</span>[<span class="hljs-type">String</span>, <span class="hljs-type">Json</span>]</span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Shape</span></span>
+</code></pre>
+     <p>See <a href="https://sake92.github.io/tupson/reference/sum-types.html#unknown-cases">unknown cases</a>.</p>
+     <h2 id="a-breaking-change-of-shape">A breaking change of shape<a href="#a-breaking-change-of-shape" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>When the shape changes too much for defaults and aliases, keep the old model and parse a <a href="https://sake92.github.io/tupson/reference/union-types.html">union</a> of both. Alternatives are tried left to right, so put the current one first, then migrate:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ServerV1</span>(<span class="hljs-params">host: <span class="hljs-type">String</span>, port: <span class="hljs-type">Int</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ServerV2</span>(<span class="hljs-params">url: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">migrate</span></span>(server: <span class="hljs-type">ServerV2</span> | <span class="hljs-type">ServerV1</span>): <span class="hljs-type">ServerV2</span> = server <span class="hljs-keyword">match</span> {
+  <span class="hljs-keyword">case</span> current: <span class="hljs-type">ServerV2</span>    =&gt; current
+  <span class="hljs-keyword">case</span> <span class="hljs-type">ServerV1</span>(host, port) =&gt; <span class="hljs-type">ServerV2</span>(<span class="hljs-string">s"http://<span class="hljs-subst">$host</span>:<span class="hljs-subst">$port</span>"</span>)
+}
+
+migrate(json.parseJson[<span class="hljs-type">ServerV2</span> | <span class="hljs-type">ServerV1</span>])
+</code></pre>
+     <p>The migration is plain code: easy to find, and to test.</p>
      <h2 id="full-example">Full example<a href="#full-example" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <!-- example:start examples/src/main/scala/backwards.scala -->
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.{*, <span class="hljs-keyword">given</span>}
 
 <span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">backwards</span></span>: <span class="hljs-type">Unit</span> = {
+  <span class="hljs-comment">// Adding a field: Option, or a default.</span>
+  <span class="hljs-keyword">val</span> oldConfigJson = <span class="hljs-type">ConfigV1</span>(<span class="hljs-string">"http://example.com"</span>).toJson()
+  println(oldConfigJson.parseJson[<span class="hljs-type">ConfigV2</span>]) <span class="hljs-comment">// ConfigV2(http://example.com,None)</span>
+  println(oldConfigJson.parseJson[<span class="hljs-type">ConfigV3</span>]) <span class="hljs-comment">// ConfigV3(http://example.com,1234)</span>
 
-  <span class="hljs-keyword">val</span> oldConfig = <span class="hljs-type">ConfigV1</span>(<span class="hljs-string">"http://example.com"</span>)
-  <span class="hljs-keyword">val</span> oldConfigJson = oldConfig.toJson()
-  println(oldConfigJson)
+  <span class="hljs-comment">// Renaming a field or a case: the old names in @aliases.</span>
+  println(<span class="hljs-string">"""{"userName":"ada"}"""</span>.parseJson[<span class="hljs-type">Account</span>]) <span class="hljs-comment">// Account(ada)</span>
+  println(<span class="hljs-string">"""{"@type":"Circle","r":1.5}"""</span>.parseJson[<span class="hljs-type">Figure</span>]) <span class="hljs-comment">// Round(1.5)</span>
 
-  <span class="hljs-keyword">val</span> newConfig1 = oldConfigJson.parseJson[<span class="hljs-type">ConfigV2</span>]
-  println(newConfig1.toJson())
+  <span class="hljs-comment">// Cases from a newer producer: a @fallback case.</span>
+  <span class="hljs-keyword">val</span> unknown = <span class="hljs-string">"""{"@type":"Triangle","a":3}"""</span>.parseJson[<span class="hljs-type">Figure</span>]
+  println(unknown) <span class="hljs-comment">// OtherFigure(Triangle,VectorMap(a -&gt; Num(3)))</span>
+  println(unknown.toJson()) <span class="hljs-comment">// {"@type":"Triangle","a":3}</span>
 
-  <span class="hljs-keyword">val</span> newConfig2 = oldConfigJson.parseJson[<span class="hljs-type">ConfigV3</span>]
-  println(newConfig2.toJson())
+  <span class="hljs-comment">// A breaking change of shape: read either version, migrate the old one.</span>
+  <span class="hljs-keyword">val</span> old = <span class="hljs-string">"""{"host":"example.com","port":80}"""</span>.parseJson[<span class="hljs-type">ServerV2</span> | <span class="hljs-type">ServerV1</span>]
+  println(migrate(old)) <span class="hljs-comment">// ServerV2(http://example.com:80)</span>
+  <span class="hljs-keyword">val</span> current = <span class="hljs-string">"""{"url":"http://example.com:8080"}"""</span>.parseJson[<span class="hljs-type">ServerV2</span> | <span class="hljs-type">ServerV1</span>]
+  println(migrate(current)) <span class="hljs-comment">// ServerV2(http://example.com:8080)</span>
 }
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ConfigV1</span>(<span class="hljs-params">url: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
@@ -95,6 +119,21 @@ parsedConfig.port.getOrElse(...)
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ConfigV2</span>(<span class="hljs-params">url: <span class="hljs-type">String</span>, port: <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ConfigV3</span>(<span class="hljs-params">url: <span class="hljs-type">String</span>, port: <span class="hljs-type">Int</span> = 1234</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Account</span>(<span class="hljs-params">@aliases("userName"</span>) <span class="hljs-title">username</span></span>: <span class="hljs-type">String</span>) derives <span class="hljs-type">JsonRW</span>
+
+<span class="hljs-keyword">sealed</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Figure</span> <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-meta">@aliases</span>(<span class="hljs-string">"Circle"</span>) <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Round</span>(<span class="hljs-params">r: <span class="hljs-type">Double</span></span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Figure</span></span>
+<span class="hljs-meta">@fallback</span> <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">OtherFigure</span>(<span class="hljs-params">`@type`: <span class="hljs-type">String</span>, @other rest: <span class="hljs-type">Map</span>[<span class="hljs-type">String</span>, <span class="hljs-type">Json</span>]</span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Figure</span></span>
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ServerV1</span>(<span class="hljs-params">host: <span class="hljs-type">String</span>, port: <span class="hljs-type">Int</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ServerV2</span>(<span class="hljs-params">url: <span class="hljs-type">String</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-comment">// Parsing ServerV2 | ServerV1 tries ServerV2 first, then ServerV1.</span>
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">migrate</span></span>(server: <span class="hljs-type">ServerV2</span> | <span class="hljs-type">ServerV1</span>): <span class="hljs-type">ServerV2</span> = server <span class="hljs-keyword">match</span> {
+  <span class="hljs-keyword">case</span> current: <span class="hljs-type">ServerV2</span>    =&gt; current
+  <span class="hljs-keyword">case</span> <span class="hljs-type">ServerV1</span>(host, port) =&gt; <span class="hljs-type">ServerV2</span>(<span class="hljs-string">s"http://<span class="hljs-subst">$host</span>:<span class="hljs-subst">$port</span>"</span>)
+}
 </code></pre>
      <!-- example:end -->
      <div role="group">
@@ -108,8 +147,11 @@ parsedConfig.port.getOrElse(...)
        <ul>
         <li><a href="#maintaining-backwards-compatibility">Maintaining backwards compatibility</a>
          <ul>
-          <li><a href="#using-option">Using Option</a></li>
-          <li><a href="#using-default-value">Using default value</a></li>
+          <li><a href="#adding-a-field">Adding a field</a></li>
+          <li><a href="#removing-a-field">Removing a field</a></li>
+          <li><a href="#renaming-a-field-or-a-case">Renaming a field or a case</a></li>
+          <li><a href="#cases-from-a-newer-producer">Cases from a newer producer</a></li>
+          <li><a href="#a-breaking-change-of-shape">A breaking change of shape</a></li>
           <li><a href="#full-example">Full example</a></li>
          </ul></li>
        </ul>
