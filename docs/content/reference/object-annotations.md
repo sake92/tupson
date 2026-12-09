@@ -1,12 +1,32 @@
 ---
 layout: reference.html
-title: Flatten and Other
-description: Inlining nested fields with @flatten and keeping unknown keys with @other
+title: Field Annotations
+description: Renamed fields with @aliases, inlining nested fields with @flatten and keeping unknown keys with @other
 ---
 
 # {{ page.title }}
 
-Two annotations on case class parameters change how an object maps to JSON.
+Three annotations on case class parameters change how an object maps to JSON.
+
+## @aliases
+
+A field is always written with its Scala name. `@aliases` lists other keys it is read from, e.g. its names before a rename:
+
+```scala
+case class User(@aliases("userName", "user_name") username: String) derives JsonRW
+
+"""{"userName":"ada"}""".parseJson[User]
+// User(ada)
+
+User("ada").toJson()
+// {"username":"ada"}
+```
+
+- An error in a value read from an alias points at that key, e.g. `$.userName`.
+- The name and its aliases are one field: an object with both is a duplicate key error.
+- A key used by two fields, or by a field and the discriminator, is a compile error.
+- Not supported on `@flatten` and `@other` fields, which have no key of their own. Aliases work inside a flattened class.
+- `@aliases` also works on [sum type cases](/reference/sum-types.html#renaming-cases).
 
 ## @flatten
 

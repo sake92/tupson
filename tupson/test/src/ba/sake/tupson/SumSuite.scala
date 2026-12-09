@@ -420,86 +420,92 @@ class SumSuite extends munit.FunSuite {
     assertEquals(unknown.errors.map(_.msg), Seq("expected one of \"Tesla\", \"Bike\", got \"Boat\""))
   }
 
-  test("write @named case names and read them with their aliases") {
+  test("read case @aliases and write the Scala name") {
     val circle: Figure = Circle2(1)
-    assertEquals(circle.toJson(), """{"@type":"circle","r":1}""")
-    Seq("circle", "Circle2", "round").foreach { tag =>
+    assertEquals(circle.toJson(), """{"@type":"Circle2","r":1}""")
+    Seq("Circle2", "circle", "round").foreach { tag =>
       assertEquals(s"""{"@type":"$tag","r":1}""".parseJson[Figure], circle)
     }
-    val dot: Figure = Dot2
-    assertEquals(dot.toJson(), """{"@type":"dot"}""")
     assert("""{"@type":"dot"}""".parseJson[Figure] eq Dot2)
-    // An unnamed case keeps its Scala name, and a renamed one loses it unless it is an alias.
-    assertEquals("""{"@type":"Square2","side":2}""".parseJson[Figure], Square2(2))
-    val unknown = intercept[ParsingException]("""{"@type":"Dot2"}""".parseJson[Figure])
-    assertEquals(unknown.errors.map(_.msg), Seq("expected one of \"circle\", \"dot\", \"Square2\", got \"Dot2\" (did you mean \"dot\"?)"))
-    val typo = intercept[ParsingException]("""{"@type":"circel"}""".parseJson[Figure])
-    assertEquals(typo.errors.map(_.msg), Seq("expected one of \"circle\", \"dot\", \"Square2\", got \"circel\" (did you mean \"circle\"?)"))
+    assertEquals((Dot2: Figure).toJson(), """{"@type":"Dot2"}""")
+    // A case written with backticks has a JSON name that is no Scala identifier.
+    val square: Figure = `square-2`(2)
+    assertEquals(square.toJson(), """{"@type":"square-2","side":2}""")
+    assertEquals("""{"@type":"Square2","side":2}""".parseJson[Figure], square)
+    // Errors and suggestions name only the Scala names.
+    val typo = intercept[ParsingException]("""{"@type":"Circel2"}""".parseJson[Figure])
+    assertEquals(
+      typo.errors.map(_.msg),
+      Seq("expected one of \"Circle2\", \"Dot2\", \"square-2\", got \"Circel2\" (did you mean \"Circle2\"?)")
+    )
   }
 
-  test("@named works with a custom discriminator and nested sealed types") {
+  test("case @aliases work with a custom discriminator and nested sealed types") {
     val value: Pet = Cat("tom")
-    assertEquals(value.toJson(), """{"kind":"cat","name":"tom"}""")
+    assertEquals(value.toJson(), """{"kind":"Cat","name":"tom"}""")
     assertEquals("""{"kind":"kitty","name":"tom"}""".parseJson[Pet], value)
   }
 
-  test("@named on simple and parameterized enum cases") {
-    assertEquals(Level.Warn.toJson(), "\"warn\"")
+  test("@aliases on simple and parameterized enum cases") {
+    assertEquals(Level.Warn.toJson(), "\"Warn\"")
     assertEquals("\"warning\"".parseJson[Level], Level.Warn)
-    assertEquals("\"Info\"".parseJson[Level], Level.Info)
-    val unknown = intercept[ParsingException]("\"Warn\"".parseJson[Level])
-    assertEquals(unknown.errors.map(_.msg), Seq("expected one of \"Info\", \"warn\", got \"Warn\" (did you mean \"warn\"?)"))
+    assertEquals("\"warn\"".parseJson[Level], Level.Warn)
+    val unknown = intercept[ParsingException]("\"Error\"".parseJson[Level])
+    assertEquals(unknown.errors.map(_.msg), Seq("expected one of \"Info\", \"Warn\", got \"Error\""))
 
     val message: Message = Message.Text("hi")
-    assertEquals(message.toJson(), """{"@type":"text","body":"hi"}""")
+    assertEquals(message.toJson(), """{"@type":"Text","body":"hi"}""")
     assertEquals("""{"@type":"Txt","body":"hi"}""".parseJson[Message], message)
-    val empty: Message = Message.Empty
-    assertEquals(empty.toJson(), """{"@type":"empty"}""")
-    assertEquals("""{"@type":"empty"}""".parseJson[Message], empty)
+    assertEquals("""{"@type":"Nothing"}""".parseJson[Message], Message.Empty)
   }
 
-  test("reject ambiguous or malformed @named at derivation time") {
+  test("reject ambiguous or malformed case @aliases at derivation time") {
     val clash = compileErrors("""
       sealed trait Outer derives JsonRW
-      @named("a") case class A(x: Int) extends Outer
-      @named("b", aliases = Seq("a")) case class B(x: Int) extends Outer
+      @aliases("a") case class A(x: Int) extends Outer
+      @aliases("a") case class B(x: Int) extends Outer
     """)
     assert(clash.contains("Duplicate subtype label 'a'"), clash)
 
-    val unnamedClash = compileErrors("""
+    val nameClash = compileErrors("""
       sealed trait Outer derives JsonRW
       case class A(x: Int) extends Outer
-      @named("A") case class B(x: Int) extends Outer
+      @aliases("A") case class B(x: Int) extends Outer
     """)
-    assert(unnamedClash.contains("Duplicate subtype label 'A'"), unnamedClash)
+    assert(nameClash.contains("Duplicate subtype label 'A'"), nameClash)
 
     val enumClash = compileErrors("""
       enum Mode derives JsonRW:
         case Fast
-        @named("fast") case Slow
-        @named("x", aliases = Seq("Fast")) case Other
+        @aliases("Fast") case Slow
     """)
     assert(enumClash.contains("Duplicate enum case name 'Fast'"), enumClash)
 
     val repeated = compileErrors("""
       sealed trait Outer derives JsonRW
-      @named("a", aliases = Seq("b", "a")) case class A(x: Int) extends Outer
+      @aliases("b", "A") case class A(x: Int) extends Outer
     """)
-    assert(repeated.contains("repeats the name 'a'"), repeated)
+    assert(repeated.contains("repeats the name 'A'"), repeated)
+
+    val empty = compileErrors("""
+      sealed trait Outer derives JsonRW
+      @aliases() case class A(x: Int) extends Outer
+    """)
+    assert(empty.contains("needs at least one alias"), empty)
 
     val notLiteral = compileErrors("""
       val old = "a"
       sealed trait Outer derives JsonRW
-      @named("b", aliases = Seq(old)) case class A(x: Int) extends Outer
+      @aliases(old) case class A(x: Int) extends Outer
     """)
-    assert(notLiteral.contains("@named requires string literals"), notLiteral)
+    assert(notLiteral.contains("@aliases requires string literals"), notLiteral)
 
     val nested = compileErrors("""
       sealed trait Outer derives JsonRW
-      @named("group") sealed trait Group extends Outer
+      @aliases("group") sealed trait Group extends Outer
       case class A(x: Int) extends Group
     """)
-    assert(nested.contains("@named has no effect on nested sealed type"), nested)
+    assert(nested.contains("@aliases has no effect on nested sealed type"), nested)
   }
 
   test("reject ambiguous nested sealed types at derivation time") {
@@ -532,22 +538,22 @@ class SumSuite extends munit.FunSuite {
 
 object SumSuite {
   sealed trait Figure derives JsonRW
-  @named("circle", aliases = Seq("Circle2", "round")) case class Circle2(r: Int) extends Figure
-  @named("dot") case object Dot2 extends Figure
-  case class Square2(side: Int) extends Figure
+  @aliases("circle", "round") case class Circle2(r: Int) extends Figure
+  @aliases("dot") case object Dot2 extends Figure
+  @aliases("Square2") case class `square-2`(side: Int) extends Figure
 
   @discriminator("kind") sealed trait Pet derives JsonRW
   sealed trait Feline extends Pet
-  @named(aliases = List("kitty"), name = "cat") case class Cat(name: String) extends Feline
+  @aliases("kitty") case class Cat(name: String) extends Feline
 
   enum Level derives JsonRW {
     case Info
-    @named("warn", Seq("warning")) case Warn
+    @aliases("warn", "warning") case Warn
   }
 
   enum Message derives JsonRW {
-    @named("text", aliases = Seq("Txt")) case Text(body: String)
-    @named("empty") case Empty
+    @aliases("Txt") case Text(body: String)
+    @aliases("Nothing") case Empty
   }
 
   sealed trait Vehicle derives JsonRW

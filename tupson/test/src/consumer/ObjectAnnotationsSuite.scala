@@ -93,6 +93,34 @@ class ObjectAnnotationsSuite extends munit.FunSuite {
     interceptMessage[TupsonException]("@other field conflicts with JSON key 'kind'")(collision.toJson())
   }
 
+  test("read field @aliases and write the field name") {
+    val user = User("ada", 36)
+    assertEquals(user.toJson(), """{"username":"ada","age":36}""")
+    assertEquals("""{"userName":"ada","years":36}""".parseJson[User], user)
+    assertEquals("""{"user_name":"ada","age":36}""".parseJson[User], user)
+    // Errors point at the key in the JSON; a missing field is named by its Scala name.
+    val error = intercept[ParsingException]("""{"userName":1}""".parseJson[User])
+    assertEquals(
+      error.errors,
+      Seq(ParseError("$.userName", "expected String, got 1", Some("1")), ParseError("$.age", "missing"))
+    )
+    // The name and an alias are the same field.
+    interceptMessage[TupsonException]("$.username: duplicate key") {
+      """{"userName":"ada","username":"bob","age":1}""".parseJson[User]
+    }
+  }
+
+  test("field @aliases in wide, flattened and @other products") {
+    val wide = s"""{${(1 to 20).map(i => s""""old$i":$i""").mkString(",")}}""".parseJson[Wide]
+    assertEquals(wide, Wide(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20))
+    assertEquals("""{"name":"x","town":"Sarajevo"}""".parseJson[Place], Place("x", Address("Sarajevo")))
+    // An alias is claimed by its field, never captured by @other, and can't be written from it.
+    assertEquals("""{"userName":"ada","rest":1}""".parseJson[Open], Open("ada", Map("rest" -> Json.Num("1"))))
+    interceptMessage[TupsonException]("@other field conflicts with JSON key 'userName'") {
+      Open("ada", Map("userName" -> Json.Null)).toJson()
+    }
+  }
+
   test("reject ambiguous wire keys at derivation time") {
     val duplicate = compileErrors("""
       case class Nested(id: Int)
@@ -106,6 +134,23 @@ class ObjectAnnotationsSuite extends munit.FunSuite {
       case class Started(@flatten nested: Nested) extends Event
     """)
     assert(tag.contains("Discriminator 'kind' conflicts"), tag)
+
+    val alias = compileErrors("""
+      case class Invalid(id: Int, @aliases("id") key: Int) derives JsonRW
+    """)
+    assert(alias.contains("Duplicate JSON key 'id'"), alias)
+
+    val tagAlias = compileErrors("""
+      @discriminator("kind") sealed trait Event derives JsonRW
+      case class Started(@aliases("kind") name: String) extends Event
+    """)
+    assert(tagAlias.contains("Discriminator 'kind' conflicts"), tagAlias)
+
+    val flattened = compileErrors("""
+      case class Nested(id: Int)
+      case class Invalid(@aliases("x") @flatten nested: Nested) derives JsonRW
+    """)
+    assert(flattened.contains("@aliases is not supported on @flatten or @other fields"), flattened)
   }
 
   test("reject unsupported annotation targets at derivation time") {
@@ -138,6 +183,17 @@ class ObjectAnnotationsSuite extends munit.FunSuite {
 }
 
 object ObjectAnnotationsSuite {
+  case class User(@aliases("userName", "user_name") username: String, @aliases("years") age: Int) derives JsonRW
+  case class Address(@aliases("town") city: String)
+  case class Place(name: String, @flatten address: Address) derives JsonRW
+  case class Open(@aliases("userName") name: String, @other extra: Map[String, Json]) derives JsonRW
+  case class Wide(
+      @aliases("old1") f1: Int, @aliases("old2") f2: Int, @aliases("old3") f3: Int, @aliases("old4") f4: Int,
+      @aliases("old5") f5: Int, @aliases("old6") f6: Int, @aliases("old7") f7: Int, @aliases("old8") f8: Int,
+      @aliases("old9") f9: Int, @aliases("old10") f10: Int, @aliases("old11") f11: Int, @aliases("old12") f12: Int,
+      @aliases("old13") f13: Int, @aliases("old14") f14: Int, @aliases("old15") f15: Int, @aliases("old16") f16: Int,
+      @aliases("old17") f17: Int, @aliases("old18") f18: Int, @aliases("old19") f19: Int, @aliases("old20") f20: Int
+  ) derives JsonRW
   case class Location[A](`city name`: A)
   case class Details(@flatten location: Location[String], count: Int = 3)
   case class Record(name: String, @flatten details: Details, active: Boolean) derives JsonRW

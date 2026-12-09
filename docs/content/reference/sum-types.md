@@ -77,27 +77,26 @@ A subtype field with the same name as the discriminator is a compile error.
 
 ## Renaming cases
 
-By default a case is tagged by its Scala name, so renaming the class changes the JSON.
-Annotate the case with `@named` to choose its JSON name. `aliases` are names that are also accepted when parsing,
-e.g. the names the case had before:
+A case is always written with its Scala name, so renaming the class changes the JSON.
+To keep reading JSON written before the rename, list the old names in `@aliases`:
 
 ```scala
 sealed trait Shape derives JsonRW
-@named("circle", aliases = Seq("Circle", "round"))
+@aliases("Round", "circle")
 case class Circle(r: Double) extends Shape
 
 (Circle(1.5): Shape).toJson()
-// {"@type":"circle","r":1.5}
+// {"@type":"Circle","r":1.5}
 
-"""{"@type":"Circle","r":1.5}""".parseJson[Shape]
+"""{"@type":"Round","r":1.5}""".parseJson[Shape]
 // Circle(1.5)
 ```
 
-- Only the name is written. Aliases are only accepted when parsing, and parse errors list only the names.
-- After a rename the Scala name is no longer accepted unless you list it as an alias.
-- Names and aliases must be string literals. A name used twice anywhere in the hierarchy is a compile error.
-- `@named` goes on the cases, not on a nested sealed type: its cases are flattened into the outer type.
-- It works the same on enum cases, and on [simple enums](/reference/simple-enums.html).
+- Aliases are only accepted when parsing. Parse errors list only the Scala names.
+- If the JSON name is not a valid identifier, use backticks: ``case class `my-case`(x: Int)`` is written as `"my-case"`.
+- Aliases must be string literals. A name used twice anywhere in the hierarchy is a compile error.
+- `@aliases` goes on the cases, not on a nested sealed type: its cases are flattened into the outer type.
+- It works the same on enum cases, on [simple enums](/reference/simple-enums.html) and on [fields](/reference/object-annotations.html#aliases).
 
 ## Generic sum types
 

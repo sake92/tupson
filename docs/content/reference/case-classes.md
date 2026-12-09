@@ -42,6 +42,10 @@ See [backwards compatibility](/howtos/back-compat.html) for how to use this when
 Unknown keys are ignored. Keep them with an [`@other`](/reference/object-annotations.html) field.  
 A key that appears twice is rejected with a `TupsonException`.
 
+## Renamed fields
+
+Keys are the field names. To keep reading a field's old key after renaming it, list it in [`@aliases`](/reference/object-annotations.html#aliases).
+
 ## Nesting without nesting
 
 [`@flatten`](/reference/object-annotations.html) inlines the fields of a nested case class into the parent object.

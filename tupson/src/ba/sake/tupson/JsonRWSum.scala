@@ -47,9 +47,9 @@ private[tupson] object JsonRWSum {
           val singleton = Expr.summon[ValueOf[element]].getOrElse {
             report.errorAndAbort(s"Cannot resolve enum case ${Type.show[element]}")
           }
-          val wireNames = caseNames(TypeRepr.of[element], label)
-          val entry = '{ (names = ${ Expr(wireNames) }, value = $singleton.value.asInstanceOf[A]) }
-          (names = wireNames, entry = entry) :: entries[tail, names]
+          val jsonNames = caseNames(TypeRepr.of[element], label)
+          val entry = '{ (names = ${ Expr(jsonNames) }, value = $singleton.value.asInstanceOf[A]) }
+          (names = jsonNames, entry = entry) :: entries[tail, names]
         case _ => report.errorAndAbort(s"Cannot resolve enum cases for ${Type.show[A]}")
       }
 
@@ -90,49 +90,11 @@ private[tupson] object JsonRWSum {
     }
   }
 
-  /** The JSON names of a case: its `@named` name, else its Scala label, then its aliases. A class case carries the
-    * annotation on its class, a singleton enum case on its val.
+  /** The JSON names of a case: its Scala label, then its `@aliases`. A class case carries the annotation on its class,
+    * a singleton enum case on its val.
     */
-  private def caseNames(using Quotes)(tpe: quotes.reflect.TypeRepr, label: String): List[String] = {
-    import quotes.reflect.*
-    val annotationSymbol = TypeRepr.of[named].typeSymbol
-    val annotation = List(tpe.termSymbol, tpe.typeSymbol).iterator
-      .filter(_ != Symbol.noSymbol)
-      .flatMap(_.getAnnotation(annotationSymbol))
-      .nextOption()
-    annotation match {
-      case None                        => List(label)
-      case Some(tree @ Apply(_, args)) =>
-        def literal(term: Term): String = term.asExprOf[String].value.getOrElse {
-          report.errorAndAbort("@named requires string literals", term.pos)
-        }
-        def literals(term: Term): List[String] = term match {
-          case Inlined(_, Nil, inner)                      => literals(inner)
-          case _ if term.symbol.name.contains("$default$") => Nil
-          case _                                           =>
-            term.asExpr match {
-              case '{ Seq(${ Varargs(values) }*) }  => values.map(value => literal(value.asTerm)).toList
-              case '{ List(${ Varargs(values) }*) } => values.map(value => literal(value.asTerm)).toList
-              case '{ Nil }                         => Nil
-              case _ => report.errorAndAbort("@named aliases must be a Seq of string literals", term.pos)
-            }
-        }
-        val byName = args.zipWithIndex.map {
-          case (NamedArg(name, value), _) => name -> value
-          case (value, 0)                 => "name" -> value
-          case (value, _)                 => "aliases" -> value
-        }.toMap
-        val name = byName.get("name").map(literal).getOrElse {
-          report.errorAndAbort("Cannot resolve the @named name", tree.pos)
-        }
-        val aliases = byName.get("aliases").map(literals).getOrElse(Nil)
-        (name :: aliases).groupBy(identity).collectFirst { case (repeated, all) if all.size > 1 => repeated }.foreach {
-          repeated => report.errorAndAbort(s"@named of ${tpe.show} repeats the name '$repeated'", tree.pos)
-        }
-        name :: aliases
-      case Some(other) => report.errorAndAbort("Cannot resolve the @named annotation", other.pos)
-    }
-  }
+  private def caseNames(using Quotes)(tpe: quotes.reflect.TypeRepr, label: String): List[String] =
+    label :: MacroAnnotations.aliases(List(tpe.termSymbol, tpe.typeSymbol), label, s"case ${tpe.show}")
 
   /** The codec of sum type S and its leaf cases, as labels and full type names. A case that is itself a sealed sum gets
     * a nested codec: its leaves are tagged by their own labels, as if declared directly in S.
@@ -155,17 +117,17 @@ private[tupson] object JsonRWSum {
           val flags = symbol.flags
           val nested = !(tpe <:< TypeRepr.of[scala.Singleton]) && flags.is(Flags.Sealed) && !flags.is(Flags.Case) &&
             (flags.is(Flags.Trait) || flags.is(Flags.Abstract))
-          val wireNames = caseNames(tpe, label)
-          if nested && wireNames != List(label) then
-            report.errorAndAbort(s"@named has no effect on nested sealed type ${Type.show[element]}: name its cases")
+          val jsonNames = caseNames(tpe, label)
+          if nested && jsonNames != List(label) then
+            report.errorAndAbort(s"@aliases has no effect on nested sealed type ${Type.show[element]}: alias its cases")
           val result: (leaves: List[Leaf], codec: Expr[JsonRW[element]]) =
             if nested then nestedSum[element](symbol)
             else
               (
-                leaves = wireNames.map(name => (name = name, fullName = symbol.fullName)),
-                codec = JsonRWProduct.derive[element](Some(tagKey -> wireNames.head))
+                leaves = jsonNames.map(name => (name = name, fullName = symbol.fullName)),
+                codec = JsonRWProduct.derive[element](Some(tagKey -> label))
               )
-          val entry = '{ (names = ${ Expr(wireNames) }, value = ${ result.codec }.asInstanceOf[JsonRW[S]]) }
+          val entry = '{ (names = ${ Expr(jsonNames) }, value = ${ result.codec }.asInstanceOf[JsonRW[S]]) }
           (leaves = result.leaves, entry = entry) :: entries[tail, names]
         case _ => report.errorAndAbort(s"Cannot resolve subtypes for ${Type.show[S]}")
       }

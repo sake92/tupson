@@ -56,10 +56,10 @@ case class ParseError(
 /* annotations */
 case class discriminator(name: String) extends StaticAnnotation
 
-/** The JSON name of a sum type case or simple enum case: written instead of its Scala name. `aliases` are also accepted
-  * when parsing, e.g. names the case had before a rename. All must be string literals.
+/** Other names accepted when parsing a case class field, sum type case or enum case, e.g. the names it had before a
+  * rename. Writing always uses the Scala name. All must be string literals.
   */
-final case class named(name: String, aliases: Seq[String] = Nil) extends StaticAnnotation
+final case class aliases(names: String*) extends StaticAnnotation
 
 /** Inlines a nested case class's derived fields into the containing JSON object. */
 final class flatten extends StaticAnnotation

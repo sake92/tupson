@@ -27,19 +27,19 @@ Semaphore.Red.toJson()
 
 If any case has parameters, the whole enum is a [sum type](/reference/sum-types.html) and uses a discriminator object instead.
 
-To rename a case without breaking existing JSON, annotate it with `@named`.
-Its `aliases` are also accepted when parsing:
+To rename a case without breaking existing JSON, list its old names in `@aliases`.
+They are accepted when parsing; writing uses the Scala name:
 
 ```scala
 enum Level derives JsonRW:
   case Info
-  @named("warn", aliases = Seq("Warn", "warning")) case Warn
+  @aliases("Warn", "warning") case Warning
 
-Level.Warn.toJson()
-// "warn"
+Level.Warning.toJson()
+// "Warning"
 
 """ "Warn" """.parseJson[Level]
-// Warn
+// Warning
 ```
 
 See [renaming cases](/reference/sum-types.html#renaming-cases) for the rules.

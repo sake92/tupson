@@ -21,8 +21,17 @@ private[tupson] object JsonRWProduct {
     case class Flatten(product: Product) extends FieldKind
     case object Other extends FieldKind
 
-    case class Field(path: List[Symbol], tpe: TypeRepr, default: Option[Term], kind: FieldKind) {
+    case class Field(
+        path: List[Symbol],
+        tpe: TypeRepr,
+        default: Option[Term],
+        kind: FieldKind,
+        aliases: List[String]
+    ) {
       def name: String = path.last.name
+
+      /** The keys this field is read from: its name, then its aliases. */
+      def keys: List[String] = name :: aliases
       def location: String = path.map(_.name).mkString(".")
     }
     case class Product(tpe: TypeRepr, constructor: Symbol, fields: List[Field])
@@ -123,8 +132,11 @@ private[tupson] object JsonRWProduct {
               Value(codec.asTerm)
           }
 
+        val aliases = MacroAnnotations.aliases(List(parameter), accessor.name, fieldLocation)
+        if aliases.nonEmpty && !kind.isInstanceOf[Value] then
+          report.errorAndAbort(s"@aliases is not supported on @flatten or @other fields: $fieldLocation")
         val default = constructorDefault(model, parameter, index, fieldPath.map(_.name).mkString("."))
-        Field(fieldPath, tpe, default, kind)
+        Field(fieldPath, tpe, default, kind, aliases)
       }
       Product(model, constructor, fields)
     }
@@ -156,12 +168,12 @@ private[tupson] object JsonRWProduct {
     val otherFields = product.fields.filter(_.kind == Other)
     if otherFields.size > 1 then report.errorAndAbort(s"Only one @other field is allowed in ${Type.show[A]}")
 
-    fields.groupBy(_.name).values.find(_.size > 1).foreach { conflicts =>
-      val names = conflicts.map(_.location).mkString(", ")
-      report.errorAndAbort(s"Duplicate JSON key '${conflicts.head.name}' in ${Type.show[A]}: $names")
+    fields.flatMap(field => field.keys.map(_ -> field)).groupBy(_._1).find(_._2.size > 1).foreach { (key, conflicts) =>
+      val names = conflicts.map(_._2.location).mkString(", ")
+      report.errorAndAbort(s"Duplicate JSON key '$key' in ${Type.show[A]}: $names")
     }
     tag.foreach { (key, _) =>
-      fields.find(_.name == key).foreach { field =>
+      fields.find(_.keys.contains(key)).foreach { field =>
         report.errorAndAbort(s"Discriminator '$key' conflicts with a field of ${Type.show[A]}: ${field.location}")
       }
     }
@@ -203,7 +215,7 @@ private[tupson] object JsonRWProduct {
       val codec =
         if otherFields.isEmpty then makeCodec(all, None)
         else {
-          val keys = tag.map(_._1).toList ::: fields.map(_.name)
+          val keys = tag.map(_._1).toList ::: fields.flatMap(_.keys)
           val names = Expr.ofSeq(keys.map(Expr(_)))
           '{
             val reserved = Set.from($names)
@@ -428,9 +440,11 @@ private[tupson] object JsonRWProduct {
         unknown: Expr[Unit]
     )(using Quotes): Expr[Unit] = {
       // A flat guarded match instead of a nested if/else chain, so wide products stay shallow.
-      val cases = fields.map { field =>
-        val read = readOneField(field, slots, codecs, in, ctx)
-        CaseDef(Wildcard(), Some(keyMatches(in, inputKey, Expr(field.name)).asTerm), read.asTerm)
+      val cases = fields.flatMap { field =>
+        field.keys.map { key =>
+          val read = readOneField(field, key, slots, codecs, in, ctx)
+          CaseDef(Wildcard(), Some(keyMatches(in, inputKey, Expr(key)).asTerm), read.asTerm)
+        }
       }
       if cases.isEmpty then unknown
       else Match(Literal(UnitConstant()), cases :+ CaseDef(Wildcard(), None, unknown.asTerm)).asExprOf[Unit]
@@ -447,11 +461,12 @@ private[tupson] object JsonRWProduct {
         inputKey: Either[Expr[Int], Expr[String]],
         hash: Expr[Int]
     )(using Quotes): Expr[Boolean] = {
-      val cases = fields.groupBy(_.name.hashCode).toList.sortBy(_._1).map { (code, sameHash) =>
-        val body = sameHash.foldRight('{ false }) { (field, otherwise) =>
-          val read = readOneField(field, slots, codecs, in, ctx)
+      val keyed = fields.flatMap(field => field.keys.map(key => (key = key, field = field)))
+      val cases = keyed.groupBy(_.key.hashCode).toList.sortBy(_._1).map { (code, sameHash) =>
+        val body = sameHash.foldRight('{ false }) { (keyed, otherwise) =>
+          val read = readOneField(keyed.field, keyed.key, slots, codecs, in, ctx)
           '{
-            if ${ keyMatches(in, inputKey, Expr(field.name)) } then { $read; true }
+            if ${ keyMatches(in, inputKey, Expr(keyed.key)) } then { $read; true }
             else $otherwise
           }
         }
@@ -460,8 +475,10 @@ private[tupson] object JsonRWProduct {
       Match(hash.asTerm, cases :+ CaseDef(Wildcard(), None, Literal(BooleanConstant(false)))).asExprOf[Boolean]
     }
 
+    /** Reads `field` from the JSON key `jsonKey`, its name or one of its aliases: errors are reported at that key. */
     def readOneField(
         field: Field,
+        jsonKey: String,
         slots: Map[List[Symbol], Slot],
         codecs: Map[List[Symbol], Term],
         in: Expr[JsonReader],
@@ -470,7 +487,7 @@ private[tupson] object JsonRWProduct {
       field.tpe.asType match {
         case '[f] =>
           val slot = slots(field.path)
-          val key = Expr(field.name)
+          val key = Expr(jsonKey)
           val codec = codecs(field.path).asExprOf[JsonRW[f]]
           val seen = slot.seen.asExprOf[Boolean]
           // The decode call stays in the generated code: one call site per field keeps the
