@@ -25,6 +25,7 @@ object JsoniterLib extends Lib("jsoniter-scala", "`JsonCodecMaker.make`") {
   val users = Some(JsonCodecMaker.make[List[User]])
   val profile = Some(JsonCodecMaker.make[Profile])
   val settings = Some(JsonCodecMaker.make[Settings])
+  val server = Some(JsonCodecMaker.make[Server])
   val team = Some(JsonCodecMaker.make[Team])
   val event = Some(JsonCodecMaker.make[Event])
   val amounts = Some(JsonCodecMaker.make[Amounts])

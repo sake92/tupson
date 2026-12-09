@@ -19,6 +19,7 @@ object ZioJsonLib extends Lib("zio-json", "`derives JsonCodec`") {
   private given JsonCodec[User] = DeriveJsonCodec.gen
   private given JsonCodec[Profile] = DeriveJsonCodec.gen
   private given JsonCodec[Settings] = DeriveJsonCodec.gen
+  private given JsonCodec[Server] = DeriveJsonCodec.gen
   private given JsonCodec[Team] = DeriveJsonCodec.gen
   private given JsonCodec[Event] = DeriveJsonCodec.gen
   private given JsonCodec[Amounts] = DeriveJsonCodec.gen
@@ -37,6 +38,7 @@ object ZioJsonLib extends Lib("zio-json", "`derives JsonCodec`") {
   val users = codec[List[User]]
   val profile = codec[Profile]
   val settings = codec[Settings]
+  val server = codec[Server]
   val team = codec[Team]
   val event = codec[Event]
   val amounts = codec[Amounts]

@@ -28,6 +28,7 @@ abstract class Lib(val name: String, val derivation: String) {
   def users: Option[Codec[List[User]]]
   def profile: Option[Codec[Profile]]
   def settings: Option[Codec[Settings]]
+  def server: Option[Codec[Server]]
   def team: Option[Codec[Team]]
   def event: Option[Codec[Event]]
   def amounts: Option[Codec[Amounts]]

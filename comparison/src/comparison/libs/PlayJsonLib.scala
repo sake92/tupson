@@ -25,6 +25,7 @@ object PlayJsonLib extends Lib("play-json", "`Json.format` per type") {
   private given Format[User] = Json.format
   private given Format[Profile] = Json.format
   private given Format[Settings] = Json.format
+  private given Format[Server] = Json.format
   private given Format[Team] = Json.format
   private given Format[Event] = Json.format
   private given Format[Amounts] = Json.format
@@ -45,6 +46,7 @@ object PlayJsonLib extends Lib("play-json", "`Json.format` per type") {
   val users = codec[List[User]]
   val profile = codec[Profile]
   val settings = codec[Settings]
+  val server = codec[Server]
   val team = codec[Team]
   val event = codec[Event]
   val amounts = codec[Amounts]

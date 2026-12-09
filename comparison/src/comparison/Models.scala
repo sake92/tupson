@@ -8,6 +8,7 @@ import java.util.UUID
 case class User(name: String, age: Int)
 case class Profile(name: String, nick: Option[String])
 case class Settings(role: String = "user", tags: List[String] = Nil)
+case class Server(host: String, port: Option[Int] = Some(8080))
 case class Team(lead: User, members: List[User])
 case class Event(id: UUID, at: Instant, day: LocalDate)
 case class Amounts(count: Long, price: BigDecimal)

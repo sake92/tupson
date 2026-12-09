@@ -88,6 +88,25 @@ object Cases {
         }
     )
 
+  /** Writes `value` and reads it back: it must come back equal. */
+  private def roundTrip[A](group: String, label: String, value: A)(pick: Pick[A]): Case =
+    Case(
+      group,
+      label,
+      value.toString,
+      lib =>
+        pick(lib).fold(Outcome.Unsupported) { codec =>
+          outcome(lib) {
+            val json = lib.write(value, codec)
+            s"${lib.read(json, codec)} (via $json)"
+          }
+        },
+      {
+        case Outcome.Accepted(v) if !v.startsWith(s"$value (via ") => Some(s"$label came back as $v")
+        case _                                                    => None
+      }
+    )
+
   private val uuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174000")
 
   val writing: List[Case] = List(
@@ -107,7 +126,8 @@ object Cases {
     write("Writing", "Long.MaxValue, BigDecimal", Amounts(Long.MaxValue, BigDecimal("0.1000000000000000000001")))(
       _.amounts
     ),
-    write("Writing", "Map", Map("a" -> 1, "b" -> 2))(_.intMap)
+    write("Writing", "Map", Map("a" -> 1, "b" -> 2))(_.intMap),
+    roundTrip("Writing", "None for field with Some default, round trip", Server("localhost", None))(_.server)
   )
 
   val fields: List[Case] = List(

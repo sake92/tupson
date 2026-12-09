@@ -26,6 +26,7 @@ object UpickleLib extends Lib("upickle", "`derives ReadWriter` (`macroRW` per ca
   private given ReadWriter[User] = ReadWriter.derived
   private given ReadWriter[Profile] = ReadWriter.derived
   private given ReadWriter[Settings] = ReadWriter.derived
+  private given ReadWriter[Server] = ReadWriter.derived
   private given ReadWriter[Team] = ReadWriter.derived
   private given ReadWriter[Amounts] = ReadWriter.derived
   private given ReadWriter[Color] = ReadWriter.derived
@@ -50,6 +51,7 @@ object UpickleLib extends Lib("upickle", "`derives ReadWriter` (`macroRW` per ca
   val users = Some(summon[ReadWriter[List[User]]])
   val profile = Some(summon[ReadWriter[Profile]])
   val settings = Some(summon[ReadWriter[Settings]])
+  val server = Some(summon[ReadWriter[Server]])
   val team = Some(summon[ReadWriter[Team]])
   val event = None
   val amounts = Some(summon[ReadWriter[Amounts]])

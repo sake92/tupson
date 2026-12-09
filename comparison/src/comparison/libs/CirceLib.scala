@@ -20,6 +20,7 @@ object CirceLib extends Lib("circe", "`derives Codec.AsObject`") {
   private given CirceCodec[User] = CirceCodec.AsObject.derived
   private given CirceCodec[Profile] = CirceCodec.AsObject.derived
   private given CirceCodec[Settings] = CirceCodec.AsObject.derived
+  private given CirceCodec[Server] = CirceCodec.AsObject.derived
   private given CirceCodec[Team] = CirceCodec.AsObject.derived
   private given CirceCodec[Event] = CirceCodec.AsObject.derived
   private given CirceCodec[Amounts] = CirceCodec.AsObject.derived
@@ -38,6 +39,7 @@ object CirceLib extends Lib("circe", "`derives Codec.AsObject`") {
   val users = codec[List[User]]
   val profile = codec[Profile]
   val settings = codec[Settings]
+  val server = codec[Server]
   val team = codec[Team]
   val event = codec[Event]
   val amounts = codec[Amounts]

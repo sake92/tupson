@@ -15,6 +15,7 @@ object TupsonLib extends Lib("Tupson", "`derives JsonRW`") {
   private given JsonRW[User] = JsonRW.derived
   private given JsonRW[Profile] = JsonRW.derived
   private given JsonRW[Settings] = JsonRW.derived
+  private given JsonRW[Server] = JsonRW.derived
   private given JsonRW[Team] = JsonRW.derived
   private given JsonRW[Event] = JsonRW.derived
   private given JsonRW[Amounts] = JsonRW.derived
@@ -33,6 +34,7 @@ object TupsonLib extends Lib("Tupson", "`derives JsonRW`") {
   val users = Some(JsonRW[List[User]])
   val profile = Some(JsonRW[Profile])
   val settings = Some(JsonRW[Settings])
+  val server = Some(JsonRW[Server])
   val team = Some(JsonRW[Team])
   val event = Some(JsonRW[Event])
   val amounts = Some(JsonRW[Amounts])
