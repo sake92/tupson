@@ -11,7 +11,7 @@ local const versions = new Dynamic {
   scalaJavaTime = "2.10.0"
   // 4.1.x Native artifacts fail Scala Native linking (missing Option.orNull())
   sttp = "4.0.27"
-  typesafeConfig = "1.4.10"
+  sconfig = "2.2.0"
   munit = "1.3.6"
   microbench = "1.0.1"
   // comparison module only
@@ -182,21 +182,24 @@ local const tupsonSttpModules =
     }
   }.get
 
+local const tupsonConfigBase = (baseTemplate) {
+  publish = true
+  deps {
+    "org.ekrich::sconfig::\(versions.sconfig)"
+  }
+  pomSettings = (basePomSettings) {
+    artifactId = "tupson-config"
+    name = "Tupson Config module"
+    description = "Tupson sconfig (HOCON) integration"
+  }
+}
+
 local const tupsonConfigModules =
-  new CreateScalaModules {
+  new CreateCrossModules {
     root = "tupson-config"
-    template = (baseTemplate) {
-      publish = true
+    template = (tupsonConfigBase) {
       moduleDeps {
         tupsonModules.jvm
-      }
-      deps {
-        "com.typesafe:config:\(versions.typesafeConfig)"
-      }
-      pomSettings = (basePomSettings) {
-        artifactId = "tupson-config"
-        name = "Tupson Config module"
-        description = "Tupson Config module"
       }
     }
     testTemplate = (template.asTest()) {
@@ -208,6 +211,29 @@ local const tupsonConfigModules =
       }
       forkEnv {
         ["CONFIG_FORCE_envvar_port"] = "1234"
+      }
+    }
+    jsTemplate = (tupsonConfigBase.asJs()) {
+      scalaJsVersion = versions.scalaJs
+      moduleDeps {
+        tupsonModules.js
+      }
+    }
+    jsTestTemplate = (jsTemplate.asTest()) {
+      deps {
+        "org.scalameta::munit::\(versions.munit)"
+      }
+    }
+    nativeTemplate = (tupsonConfigBase.asNative()) {
+      scalaNativeVersion = versions.scalaNative
+      multithreading = true
+      moduleDeps {
+        tupsonModules.native
+      }
+    }
+    nativeTestTemplate = (nativeTemplate.asTest()) {
+      deps {
+        "org.scalameta::munit::\(versions.munit)"
       }
     }
   }.get

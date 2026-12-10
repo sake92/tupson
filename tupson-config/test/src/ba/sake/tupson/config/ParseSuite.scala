@@ -1,81 +1,77 @@
 package ba.sake.tupson.config
 
-import java.net.URL
-import com.typesafe.config.ConfigFactory
+import org.ekrich.config.ConfigFactory
 import ba.sake.tupson.{*, given}
 
-class UtilTest extends munit.FunSuite {
+// Runs on every platform: parses HOCON from a string, which needs no files, resources or system properties.
+class ParseSuite extends munit.FunSuite {
 
-  test("parseConfig normal") {
-    val config = ConfigFactory.load("test1").parseConfig[Test1Conf]
+  test("parseConfig from string") {
+    val config = ConfigFactory
+      .parseString("""
+        name = "app"
+        port = 7777
+        ratio = 0.5
+        seq = [a, "b", c]
+        nested { enabled = true }
+        poly { what = "Poly2", x = 123 }
+      """)
+      .parseConfig[StringConf]
     assertEquals(
       config,
-      Test1Conf(
-        TestConf(
-          7777,
-          URL("http://example.com"),
-          "str",
-          Seq("a", "b", "c"),
-          TestConfPoly.Poly2(123)
-        )
-      )
+      StringConf("app", 7777, 0.5, Seq("a", "b", "c"), Nested(true), TestConfPoly.Poly2(123))
     )
   }
-  test("parseConfig overriden by sys prop") {
-    System.setProperty("sysprop.port", "1234")
-    ConfigFactory.invalidateCaches()
-    val config = ConfigFactory.load("test_sys_prop").parseConfig[TestSysPropConf]
-    assertEquals(
-      config,
-      TestSysPropConf(
-        TestConf(
-          1234,
-          URL("http://example.com"),
-          "str",
-          Seq("a", "b", "c"),
-          TestConfPoly.Poly2(123)
-        )
-      )
-    )
+
+  test("parseConfig resolves substitutions") {
+    val config = ConfigFactory
+      .parseString("""
+        base = 7000
+        name = "app"
+        port = ${base}
+        ratio = 1
+        seq = []
+        nested { enabled = false }
+        poly { what = "Poly1" }
+      """)
+      .resolve()
+      .parseConfig[StringConf]
+    assertEquals(config.port, 7000)
   }
-  // enable once Deder supports forked tests with env vars
-  test("parseConfig overriden by env var") {
-    val config = ConfigFactory.load("test_env_var").parseConfig[TestEnvVarConf]
-    assertEquals(
-      config,
-      TestEnvVarConf(
-        TestConf(
-          1234,
-          URL("http://example.com"),
-          "str",
-          Seq("a", "b", "c"),
-          TestConfPoly.Poly2(123)
-        )
-      )
-    )
+
+  test("parseConfig turns numeric-looking strings into numbers") {
+    val config = ConfigFactory
+      .parseString("""
+        name = "app"
+        port = "1234"
+        ratio = "2.5"
+        seq = []
+        nested { enabled = true }
+        poly { what = "Poly1" }
+      """)
+      .parseConfig[StringConf]
+    assertEquals((config.port, config.ratio), (1234, 2.5))
+  }
+
+  test("parseConfig reports missing fields") {
+    val ex = intercept[ParsingException] {
+      ConfigFactory.parseString("name = app").parseConfig[StringConf]
+    }
+    assert(ex.errors.map(_.path).contains("$.port"), ex.errors)
   }
 
 }
 
-case class Test1Conf(
-    test1: TestConf
-) derives JsonRW
-
-case class TestSysPropConf(
-    sysprop: TestConf
-) derives JsonRW
-
-case class TestEnvVarConf(
-    envvar: TestConf
-) derives JsonRW
-
-case class TestConf(
+case class StringConf(
+    name: String,
     port: Int,
-    url: URL,
-    string: String,
+    ratio: Double,
     seq: Seq[String],
+    nested: Nested,
     poly: TestConfPoly
 ) derives JsonRW
+
+case class Nested(enabled: Boolean) derives JsonRW
 
 @discriminator("what")
 enum TestConfPoly derives JsonRW:

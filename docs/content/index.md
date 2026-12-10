@@ -26,7 +26,7 @@ Person("Meho", 33).toJson()
 - Path-aware errors that report every problem at once: `$.address.street: missing`.
 - Fast, using [jsoniter-scala](https://github.com/plokhotnyuk/jsoniter-scala) under the hood.
 - `String`, `Array[Byte]` and `InputStream` input, plus [streaming](/tutorials/streaming.html) of large arrays and NDJSON.
-- Integrations for [Typesafe Config](/tutorials/parsing-config.html) and [sttp client4](/tutorials/sttp.html).
+- Integrations for [sconfig](/tutorials/parsing-config.html) (HOCON) and [sttp client4](/tutorials/sttp.html).
 
 Jump right into:
 - [Tutorials](/tutorials) to get you started

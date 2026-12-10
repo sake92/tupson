@@ -10,7 +10,7 @@ Stupid simple, minimalistic Scala 3 library for writing and reading JSON.
 - **Fast**: built on [jsoniter-scala](https://github.com/plokhotnyuk/jsoniter-scala)'s core reader/writer. On the JVM a nested object decodes in ~0.4 µs, and 10,000 records encode in ~2 ms ([benchmarks](benchmarks/tupson/README.md)).
 - **Helpful errors**: parsing reports every problem at once, with a JSON path for each (`$.address.street`).
 - **Sensible defaults**: missing keys fall back to constructor defaults, `None`, empty collections.
-- **Integrations**: [Typesafe Config](https://sake92.github.io/tupson/tutorials/parsing-config.html) (`tupson-config`, JVM) and [sttp client4](https://sake92.github.io/tupson/tutorials/sttp.html) (`tupson-sttp`, JVM/JS/Native).
+- **Integrations**: [sconfig](https://sake92.github.io/tupson/tutorials/parsing-config.html) (HOCON, `tupson-config`, JVM/JS/Native) and [sttp client4](https://sake92.github.io/tupson/tutorials/sttp.html) (`tupson-sttp`, JVM/JS/Native).
 - **Code generation**: [openapi4s](https://github.com/sake92/openapi4s) generates Scala 3 models (plus routes, clients and validators) from OpenAPI 3.0/3.1 specs and plain JSON Schemas ([how-to](https://sake92.github.io/tupson/howtos/openapi-codegen.html)).
 
 ## How it compares to other libraries

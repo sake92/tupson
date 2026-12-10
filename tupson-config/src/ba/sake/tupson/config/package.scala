@@ -1,6 +1,6 @@
 package ba.sake.tupson.config
 
-import com.typesafe.config.*
+import org.ekrich.config.*
 import ba.sake.tupson.{*, given}
 
 extension (config: Config) {
@@ -12,9 +12,9 @@ private[tupson] object ConfigUtils {
 
   def parse[T](config: Config)(using rw: JsonRW[T]): T =
     val configJsonString = config
-      .root()
+      .root
       .render(
-        ConfigRenderOptions.concise().setJson(true)
+        ConfigRenderOptions.concise.setJson(true)
       )
     val json = configJsonString.parseJson[Json]
     adapt(json).toJson().parseJson[T]
