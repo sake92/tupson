@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Typesafe config integration">
-  <title>Typesafe config | Tupson Documentation</title>
+  <meta name="description" content="sconfig (HOCON) integration">
+  <title>Config (HOCON) | Tupson Documentation</title>
   <link rel="canonical" href="https://sake92.github.io/tupson/tutorials/parsing-config.html">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Typesafe config">
-  <meta property="og:description" content="Typesafe config integration">
+  <meta property="og:title" content="Config (HOCON)">
+  <meta property="og:description" content="sconfig (HOCON) integration">
   <meta property="og:url" content="https://sake92.github.io/tupson/tutorials/parsing-config.html">
   <meta property="og:site_name" content="Tupson Documentation">
   <meta property="og:locale" content="en">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Typesafe config">
-  <meta name="twitter:description" content="Typesafe config integration">
+  <meta name="twitter:title" content="Config (HOCON)">
+  <meta name="twitter:description" content="sconfig (HOCON) integration">
   <link rel="shortcut icon" href="https://sake92.github.io/tupson/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -48,13 +48,13 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   <main class="pico container">
    <div>
     <div class="content">
-     <h1 id="typesafe-config">Typesafe config<a href="#typesafe-config" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Tupson integrates with the awesome <a href="https://github.com/lightbend/config">Typesafe config library</a>.</p>
+     <h1 id="config-hocon">Config (HOCON)<a href="#config-hocon" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Tupson integrates with <a href="https://github.com/ekrich/sconfig">sconfig</a>, a Scala port of the <a href="https://github.com/lightbend/config">Typesafe config library</a> that runs on the JVM, Scala.js and Scala Native.</p>
      <p>You will need to add this dependency:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">// Mill</span>
-<span class="hljs-string">mvn"ba.sake::tupson-config:0.33.0"</span>
+<span class="hljs-string">mvn"ba.sake::tupson-config::0.33.0"</span>
 <span class="hljs-comment">// sbt</span>
-<span class="hljs-string">"ba.sake"</span> %% <span class="hljs-string">"tupson-config"</span> % <span class="hljs-string">"0.33.0"</span>
+<span class="hljs-string">"ba.sake"</span> %%% <span class="hljs-string">"tupson-config"</span> % <span class="hljs-string">"0.33.0"</span>
 <span class="hljs-comment">// Scala CLI</span>
 <span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::tupson-config:0.33.0</span>
 </code></pre>
@@ -64,7 +64,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h2 id="usage">Usage<a href="#usage" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>You can call <code>.parseConfig[MyConf]</code> function on a <code>Config</code> to parse it to the desired type:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.net.<span class="hljs-type">URL</span>
-<span class="hljs-keyword">import</span> com.typesafe.config.<span class="hljs-type">ConfigFactory</span>
+<span class="hljs-keyword">import</span> org.ekrich.config.<span class="hljs-type">ConfigFactory</span>
 <span class="hljs-keyword">import</span> ba.sake.tupson.{<span class="hljs-keyword">given</span>, *}
 <span class="hljs-keyword">import</span> ba.sake.tupson.config.*
 
@@ -85,6 +85,10 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 <span class="hljs-keyword">val</span> myConf = rawConfig.parseConfig[<span class="hljs-type">MyConf</span>]
 <span class="hljs-comment">// MyConf(7777,http://example.com,str,List(a, b, c))</span>
 </code></pre>
+     <h2 id="platforms">Platforms<a href="#platforms" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Parsing a <code>Config</code> works the same everywhere. Loading one differs: on the JVM, <code>ConfigFactory.load()</code> reads <code>application.conf</code> from the classpath and applies system property and environment variable overrides, as Typesafe config does. Scala.js and Scala Native have no classpath resources, so build the <code>Config</code> with <code>ConfigFactory.parseString</code> (or <code>parseFile</code> on Native) instead.</p>
+     <h2 id="migrating-from-typesafe-config">Migrating from Typesafe config<a href="#migrating-from-typesafe-config" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Before 0.35.0, <code>tupson-config</code> was built on <code>com.typesafe:config</code>. sconfig keeps the same API in another package, so change the imports from <code>com.typesafe.config.*</code> to <code>org.ekrich.config.*</code>. A few Java getters are plain Scala methods in sconfig, e.g. <code>config.root</code> instead of <code>config.root()</code>; see the <a href="https://github.com/ekrich/sconfig">sconfig docs</a> for details.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/tupson/tutorials/streaming.html">⬅️ Streaming</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/tutorials/sttp.html">sttp client4 ➡️</a>
      </div>
@@ -94,9 +98,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#typesafe-config">Typesafe config</a>
+        <li><a href="#config-hocon">Config (HOCON)</a>
          <ul>
           <li><a href="#usage">Usage</a></li>
+          <li><a href="#platforms">Platforms</a></li>
+          <li><a href="#migrating-from-typesafe-config">Migrating from Typesafe config</a></li>
          </ul></li>
        </ul>
       </nav>
