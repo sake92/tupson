@@ -45,4 +45,5 @@ object CirceLib extends Lib("circe", "`derives Codec.AsObject`") {
   val amounts = codec[Amounts]
   val color = codec[Color]
   val pet = codec[Pet]
+  def configured = CirceConfigured.usages
 }

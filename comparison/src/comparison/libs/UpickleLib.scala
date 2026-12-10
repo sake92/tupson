@@ -57,4 +57,5 @@ object UpickleLib extends Lib("upickle", "`derives ReadWriter` (`macroRW` per ca
   val amounts = Some(summon[ReadWriter[Amounts]])
   val color = Some(summon[ReadWriter[Color]])
   val pet = Some(summon[ReadWriter[Pet]])
+  def configured = UpickleConfigured.usages
 }

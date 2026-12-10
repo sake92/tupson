@@ -44,4 +44,5 @@ object ZioJsonLib extends Lib("zio-json", "`derives JsonCodec`") {
   val amounts = codec[Amounts]
   val color = codec[Color]
   val pet = codec[Pet]
+  def configured = ZioJsonConfigured.usages
 }

@@ -34,6 +34,9 @@ abstract class Lib(val name: String, val derivation: String) {
   def amounts: Option[Codec[Amounts]]
   def color: Option[Codec[Color]]
   def pet: Option[Codec[Pet]]
+
+  /** How the library does each everyday use case that takes a setting; a missing one is not supported. */
+  def configured: Map[UseCase, Support]
 }
 
 /** A library reports bad input as a value; read rethrows it as this. */

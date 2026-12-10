@@ -40,4 +40,5 @@ object TupsonLib extends Lib("Tupson", "`derives JsonRW`") {
   val amounts = Some(JsonRW[Amounts])
   val color = Some(JsonRW[Color])
   val pet = Some(JsonRW[Pet])
+  def configured = TupsonConfigured.usages
 }

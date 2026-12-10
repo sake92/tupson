@@ -18,6 +18,9 @@ It writes [results/behavior.md](results/behavior.md): a summary, each library's 
   change that JSON, so every library is tested against its own format. A case marks a result as a silently wrong
   value only when there is no reasonable debate (an overflowed `Int`, a `null` in a `List[Int]`); lenient choices
   like reading `"1"` as an `Int` are listed, not judged.
+- `src/comparison/Configured.scala` and `src/comparison/libs/*Configured.scala`: everyday needs that take a
+  setting (renaming, aliases, flattening, ...). Each library uses its own annotated models, and every setting is run
+  and checked, so a cell never claims more than the library does.
 
 To add a library, implement `Lib` and add it to `allLibs` in `Main.scala`.
 

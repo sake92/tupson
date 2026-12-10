@@ -53,4 +53,5 @@ object PlayJsonLib extends Lib("play-json", "`Json.format` per type") {
   // play-json derives no codec for Scala 3 enums.
   val color = None
   val pet = codec[Pet]
+  def configured = PlayJsonConfigured.usages
 }

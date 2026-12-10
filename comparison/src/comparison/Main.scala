@@ -25,6 +25,7 @@ object Report {
       "Scala.js and Scala Native artifacts for Scala 3.\n"
     summary(out, results)
     features(out, results)
+    configured(out)
     out ++= "\n# Every case\n\n"
     out ++= "✅ accepted, with the value read or the JSON written · ❌ rejected, with the first line of the library's " +
       "message · 💥 crashed with an unexpected exception · — no codec out of the box · ⚠️ silently wrong value\n"
@@ -119,6 +120,22 @@ object Report {
         case _                   => "rejected"
       }
     )
+  }
+
+  private def configured(out: StringBuilder): Unit = {
+    out ++= "\n## With configuration\n\n"
+    out ++= "Everyday needs that take a setting: an annotation, a config value or a one-line codec. Each cell shows the " +
+      "setting, and every one is run (see the `*Configured` objects in `comparison/src/comparison/libs`). " +
+      "✅ works · ⚠️ the setting compiles but doesn't do it, with what came out · ❌ no setting for it\n\n"
+    out ++= "| Use case | Example | " + allLibs.map(_.name).mkString(" | ") + " |\n"
+    out ++= "|---|---|" + allLibs.map(_ => "---").mkString("|") + "|\n"
+    for useCase <- UseCase.values do {
+      val cells = allLibs.map { lib =>
+        val (support, result) = Check.run(lib.configured.getOrElse(useCase, Support.No()))
+        Check.cell(useCase, support, result)
+      }
+      out ++= s"| ${useCase.label} | ${useCase.scenario} | " + cells.mkString(" | ") + " |\n"
+    }
   }
 
   private def cell(outcome: Outcome): String = outcome match {

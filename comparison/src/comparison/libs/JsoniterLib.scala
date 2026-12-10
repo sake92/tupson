@@ -31,4 +31,5 @@ object JsoniterLib extends Lib("jsoniter-scala", "`JsonCodecMaker.make`") {
   val amounts = Some(JsonCodecMaker.make[Amounts])
   val color = Some(JsonCodecMaker.make[Color])
   val pet = Some(JsonCodecMaker.make[Pet])
+  def configured = JsoniterConfigured.usages
 }
