@@ -87,10 +87,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">applyPatch</span></span>(user: <span class="hljs-type">User</span>, patch: <span class="hljs-type">UserPatch</span>): <span class="hljs-type">User</span> =
   user.copy(
-    name = patch.name <span class="hljs-keyword">match</span> { <span class="hljs-keyword">case</span> <span class="hljs-type">Patch</span>.<span class="hljs-type">Set</span>(v) =&gt; v; <span class="hljs-keyword">case</span> <span class="hljs-type">Patch</span>.<span class="hljs-type">Keep</span> =&gt; user.name },
-    address = patch.address <span class="hljs-keyword">match</span> { <span class="hljs-keyword">case</span> <span class="hljs-type">Patch</span>.<span class="hljs-type">Set</span>(v) =&gt; v; <span class="hljs-keyword">case</span> <span class="hljs-type">Patch</span>.<span class="hljs-type">Keep</span> =&gt; user.address }
+    name = patch.name.getOrElse(user.name),
+    address = patch.address.getOrElse(user.address)
   )
 </code></pre>
+     <p><code>Patch</code> also has <code>toOption</code> (<code>Some</code> for <code>Set</code>, <code>None</code> for <code>Keep</code>) and <code>map</code>, and <code>Patch(value)</code> is shorthand for <code>Patch.Set(value)</code>.</p>
      <p>Use <code>Patch</code> only as an object field. A top-level <code>Patch.Keep</code> has no JSON representation and fails to write.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/tupson/howtos/back-compat.html">⬅️ Backwards Compatibility</a> <span></span> <a role="button" href="https://sake92.github.io/tupson/howtos/openapi-codegen.html">Generate Models from OpenAPI / JSON Schema ➡️</a>
