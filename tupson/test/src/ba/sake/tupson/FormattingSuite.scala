@@ -68,11 +68,15 @@ class FormattingSuite extends munit.FunSuite {
     assertEquals(dropped, """{"name":"ada","nested":null,"port":null,"inner":{},"maybe":null}""")
     assertEquals(dropped.parseJson[Contact], empty.copy(nested = None))
     assertEquals(empty.copy(nested = None).toJson(dropNone = true).parseJson[Contact], empty.copy(nested = None))
-    // Some values, sorting and named tuples are unaffected.
+    // Some values and sorting are unaffected.
     val full = Contact("ada", Some("a@b.c"), Some("1"), Some(Some(1)), Some(1), Inner(Some("x")), Wrapper(Some(2)))
     assertEquals(full.toJson(dropNone = true), full.toJson())
     assertEquals(empty.toJson(sort = true, dropNone = true), """{"inner":{},"maybe":null,"name":"ada","nested":null,"port":null}""")
-    assertEquals((a = None: Option[Int]).toJson(dropNone = true), """{"a":null}""")
+    // Named tuples drop None members too, since a missing key reads back as None.
+    val tuple: (name: String, email: Option[String], nested: Option[Option[Int]]) = (name = "ada", email = None, nested = Some(None))
+    assertEquals(tuple.toJson(), """{"name":"ada","email":null,"nested":null}""")
+    assertEquals(tuple.toJson(dropNone = true), """{"name":"ada","nested":null}""")
+    assertEquals(tuple.toJson(dropNone = true).parseJson[(name: String, email: Option[String], nested: Option[Option[Int]])], (name = "ada", email = None, nested = None))
     // Streams and lines too.
     val out = new java.io.ByteArrayOutputStream
     List(Inner(None)).writeJsonLines(out, dropNone = true)

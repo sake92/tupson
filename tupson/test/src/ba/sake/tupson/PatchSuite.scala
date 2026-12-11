@@ -20,6 +20,13 @@ class PatchSuite extends munit.FunSuite {
     assertEquals(UserPatch(Keep, Keep, Keep).toJson(), "{}")
   }
 
+  test("named tuples read and omit Keep fields too") {
+    type NamePatch = (name: Patch[String], nick: Patch[Option[String]])
+    val patch: NamePatch = (name = Set("Ada"), nick = Keep)
+    assertEquals(patch.toJson(), """{"name":"Ada"}""")
+    assertEquals("""{"name":"Ada"}""".parseJson[NamePatch], patch)
+  }
+
   test("reject null for nonnullable fields and Keep outside a product field") {
     val error = intercept[ParsingException]("""{"name":null}""".parseJson[UserPatch])
     assertEquals(error.errors, Seq(ParseError("$.name", "expected String, got null", Some("null"))))

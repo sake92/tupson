@@ -22,6 +22,8 @@ private[tupson] object JsonRWNamedTuple {
     override private[tupson] def kinds: Int = JsonKinds.Object
     private val fieldOrder = names.indices.toArray
     private val sortedFieldOrder = fieldOrder.sortBy(names(_))
+    // dropNone leaves a None out only if a missing key reads back as None, through the codec's default.
+    private val missingIsNone = codecs.map(codec => codec.default.exists(codec.isNone))
 
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A =
       TupsonReader.readToken(in, ctx, "Object", null.asInstanceOf[A])(_ == '{') {
@@ -43,7 +45,7 @@ private[tupson] object JsonRWNamedTuple {
         }
         var index = 0
         while index < names.length && !ctx.errorLimitReached do {
-          if !seen(index) then ctx.withField(names(index))(ctx.fail("missing"))
+          if !seen(index) then values(index) = JsonRWProduct.missingField(ctx, names(index), codecs(index))
           index = index + 1
         }
         if ctx.errorCount == before then Tuple.fromArray(values).asInstanceOf[A]
@@ -58,8 +60,14 @@ private[tupson] object JsonRWNamedTuple {
       var position = 0
       while position < order.length do {
         val index = order(position)
-        out.writeKey(names(index))
-        codecs(index).encode(tuple.productElement(index), out, children)
+        val codec = codecs(index)
+        val fieldValue = tuple.productElement(index)
+        if codec.shouldWriteField(fieldValue) &&
+          !(children.dropNone && missingIsNone(index) && codec.isNone(fieldValue))
+        then {
+          out.writeKey(names(index))
+          codec.encode(fieldValue, out, children)
+        }
         position = position + 1
       }
       out.writeObjectEnd()

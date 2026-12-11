@@ -43,8 +43,8 @@ class StructuralTypesSuite extends munit.FunSuite {
   }
 
   test("require named tuple keys and preserve field paths") {
-    val missing = intercept[ParsingException]("{}".parseJson[(value: Option[Int])])
-    assertEquals(missing.errors, Seq(ParseError("$.value", "missing")))
+    val missing = intercept[ParsingException]("{}".parseJson[(name: String, value: Int)])
+    assertEquals(missing.errors, Seq(ParseError("$.name", "missing"), ParseError("$.value", "missing")))
     assertEquals("""{"value":null}""".parseJson[(value: Option[Int])].value, None)
 
     val notObject = intercept[ParsingException]("[]".parseJson[(value: Int)])
@@ -58,6 +58,12 @@ class StructuralTypesSuite extends munit.FunSuite {
     interceptMessage[TupsonException]("$.age: duplicate key") {
       """{"name":"Ada","age":42,"age":42}""".parseJson[Person]
     }
+  }
+
+  test("missing named tuple keys fall back to the codec default") {
+    type Body = (name: String, folderId: Option[Long], tags: Option[Seq[String]], labels: List[String])
+    assertEquals("""{"name":"x"}""".parseJson[Body], (name = "x", folderId = None, tags = None, labels = Nil))
+    assertEquals("{}".parseJson[(value: Option[Int])].value, None)
   }
 
   test("parse named tuple") {

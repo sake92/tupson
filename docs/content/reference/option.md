@@ -50,7 +50,7 @@ Conf(None, None).toJson(dropNone = true)
 
 A field is left out only if the missing key reads back as `None`: `port` stays, since it would read back as `Some(8080)`.
 The same holds for the fields of a [`@flatten`](/reference/object-annotations.html) parameter that has a default.
-`dropNone` applies to case class fields; named tuples always write every key, since they have no defaults.  
+`dropNone` applies to [named tuple](/reference/named-tuples.html) members too: a missing key reads back as `None`, so a `None` member is left out.  
 `writeJson`, `writeJsonArray` and `writeJsonLines` take `dropNone` too.
 
 To tell "missing" and "null" apart, use [`Patch`](/howtos/patch-requests.html).

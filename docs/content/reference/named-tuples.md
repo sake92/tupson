@@ -20,6 +20,19 @@ nt1.toJson()
 // (Mujo,35)
 ```
 
+A missing key falls back to the member type's default, the same way it does for a case class field with no default argument.
+That means `None` for an `Option`, an empty collection for a `Seq`, `List`, `Set` or `Map`, and otherwise an error:
+
+```scala
+type Body = (name: String, folderId: Option[Long], tags: Option[Seq[String]])
+
+"""{"name":"x"}""".parseJson[Body]
+// (x,None,None)
+
+"{}".parseJson[Body]
+// ParsingException: $.name: missing
+```
+
 Named tuples are handy for one-off shapes, and as the JSON form of a [plain class](/howtos/plain-classes.html).
 
 Singleton [literal](/reference/literal-types.html) members are supported too:
