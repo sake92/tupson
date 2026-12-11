@@ -79,7 +79,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 <span class="hljs-type">Conf</span>(<span class="hljs-type">None</span>, <span class="hljs-type">None</span>).toJson(dropNone = <span class="hljs-literal">true</span>)
 <span class="hljs-comment">// {"port":null}</span>
 </code></pre>
-     <p>A field is left out only if the missing key reads back as <code>None</code>: <code>port</code> stays, since it would read back as <code>Some(8080)</code>. The same holds for the fields of a <a href="https://sake92.github.io/tupson/reference/object-annotations.html"><code>@flatten</code></a> parameter that has a default. <code>dropNone</code> applies to case class fields; named tuples always write every key, since they have no defaults.
+     <p>A field is left out only if the missing key reads back as <code>None</code>: <code>port</code> stays, since it would read back as <code>Some(8080)</code>. The same holds for the fields of a <a href="https://sake92.github.io/tupson/reference/object-annotations.html"><code>@flatten</code></a> parameter that has a default. <code>dropNone</code> applies to <a href="https://sake92.github.io/tupson/reference/named-tuples.html">named tuple</a> members too: a missing key reads back as <code>None</code>, so a <code>None</code> member is left out.
       <br>
       <code>writeJson</code>, <code>writeJsonArray</code> and <code>writeJsonLines</code> take <code>dropNone</code> too.</p>
      <p>To tell "missing" and "null" apart, use <a href="https://sake92.github.io/tupson/howtos/patch-requests.html"><code>Patch</code></a>.</p>

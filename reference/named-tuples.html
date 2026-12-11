@@ -61,6 +61,15 @@ nt1.toJson()
 <span class="hljs-string">""" { "name": "Mujo", "age": 35 } """</span>.parseJson[<span class="hljs-type">Person</span>]
 <span class="hljs-comment">// (Mujo,35)</span>
 </code></pre>
+     <p>A missing key falls back to the member type's default, the same way it does for a case class field with no default argument. That means <code>None</code> for an <code>Option</code>, an empty collection for a <code>Seq</code>, <code>List</code>, <code>Set</code> or <code>Map</code>, and otherwise an error:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">type</span> <span class="hljs-title">Body</span> </span>= (name: <span class="hljs-type">String</span>, folderId: <span class="hljs-type">Option</span>[<span class="hljs-type">Long</span>], tags: <span class="hljs-type">Option</span>[<span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>]])
+
+<span class="hljs-string">"""{"name":"x"}"""</span>.parseJson[<span class="hljs-type">Body</span>]
+<span class="hljs-comment">// (x,None,None)</span>
+
+<span class="hljs-string">"{}"</span>.parseJson[<span class="hljs-type">Body</span>]
+<span class="hljs-comment">// ParsingException: $.name: missing</span>
+</code></pre>
      <p>Named tuples are handy for one-off shapes, and as the JSON form of a <a href="https://sake92.github.io/tupson/howtos/plain-classes.html">plain class</a>.</p>
      <p>Singleton <a href="https://sake92.github.io/tupson/reference/literal-types.html">literal</a> members are supported too:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">type</span> <span class="hljs-title">Marker</span> </span>= (kind: <span class="hljs-string">"abc"</span>)
