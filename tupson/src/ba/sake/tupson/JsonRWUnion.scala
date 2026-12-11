@@ -55,7 +55,7 @@ private[tupson] object JsonRWUnion {
 
     // The erased class of a type, and whether isInstanceOf tests it exactly.
     def runtimeClass(tpe: TypeRepr): (Symbol, Boolean) = tpe.dealias match {
-      case ConstantType(_) | _: TermRef                        => (tpe.widen.classSymbol.getOrElse(defn.AnyClass), true)
+      case ConstantType(_) | _: TermRef => (tpe.widen.classSymbol.getOrElse(defn.AnyClass), true)
       case ref: TypeRef if ref.typeSymbol.flags.is(Flags.Opaque) => (runtimeClass(ref.translucentSuperType)._1, false)
       case AppliedType(tycon: TypeRef, args) if tycon.typeSymbol.flags.is(Flags.Opaque) =>
         (runtimeClass(tycon.translucentSuperType.appliedTo(args))._1, false)

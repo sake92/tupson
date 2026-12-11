@@ -134,7 +134,7 @@ private[tupson] object JsonRWProduct {
           tpe.asType match {
             case '[f] =>
               Implicits.search(TypeRepr.of[JsonRW[f]]) match {
-                case found: ImplicitSearchSuccess => Value(found.tree)
+                case found: ImplicitSearchSuccess  => Value(found.tree)
                 case failed: ImplicitSearchFailure =>
                   report.errorAndAbort(s"No JsonRW[${Type.show[f]}] for $fieldLocation: ${failed.explanation}")
               }
