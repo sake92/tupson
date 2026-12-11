@@ -32,6 +32,16 @@ value.toJson()
 ```
 
 Order matters when alternatives overlap: put the more specific type first.  
+A missing key reads as the default of the leftmost alternative that has one, so `None` for `Option[Int] | String`,
+and [`dropNone`](/reference/option.html) leaves such a `None` out:
+
+```scala
+case class Query(id: String | Option[Int]) derives JsonRW
+
+"{}".parseJson[Query]
+// Query(None)
+```
+
 Writing only sees a value's runtime class, so alternatives must be told apart by it.
 Tupson rejects a union at compile time when they can't be, as in `List[Int] | List[String]`,
 `Option[Int] | Some[String]`, or named tuples with the same number of fields like `(x: Int) | (y: String)`:

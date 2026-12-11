@@ -130,6 +130,15 @@ private[tupson] object JsonRWUnion {
 
     override private[tupson] def kinds: Int = left.kinds | right.kinds
 
+    // A missing key reads as the leftmost alternative's default, as parsing tries alternatives left to right.
+    override private[tupson] def default: Option[A] = left.default.orElse(right.default)
+
+    override private[tupson] def isNone(value: A): Boolean =
+      if isLeft(value) then left.isNone(value) else right.isNone(value)
+
+    override private[tupson] def shouldWriteField(value: A): Boolean =
+      if isLeft(value) then left.shouldWriteField(value) else right.shouldWriteField(value)
+
     private[tupson] def decode(in: JsonReader, ctx: DecodeContext): A = {
       if leftKinds < 0 then {
         leftKinds = left.kinds

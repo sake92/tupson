@@ -201,6 +201,24 @@ class UnionSuite extends munit.FunSuite {
     assertEquals(Outer(Crate[String]("s")).toJson(), """{"inner":{"v":"s"}}""")
   }
 
+  test("read a missing key as the leftmost alternative's default") {
+    assertEquals("{}".parseJson[OptionalId], OptionalId(None))
+    assertEquals("{}".parseJson[(a: String | List[Int])], (a = Nil))
+    assertEquals("{}".parseJson[(a: Option[Int] | List[Int])], (a = None))
+    assertEquals("{}".parseJson[(a: List[Int] | Option[Int])], (a = Nil))
+    assertEquals("{}".parseJson[(a: Int | (String | Option[Int]))], (a = None))
+    val missing = intercept[ParsingException]("{}".parseJson[(a: Int | String)])
+    assertEquals(missing.errors, Seq(ParseError("$.a", "missing")))
+  }
+
+  test("drop a None alternative only if a missing key reads back as None") {
+    assertEquals(OptionalId(None).toJson(dropNone = true), "{}")
+    assertEquals(OptionalId("x").toJson(dropNone = true), """{"id":"x"}""")
+    val listFirst: (a: List[Int] | Option[Int]) = (a = None)
+    assertEquals(listFirst.toJson(dropNone = true), """{"a":null}""")
+    assertEquals(Patched(Patch.Keep).toJson(), "{}")
+  }
+
   test("report the right alternative's errors at the right path after the left one throws") {
     // The left alternative throws while inside its field x: skipping the unknown key w exceeds
     // the skip nesting limit. The right alternative reads x as Json and fails only on y.
@@ -219,6 +237,8 @@ object UnionSuite {
 
   type Id = Int | String
   case class JobId(id: Id) derives JsonRW
+  case class OptionalId(id: String | Option[Int]) derives JsonRW
+  case class Patched(v: Int | Patch[String]) derives JsonRW
   case class First(id: Int) derives JsonRW
   case class Second(name: String) derives JsonRW
   case class Envelope(before: Int, value: First | Second) derives JsonRW
