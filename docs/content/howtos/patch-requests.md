@@ -55,9 +55,11 @@ case class User(name: String, address: Option[String])
 
 def applyPatch(user: User, patch: UserPatch): User =
   user.copy(
-    name = patch.name match { case Patch.Set(v) => v; case Patch.Keep => user.name },
-    address = patch.address match { case Patch.Set(v) => v; case Patch.Keep => user.address }
+    name = patch.name.getOrElse(user.name),
+    address = patch.address.getOrElse(user.address)
   )
 ```
+
+`Patch` also has `toOption` (`Some` for `Set`, `None` for `Keep`) and `map`, and `Patch(value)` is shorthand for `Patch.Set(value)`.
 
 Use `Patch` only as an object field. A top-level `Patch.Keep` has no JSON representation and fails to write.

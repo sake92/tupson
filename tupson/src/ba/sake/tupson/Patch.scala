@@ -8,9 +8,31 @@ import TupsonWriter.EncodeState
 enum Patch[+A] {
   case Keep
   case Set(value: A)
+
+  /** `Some(value)` for `Set(value)`, `None` for `Keep`. */
+  def toOption: Option[A] = this match {
+    case Set(value) => Some(value)
+    case Keep       => None
+  }
+
+  /** The new value if set, otherwise `default`, typically the current value. */
+  def getOrElse[B >: A](default: => B): B = this match {
+    case Set(value) => value
+    case Keep       => default
+  }
+
+  /** Transforms the new value if set; `Keep` stays `Keep`. */
+  def map[B](f: A => B): Patch[B] = this match {
+    case Set(value) => Set(f(value))
+    case Keep       => Keep
+  }
 }
 
 object Patch {
+
+  /** Shorthand for `Patch.Set(value)`. */
+  def apply[A](value: A): Patch[A] = Set(value)
+
   given [A](using element: JsonRW[A]): JsonRW[Patch[A]] with {
     override private[tupson] def default: Option[Patch[A]] = Some(Keep)
     override private[tupson] def shouldWriteField(value: Patch[A]): Boolean = value != Keep

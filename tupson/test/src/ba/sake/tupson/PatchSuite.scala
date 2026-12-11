@@ -27,6 +27,19 @@ class PatchSuite extends munit.FunSuite {
     assertEquals("""{"name":"Ada"}""".parseJson[NamePatch], patch)
   }
 
+  test("helpers: apply, toOption, getOrElse, map") {
+    val set: Patch[Int] = Patch(42)
+    val keep: Patch[Int] = Keep
+    assertEquals(set, Set(42))
+    assertEquals(set.toOption, Some(42))
+    assertEquals(keep.toOption, None)
+    assertEquals(set.getOrElse(0), 42)
+    assertEquals(keep.getOrElse(0), 0)
+    assertEquals(set.map(_.toString), Set("42"))
+    assertEquals(keep.map(_.toString), Keep)
+    assertEquals(Patch(None).getOrElse(Some("old")), None)
+  }
+
   test("reject null for nonnullable fields and Keep outside a product field") {
     val error = intercept[ParsingException]("""{"name":null}""".parseJson[UserPatch])
     assertEquals(error.errors, Seq(ParseError("$.name", "expected String, got null", Some("null"))))
