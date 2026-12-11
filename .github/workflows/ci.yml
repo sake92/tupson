@@ -43,6 +43,41 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libidn2-dev
       - name: Compile
         run: deder exec -t compile
+      - name: Binary compatibility
+        # Reports MiMa problems as warning annotations and in the job summary; never fails the build.
+        shell: bash
+        run: |
+          set +e
+          deder exec -t mimaReportBinaryIssues 2>&1 | tee mima.log
+          status=${PIPESTATUS[0]}
+          set -e
+          # `[module] MiMa: N problem(s) against ...` starts a module's report; each problem is
+          # `  * [direction] description` followed by `      filter with: ...`.
+          awk '
+            function esc(s) { gsub(/%/, "%25", s); gsub(/\r/, "%0D", s); return s }
+            function flush() {
+              if (desc != "") printf "::warning title=MiMa (%s)::%s%%0A%s\n", module, esc(desc), esc(filter)
+              desc = ""; filter = ""
+            }
+            /^\[[^]]+\] MiMa: [0-9]+ problem/ { flush(); module = substr($1, 2, length($1) - 2); next }
+            /^  \* \[/ { flush(); desc = substr($0, 5); next }
+            /^      filter with: / { filter = substr($0, 7); next }
+            { flush() }
+            END { flush() }
+          ' mima.log | tee mima-annotations.txt
+          if [[ -s mima-annotations.txt ]]; then
+            {
+              echo "## ⚠️ Binary compatibility problems"
+              echo
+              echo "Add a \`ProblemFilter\` to the \`mima\` plugin in \`deder.pkl\` if the break is intended."
+              echo
+              echo '```'
+              grep -E '^\[[^]]+\] MiMa: |^  \* \[|^      filter with: ' mima.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          elif [[ $status -ne 0 ]]; then
+            echo "::warning title=MiMa::mimaReportBinaryIssues failed without reporting problems, see the step log"
+          fi
       - name: Test
         run: deder exec -t test
 

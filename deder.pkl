@@ -1,6 +1,7 @@
 amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
 
 import "https://sake92.github.io/deder-plugins/config/deder-microbench/early-access/MicrobenchPlugin.pkl" as Microbench
+import "https://sake92.github.io/deder-plugins/config/deder-mima/early-access/MimaPlugin.pkl" as MiMa
 
 local const versions = new Dynamic {
   scala = "3.9.0"
@@ -42,8 +43,20 @@ local const microbench = new Microbench.MicrobenchPlugin {
   }
 }
 
+// Binary compatibility of the published modules (publish = true) against the last release:
+// deder exec -t mimaReportBinaryIssues
+local const mima = new MiMa.MimaPlugin {
+  version = versions.dederPlugins
+  config {
+    defaults {
+      previousVersions { "0.35.0" }
+    }
+  }
+}
+
 plugins {
   microbench
+  mima
 }
 
 local const publishRepo = if (read?("env:DEDER_VERSION_SNAPSHOT") == "true")

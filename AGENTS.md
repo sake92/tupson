@@ -3,6 +3,9 @@
 ## Working agreements
 
 - **Never commit specs, plans, or design docs to the repo.** They live in `docs/superpowers/plans/` (gitignored) and stay out of git. Only code, tests, and published docs (`docs/content/`) get committed.
+- **Keep binary and source compatibility with the last release** for every published module (`tupson`, `tupson-config`, `tupson-sttp`). Don't change or remove public signatures: adding a parameter, even one with a default, removes the old method from the bytecode. Add an overload instead and keep the old one as a `@deprecated` forwarder. Run `deder exec -t mimaReportBinaryIssues` after changing public API.
+- **When a change can't stay compatible, say so explicitly to the user before making it**: what breaks, why it can't be avoided, and what the MiMa output says. Never add a `ProblemFilter` to silence MiMa unless the user has approved that break; such breaks go under `## ⚠️ Breaking changes` in the release notes.
+- **Create git worktrees under `.worktrees/`** in the repo root (gitignored), e.g. `git worktree add -b my-branch .worktrees/my-branch main`. Never put them next to the repo.
 
 ## Build, test, and lint commands
 
@@ -14,6 +17,7 @@ This repository uses **Deder** (`deder.pkl`) for contributor workflows.
 - Run one JVM suite: `deder exec -m tupson-jvm-test-3.9.0 -t test ba.sake.tupson.ScalarSuite`
 - Run one JVM test: `deder exec -m tupson-jvm-test-3.9.0 -t test 'ba.sake.tupson.ScalarSuite#parse primitives'`
 - Fast JVM-only loop: `deder exec -m tupson-jvm-test-3.9.0 -t testInMemory`
+- Check binary compatibility against the last release (MiMa, every published module on JVM/JS/Native): `deder exec -t mimaReportBinaryIssues`. Bump `previousVersions` in the `mima` plugin config in `deder.pkl` after each release.
 - Check rewrite/lint rules: `deder exec -t fixCheck`
 - Apply rewrites: `deder exec -t fix`
 - Format sources: `deder exec -t runMvnApp fmt`
