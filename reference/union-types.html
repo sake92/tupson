@@ -68,7 +68,13 @@ value.toJson()
 </code></pre>
      <p>Order matters when alternatives overlap: put the more specific type first.
       <br>
-      Writing only sees a value's runtime class, so alternatives must be told apart by it. Tupson rejects a union at compile time when they can't be, as in <code>List[Int] | List[String]</code>, <code>Option[Int] | Some[String]</code>, or named tuples with the same number of fields like <code>(x: Int) | (y: String)</code>:</p>
+      A missing key reads as the default of the leftmost alternative that has one, so <code>None</code> for <code>Option[Int] | String</code>, and <a href="https://sake92.github.io/tupson/reference/option.html"><code>dropNone</code></a> leaves such a <code>None</code> out:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Query</span>(<span class="hljs-params">id: <span class="hljs-type">String</span> | <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-string">"{}"</span>.parseJson[<span class="hljs-type">Query</span>]
+<span class="hljs-comment">// Query(None)</span>
+</code></pre>
+     <p>Writing only sees a value's runtime class, so alternatives must be told apart by it. Tupson rejects a union at compile time when they can't be, as in <code>List[Int] | List[String]</code>, <code>Option[Int] | Some[String]</code>, or named tuples with the same number of fields like <code>(x: Int) | (y: String)</code>:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes">summon[<span class="hljs-type">JsonRW</span>[<span class="hljs-type">List</span>[<span class="hljs-type">Int</span>] | <span class="hljs-type">List</span>[<span class="hljs-type">String</span>]]]
 <span class="hljs-comment">// error: Cannot write union List[Int] | List[String]: List[Int] and List[String] can't be told apart at runtime. ...</span>
 </code></pre>
