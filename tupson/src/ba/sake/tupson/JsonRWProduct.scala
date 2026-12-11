@@ -133,10 +133,11 @@ private[tupson] object JsonRWProduct {
         } else
           tpe.asType match {
             case '[f] =>
-              val codec = Expr.summon[JsonRW[f]].getOrElse {
-                report.errorAndAbort(s"No JsonRW[${Type.show[f]}] for $fieldLocation")
+              Implicits.search(TypeRepr.of[JsonRW[f]]) match {
+                case found: ImplicitSearchSuccess => Value(found.tree)
+                case failed: ImplicitSearchFailure =>
+                  report.errorAndAbort(s"No JsonRW[${Type.show[f]}] for $fieldLocation: ${failed.explanation}")
               }
-              Value(codec.asTerm)
           }
 
         val aliases = MacroAnnotations.aliases(List(parameter), accessor.name, fieldLocation)

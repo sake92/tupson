@@ -32,5 +32,14 @@ value.toJson()
 ```
 
 Order matters when alternatives overlap: put the more specific type first.  
-Union members need distinct runtime classes for writing, so prefer
-[literal types](/reference/literal-types.html) like `"on" | "off"` over generic types like `List[Int] | List[String]`.
+Writing only sees a value's runtime class, so alternatives must be told apart by it.
+Tupson rejects a union at compile time when they can't be, as in `List[Int] | List[String]`,
+`Option[Int] | Some[String]`, or named tuples with the same number of fields like `(x: Int) | (y: String)`:
+
+```scala
+summon[JsonRW[List[Int] | List[String]]]
+// error: Cannot write union List[Int] | List[String]: List[Int] and List[String] can't be told apart at runtime. ...
+```
+
+Use distinct case classes, a sealed trait or enum, or [literal types](/reference/literal-types.html) like `"on" | "off"` instead.
+Generic alternatives are fine when their classes differ, like `Option[Int] | List[String]`.

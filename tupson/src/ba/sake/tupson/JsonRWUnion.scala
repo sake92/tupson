@@ -11,27 +11,80 @@ private[tupson] object JsonRWUnion {
   private def derive[A: Type](using Quotes): Expr[JsonRW[A]] = {
     import quotes.reflect.*
 
+    checkWritable[A]
+
     TypeRepr.of[A].dealias match {
       case OrType(left, right) =>
         (left.asType, right.asType) match {
           case ('[l], '[r]) =>
-            val leftCodec = Expr.summon[JsonRW[l]].getOrElse {
-              report.errorAndAbort(s"No JsonRW[${Type.show[l]}] for union ${Type.show[A]}")
+            val leftCodec = Implicits.search(TypeRepr.of[JsonRW[l]]) match {
+              case found: ImplicitSearchSuccess  => found.tree.asExprOf[JsonRW[l]]
+              case failed: ImplicitSearchFailure =>
+                report.errorAndAbort(s"No JsonRW[${Type.show[l]}] for union ${Type.show[A]}: ${failed.explanation}")
             }
-            val rightCodec = Expr.summon[JsonRW[r]].getOrElse {
-              report.errorAndAbort(s"No JsonRW[${Type.show[r]}] for union ${Type.show[A]}")
+            val rightCodec = Implicits.search(TypeRepr.of[JsonRW[r]]) match {
+              case found: ImplicitSearchSuccess  => found.tree.asExprOf[JsonRW[r]]
+              case failed: ImplicitSearchFailure =>
+                report.errorAndAbort(s"No JsonRW[${Type.show[r]}] for union ${Type.show[A]}: ${failed.explanation}")
             }
             '{
               new UnionCodec[A](
                 $leftCodec.asInstanceOf[JsonRW[A]],
                 $rightCodec.asInstanceOf[JsonRW[A]],
-                value => value.isInstanceOf[l]
+                value => value.isInstanceOf[l @unchecked] // checkWritable rejects unions where this is unsafe
               )
             }
           case _ => report.errorAndAbort(s"Cannot resolve union alternatives for ${Type.show[A]}")
         }
       case _ => report.errorAndAbort(s"Cannot derive a JsonRW union codec for ${Type.show[A]}")
     }
+  }
+
+  /** Writing picks an alternative with an `isInstanceOf` test, which only sees the erased class. When an alternative's
+    * test is unchecked (type arguments, an opaque type such as a named tuple, an abstract type) and a later one can be
+    * an instance of the same class, its values would go to the wrong codec and fail with a ClassCastException. Reject
+    * such unions here instead.
+    */
+  private def checkWritable[A: Type](using Quotes): Unit = {
+    import quotes.reflect.*
+
+    def alternatives(tpe: TypeRepr): List[TypeRepr] = tpe.dealias match {
+      case OrType(left, right) => alternatives(left) ++ alternatives(right)
+      case other               => List(other)
+    }
+
+    // The erased class of a type, and whether isInstanceOf tests it exactly.
+    def runtimeClass(tpe: TypeRepr): (Symbol, Boolean) = tpe.dealias match {
+      case ConstantType(_) | _: TermRef                        => (tpe.widen.classSymbol.getOrElse(defn.AnyClass), true)
+      case ref: TypeRef if ref.typeSymbol.flags.is(Flags.Opaque) => (runtimeClass(ref.translucentSuperType)._1, false)
+      case AppliedType(tycon: TypeRef, args) if tycon.typeSymbol.flags.is(Flags.Opaque) =>
+        (runtimeClass(tycon.translucentSuperType.appliedTo(args))._1, false)
+      case AppliedType(tycon, _) => (tycon.classSymbol.getOrElse(defn.AnyClass), false)
+      case other                 =>
+        other.classSymbol match {
+          case Some(cls) => (cls, true)
+          case None      => (defn.AnyClass, false)
+        }
+    }
+
+    def overlaps(a: Symbol, b: Symbol): Boolean =
+      a.typeRef.derivesFrom(b) || b.typeRef.derivesFrom(a)
+
+    def show(tpe: TypeRepr): String = tpe.show(using Printer.TypeReprShortCode)
+
+    val alts = alternatives(TypeRepr.of[A]).filterNot(_ =:= TypeRepr.of[Null])
+    val classes = alts.map(runtimeClass)
+    for {
+      (left, i) <- alts.zipWithIndex
+      (leftClass, exact) = classes(i)
+      if !exact
+      (right, j) <- alts.zipWithIndex.drop(i + 1)
+      if overlaps(leftClass, classes(j)._1)
+    } report.errorAndAbort(
+      s"Cannot write union ${show(TypeRepr.of[A])}: ${show(left)} and ${show(right)} can't be told apart at runtime. " +
+        s"Writing can only check that a value is a ${leftClass.name}, and both can be one. " +
+        "Wrap them in distinct case classes, or use a sealed trait or enum."
+    )
   }
 
   object UnionCodec {

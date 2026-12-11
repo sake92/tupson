@@ -112,7 +112,7 @@ class UnionSuite extends munit.FunSuite {
   }
 
   test("keep results of different instantiations of a generic union apart") {
-    assertEquals("""{"inner":{"v":"s"}}""".parseJson[Outer], Outer(Box[String]("s")))
+    assertEquals("""{"inner":{"v":"s"}}""".parseJson[Outer], Outer(Crate[String]("s")))
     assertEquals("""{"inner":{"v":true}}""".parseJson[Outer], Outer(Box[Boolean](true)))
     val error = intercept[ParsingException]("""{"inner":{"v":1.5}}""".parseJson[Outer])
     assertEquals(
@@ -151,8 +151,8 @@ class UnionSuite extends munit.FunSuite {
       CaseClass2("c2", CaseClass1("str", 123))
     )
 
-    assertEquals("""{ "x": 5 }""".parseJson[(x: Int) | (y: String)], (x = 5))
-    assertEquals("""{ "y": "str" }""".parseJson[(x: Int) | (y: String)], (y = "str"))
+    assertEquals("""{ "x": 5 }""".parseJson[(x: Int) | (y: String, z: Int)], (x = 5))
+    assertEquals("""{ "y": "str", "z": 1 }""".parseJson[(x: Int) | (y: String, z: Int)], (y = "str", z = 1))
   }
 
   test("write union type") {
@@ -180,6 +180,27 @@ class UnionSuite extends munit.FunSuite {
     }
   }
 
+  test("reject unions whose alternatives can't be told apart when writing") {
+    def assertRejected(errors: String) =
+      assert(errors.contains("can't be told apart at runtime"), errors)
+    assertRejected(compileErrors("summon[JsonRW[(x: Int) | (y: String)]]"))
+    assertRejected(compileErrors("summon[JsonRW[List[Int] | List[String]]]"))
+    assertRejected(compileErrors("summon[JsonRW[Seq[Int] | List[String]]]"))
+    assertRejected(compileErrors("summon[JsonRW[Option[Int] | Some[String]]]"))
+    assertRejected(compileErrors("summon[JsonRW[Int | Box[Boolean] | Box[String]]]"))
+    assertRejected(compileErrors("case class Generic[T](v: Option[Int] | T) derives JsonRW"))
+
+    // Alternatives with distinct classes, singletons and literals are fine, generic or not.
+    val tuple: (x: Int) | (y: String, z: Int) = (y = "s", z = 1)
+    assertEquals(tuple.toJson(), """{"y":"s","z":1}""")
+    val option: Option[Int] | List[String] = List("a")
+    assertEquals(option.toJson(), """["a"]""")
+    val literal: "on" | "off" | Int = "off"
+    assertEquals(literal.toJson(), "\"off\"")
+    assertEquals(Box[String]("s").toJson(), """{"v":"s"}""")
+    assertEquals(Outer(Crate[String]("s")).toJson(), """{"inner":{"v":"s"}}""")
+  }
+
   test("report the right alternative's errors at the right path after the left one throws") {
     // The left alternative throws while inside its field x: skipping the unknown key w exceeds
     // the skip nesting limit. The right alternative reads x as Json and fails only on y.
@@ -204,7 +225,8 @@ object UnionSuite {
   case class DeepA(x: Option[DeepA | DeepB], a: Int) derives JsonRW
   case class DeepB(x: Option[DeepA | DeepB], b: Int) derives JsonRW
   case class Box[T](v: Int | T) derives JsonRW
-  case class Outer(inner: Box[Boolean] | Box[String]) derives JsonRW
+  case class Crate[T](v: Int | T) derives JsonRW
+  case class Outer(inner: Box[Boolean] | Crate[String]) derives JsonRW
 
   sealed trait Event derives JsonRW
   case class Created(code: Int) extends Event
