@@ -48,6 +48,14 @@ data.toJson(sort = true)
 
 Sorted output is stable no matter how fields are declared, which is handy for snapshot tests and hashing.
 
+To pass the same settings around, put them in a `WriteOptions`. Every writing method takes one:
+
+```scala
+val pretty = WriteOptions.default.withSpaces(2).withSort(true)
+data.toJson(pretty)
+data.writeJson(outputStream, pretty)
+```
+
 ## Writing to an OutputStream
 
 To skip building a `String`, write UTF-8 bytes directly to a `java.io.OutputStream`:

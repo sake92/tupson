@@ -24,11 +24,19 @@ extension [A](value: A)
   def toJson(spaces: Int = 0, sort: Boolean = false, dropNone: Boolean = false)(using rw: JsonRW[A]): String =
     rw.renderJson(value, spaces, sort, dropNone)
 
+  /** Writes JSON as `options` say. */
+  def toJson(options: WriteOptions)(using rw: JsonRW[A]): String =
+    rw.renderJson(value, options.spaces, options.sort, options.dropNone)
+
   /** Writes UTF-8 JSON and flushes the stream, leaving it open. */
   def writeJson(out: OutputStream, spaces: Int = 0, sort: Boolean = false, dropNone: Boolean = false)(using
       rw: JsonRW[A]
   ): Unit =
     rw.writeTo(value, out, spaces, sort, dropNone)
+
+  /** Writes UTF-8 JSON as `options` say and flushes the stream, leaving it open. */
+  def writeJson(out: OutputStream, options: WriteOptions)(using rw: JsonRW[A]): Unit =
+    rw.writeTo(value, out, options.spaces, options.sort, options.dropNone)
 
 extension [A](values: IterableOnce[A])
   /** Writes the values as one JSON array, encoding one value at a time, then flushes the stream, leaving it open. */
@@ -37,9 +45,21 @@ extension [A](values: IterableOnce[A])
   ): Unit =
     TupsonWriter.writeArrayStream(values, out, spaces, sort, dropNone, rw)
 
+  /** Writes the values as one JSON array, as `options` say, encoding one value at a time, then flushes the stream,
+    * leaving it open.
+    */
+  def writeJsonArray(out: OutputStream, options: WriteOptions)(using rw: JsonRW[A]): Unit =
+    TupsonWriter.writeArrayStream(values, out, options.spaces, options.sort, options.dropNone, rw)
+
   /** Writes newline-delimited JSON (NDJSON), one value per line, then flushes the stream, leaving it open. */
   def writeJsonLines(out: OutputStream, sort: Boolean = false, dropNone: Boolean = false)(using rw: JsonRW[A]): Unit =
     TupsonWriter.writeLines(values, out, sort, dropNone, rw)
+
+  /** Writes newline-delimited JSON (NDJSON) as `options` say, one value per line, then flushes the stream, leaving it
+    * open. `options.spaces` is ignored: each value must stay on one line.
+    */
+  def writeJsonLines(out: OutputStream, options: WriteOptions)(using rw: JsonRW[A]): Unit =
+    TupsonWriter.writeLines(values, out, options.sort, options.dropNone, rw)
 
 /* exceptions */
 sealed class TupsonException private[tupson] (msg: String, cause: Throwable = null) extends Exception(msg, cause)

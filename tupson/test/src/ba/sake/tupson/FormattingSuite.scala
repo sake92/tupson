@@ -82,6 +82,28 @@ class FormattingSuite extends munit.FunSuite {
     List(Inner(None)).writeJsonLines(out, dropNone = true)
     assertEquals(out.toString("UTF-8"), "{}\n")
   }
+
+  test("WriteOptions write the same as the matching parameters") {
+    import FormattingSuite.*
+    val value = Contact("ada", None, None, Some(None), None, Inner(None), Wrapper(None))
+    val options = WriteOptions.default.withSpaces(2).withSort(true).withDropNone(true)
+    assertEquals(options.toString, "WriteOptions(spaces = 2, sort = true, dropNone = true)")
+    assertEquals(value.toJson(WriteOptions.default), value.toJson())
+    assertEquals(value.toJson(options), value.toJson(spaces = 2, sort = true, dropNone = true))
+
+    def written(write: java.io.OutputStream => Unit): String = {
+      val out = new java.io.ByteArrayOutputStream
+      write(out)
+      out.toString("UTF-8")
+    }
+    assertEquals(written(value.writeJson(_, options)), value.toJson(options))
+    assertEquals(written(List(value, value).writeJsonArray(_, options)), List(value, value).toJson(options))
+    // NDJSON ignores spaces: each value stays on one line.
+    assertEquals(
+      written(List(value, value).writeJsonLines(_, options)),
+      written(List(value, value).writeJsonLines(_, sort = true, dropNone = true))
+    )
+  }
 }
 
 object FormattingSuite {
