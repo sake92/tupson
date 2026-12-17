@@ -98,6 +98,35 @@ local const basePomSettings: PomSettings = new {
   }
 }
 
+// Settings shared by several modules, applied with |>.
+
+local const munit = new Mixin {
+  deps { "org.scalameta::munit::\(versions.munit)" }
+}
+
+local const scalaJs = new Mixin {
+  scalaJsVersion = versions.scalaJs
+}
+
+local const scalaNative = new Mixin {
+  scalaNativeVersion = versions.scalaNative
+  multithreading = true
+}
+
+// java.time on Scala.js and Scala Native. ZoneId region lookups need the tzdb data, which is code-generated at link
+// time.
+local const javaTime = new Mixin {
+  deps {
+    "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
+    "io.github.cquiroz::scala-java-time-tzdb::\(versions.scalaJavaTime)"
+  }
+}
+
+// For dependencies whose macros build quotes outside their splice, which -Xcheck-macros rejects.
+local const withoutCheckMacros = new Mixin {
+  scalacOptions = new Listing<String> { "-deprecation" }
+}
+
 local const tupsonModules =
   new CreateCrossModules {
     root = "tupson"
@@ -112,38 +141,11 @@ local const tupsonModules =
         description = "Tupson JSON library"
       }
     }
-    testTemplate = (template.asTest()) {
-      deps {
-        "org.scalameta::munit::\(versions.munit)"
-      }
-    }
-    jsTemplate = (template.asJs()) {
-      scalaJsVersion = versions.scalaJs
-      deps {
-        "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
-        // needed for ZoneId region lookups on JS (tzdb data is code-generated at link time)
-        "io.github.cquiroz::scala-java-time-tzdb::\(versions.scalaJavaTime)"
-      }
-    }
-    jsTestTemplate = (jsTemplate.asTest()) {
-      deps {
-        "org.scalameta::munit::\(versions.munit)"
-      }
-    }
-    nativeTemplate = (template.asNative()) {
-      scalaNativeVersion = versions.scalaNative
-      multithreading = true
-      deps {
-        "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
-        // needed for ZoneId region lookups on Native
-        "io.github.cquiroz::scala-java-time-tzdb::\(versions.scalaJavaTime)"
-      }
-    }
-    nativeTestTemplate = (nativeTemplate.asTest()) {
-      deps {
-        "org.scalameta::munit::\(versions.munit)"
-      }
-    }
+    testTemplate = template.asTest() |> munit
+    jsTemplate = template.asJs() |> scalaJs |> javaTime
+    jsTestTemplate = jsTemplate.asTest() |> munit
+    nativeTemplate = template.asNative() |> scalaNative |> javaTime
+    nativeTestTemplate = nativeTemplate.asTest() |> munit
   }.get
 
 local const tupsonSttpBase = (baseTemplate) {
@@ -162,39 +164,12 @@ local const tupsonSttpBase = (baseTemplate) {
 local const tupsonSttpModules =
   new CreateCrossModules {
     root = "tupson-sttp"
-    template = (tupsonSttpBase) {
-      moduleDeps {
-        tupsonModules.jvm
-      }
-    }
-    testTemplate = (template.asTest()) {
-      deps {
-        "org.scalameta::munit::\(versions.munit)"
-      }
-    }
-    jsTemplate = (tupsonSttpBase.asJs()) {
-      scalaJsVersion = versions.scalaJs
-      moduleDeps {
-        tupsonModules.js
-      }
-    }
-    jsTestTemplate = (jsTemplate.asTest()) {
-      deps {
-        "org.scalameta::munit::\(versions.munit)"
-      }
-    }
-    nativeTemplate = (tupsonSttpBase.asNative()) {
-      scalaNativeVersion = versions.scalaNative
-      multithreading = true
-      moduleDeps {
-        tupsonModules.native
-      }
-    }
-    nativeTestTemplate = (nativeTemplate.asTest()) {
-      deps {
-        "org.scalameta::munit::\(versions.munit)"
-      }
-    }
+    template = (tupsonSttpBase) { moduleDeps { tupsonModules.jvm } }
+    testTemplate = template.asTest() |> munit
+    jsTemplate = (tupsonSttpBase.asJs() |> scalaJs) { moduleDeps { tupsonModules.js } }
+    jsTestTemplate = jsTemplate.asTest() |> munit
+    nativeTemplate = (tupsonSttpBase.asNative() |> scalaNative) { moduleDeps { tupsonModules.native } }
+    nativeTestTemplate = nativeTemplate.asTest() |> munit
   }.get
 
 local const tupsonConfigBase = (baseTemplate) {
@@ -212,45 +187,16 @@ local const tupsonConfigBase = (baseTemplate) {
 local const tupsonConfigModules =
   new CreateCrossModules {
     root = "tupson-config"
-    template = (tupsonConfigBase) {
-      moduleDeps {
-        tupsonModules.jvm
-      }
+    template = (tupsonConfigBase) { moduleDeps { tupsonModules.jvm } }
+    // LoadSuite (JVM only) checks system property and environment variable overrides.
+    testTemplate = (template.asTest() |> munit) {
+      jvmOptions { "-Dconfig.override_with_env_vars=true" }
+      forkEnv { ["CONFIG_FORCE_envvar_port"] = "1234" }
     }
-    testTemplate = (template.asTest()) {
-      deps {
-        "org.scalameta::munit::\(versions.munit)"
-      }
-      jvmOptions {
-        "-Dconfig.override_with_env_vars=true"
-      }
-      forkEnv {
-        ["CONFIG_FORCE_envvar_port"] = "1234"
-      }
-    }
-    jsTemplate = (tupsonConfigBase.asJs()) {
-      scalaJsVersion = versions.scalaJs
-      moduleDeps {
-        tupsonModules.js
-      }
-    }
-    jsTestTemplate = (jsTemplate.asTest()) {
-      deps {
-        "org.scalameta::munit::\(versions.munit)"
-      }
-    }
-    nativeTemplate = (tupsonConfigBase.asNative()) {
-      scalaNativeVersion = versions.scalaNative
-      multithreading = true
-      moduleDeps {
-        tupsonModules.native
-      }
-    }
-    nativeTestTemplate = (nativeTemplate.asTest()) {
-      deps {
-        "org.scalameta::munit::\(versions.munit)"
-      }
-    }
+    jsTemplate = (tupsonConfigBase.asJs() |> scalaJs) { moduleDeps { tupsonModules.js } }
+    jsTestTemplate = jsTemplate.asTest() |> munit
+    nativeTemplate = (tupsonConfigBase.asNative() |> scalaNative) { moduleDeps { tupsonModules.native } }
+    nativeTestTemplate = nativeTemplate.asTest() |> munit
   }.get
 
 local const examples = (baseTemplate) {
@@ -277,27 +223,20 @@ local const bincompatFixtures = (baseTemplate) {
   }
 }
 
-local const bincompatTest = (baseTemplate.asTest()) {
+local const bincompatTest = (baseTemplate.asTest() |> munit) {
   id = "bincompat-test"
   root = "bincompat/test"
   moduleDeps {
     bincompatFixtures
     tupsonModules.jvm
   }
-  deps {
-    "org.scalameta::munit::\(versions.munit)"
-  }
 }
 
 // Compares Tupson with other Scala 3 JSON libraries (see comparison/README.md). JVM only, never published:
-// the other libraries are dependencies of this module alone.
-local const comparison = (baseTemplate) {
+// the other libraries are dependencies of this module alone. Without -Xcheck-macros for play-json's macros.
+local const comparison = (baseTemplate |> withoutCheckMacros) {
   id = "comparison"
   root = "comparison"
-  // play-json's macros build quotes outside their splice, which -Xcheck-macros rejects.
-  scalacOptions = new Listing {
-    "-deprecation"
-  }
   moduleDeps {
     tupsonModules.jvm
   }
@@ -311,11 +250,11 @@ local const comparison = (baseTemplate) {
   }
 }
 
-// One set of benchmark sources (benchmarks/src), run on every platform.
-// SMH's harness macro builds quotes outside their splice, which -Xcheck-macros rejects.
-local const smhTemplate = (baseTemplate) {
-  scalacOptions = new Listing {
-    "-deprecation"
+// One set of benchmark sources (benchmarks/tupson/src), run on every platform. Without -Xcheck-macros for SMH's
+// harness macro.
+local const smhTemplate = (baseTemplate |> withoutCheckMacros) {
+  deps {
+    ...microbench.deps()
   }
 }
 
@@ -325,33 +264,21 @@ local const benchmarksJvm = (smhTemplate) {
   moduleDeps {
     tupsonModules.jvm
   }
-  deps {
-    ...microbench.deps()
-  }
 }
 
-local const benchmarksNative = (smhTemplate.asNative()) {
+local const benchmarksNative = (smhTemplate.asNative() |> scalaNative) {
   id = "benchmarks-native"
   root = "benchmarks/tupson"
-  scalaNativeVersion = versions.scalaNative
-  multithreading = true
   moduleDeps {
     tupsonModules.native
   }
-  deps {
-    ...microbench.deps()
-  }
 }
 
-local const benchmarksJs = (smhTemplate.asJs()) {
+local const benchmarksJs = (smhTemplate.asJs() |> scalaJs) {
   id = "benchmarks-js"
   root = "benchmarks/tupson"
-  scalaJsVersion = versions.scalaJs
   moduleDeps {
     tupsonModules.js
-  }
-  deps {
-    ...microbench.deps()
   }
 }
 
@@ -361,9 +288,6 @@ local const benchmarksComparison = (smhTemplate) {
   root = "benchmarks/comparison"
   moduleDeps {
     comparison
-  }
-  deps {
-    ...microbench.deps()
   }
 }
 
