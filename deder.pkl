@@ -21,6 +21,8 @@ local const versions = new Dynamic {
   zioJson = "1.1.3"
   playJson = "3.0.6"
   dederPlugins = "0.7.1-SNAPSHOT"
+  // The last release: the baseline for MiMa and bincompat-test. Bump after each release.
+  tupsonPrevious = "0.36.0"
 }
 
 repositories {
@@ -49,7 +51,7 @@ local const mima = new MiMa.MimaPlugin {
   version = versions.dederPlugins
   config {
     defaults {
-      previousVersions { "0.35.0" }
+      previousVersions { versions.tupsonPrevious }
     }
   }
 }
@@ -263,6 +265,30 @@ local const examples = (baseTemplate) {
   }
 }
 
+// Binary compatibility of code that users compiled against the last release, which MiMa can't fully check: derived
+// codecs and inlined helpers call Tupson's package-private internals. bincompat-fixtures is compiled against the
+// release alone (compile-only, so it stays off the runtime classpath); bincompat-test runs it with the current Tupson.
+// deder exec -m bincompat-test -t test
+local const bincompatFixtures = (baseTemplate) {
+  id = "bincompat-fixtures"
+  root = "bincompat/fixtures"
+  compileOnlyDeps {
+    "ba.sake::tupson::\(versions.tupsonPrevious)"
+  }
+}
+
+local const bincompatTest = (baseTemplate.asTest()) {
+  id = "bincompat-test"
+  root = "bincompat/test"
+  moduleDeps {
+    bincompatFixtures
+    tupsonModules.jvm
+  }
+  deps {
+    "org.scalameta::munit::\(versions.munit)"
+  }
+}
+
 // Compares Tupson with other Scala 3 JSON libraries (see comparison/README.md). JVM only, never published:
 // the other libraries are dependencies of this module alone.
 local const comparison = (baseTemplate) {
@@ -346,6 +372,8 @@ modules {
   ...tupsonConfigModules.all
   ...tupsonSttpModules.all
   examples
+  bincompatFixtures
+  bincompatTest
   comparison
   benchmarksJvm
   benchmarksNative
