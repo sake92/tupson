@@ -86,6 +86,11 @@ data.toJson(sort = <span class="hljs-literal">true</span>)
 <span class="hljs-comment">// {"bln":true,"dbl":3.14,"int":5,"list":["a","b"],"str":"xyz"}</span>
 </code></pre>
      <p>Sorted output is stable no matter how fields are declared, which is handy for snapshot tests and hashing.</p>
+     <p>To pass the same settings around, put them in a <code>WriteOptions</code>. Every writing method takes one:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> pretty = <span class="hljs-type">WriteOptions</span>.<span class="hljs-keyword">default</span>.withSpaces(<span class="hljs-number">2</span>).withSort(<span class="hljs-literal">true</span>)
+data.toJson(pretty)
+data.writeJson(outputStream, pretty)
+</code></pre>
      <h2 id="writing-to-an-outputstream">Writing to an OutputStream<a href="#writing-to-an-outputstream" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>To skip building a <code>String</code>, write UTF-8 bytes directly to a <code>java.io.OutputStream</code>:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes">data.writeJson(outputStream)
