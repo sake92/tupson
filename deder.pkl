@@ -1,7 +1,7 @@
-amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "https://sake92.github.io/deder-plugins/config/deder-microbench/early-access/MicrobenchPlugin.pkl" as Microbench
-import "https://sake92.github.io/deder-plugins/config/deder-mima/early-access/MimaPlugin.pkl" as MiMa
+import "@microbench/MicrobenchPlugin.pkl" as Microbench
+import "@mima/MimaPlugin.pkl" as MiMa
 
 local const versions = new Dynamic {
   scala = "3.9.0"
@@ -20,7 +20,7 @@ local const versions = new Dynamic {
   upickle = "4.4.3"
   zioJson = "1.1.3"
   playJson = "3.0.6"
-  dederPlugins = "0.7.1-SNAPSHOT"
+  dederPlugins = "0.9.0"
   // The last release: the baseline for MiMa and bincompat-test. Bump after each release.
   tupsonPrevious = "0.36.0"
 }
