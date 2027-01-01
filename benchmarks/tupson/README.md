@@ -2,7 +2,7 @@
 
 The JMH-style benchmarks in `src/` measure the current Tupson sources on the JVM, Scala Native and Scala.js, with
 [SMH](https://github.com/WojciechMazur/scala-microbench-harness) through Deder's `microbench` plugin. Run them from
-the repository root with Deder early-access.
+the repository root with Deder.
 
 | Module | Platform |
 |---|---|

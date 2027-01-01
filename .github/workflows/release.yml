@@ -26,7 +26,7 @@ jobs:
           fetch-depth: 0
       - uses: coursier/cache-action@v7
         with:
-          extraFiles: deder.pkl
+          extraFiles: '["deder.pkl", "PklProject"]'
       - uses: actions/setup-java@v5
         with:
           distribution: 'temurin'

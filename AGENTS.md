@@ -10,6 +10,7 @@
 ## Build, test, and lint commands
 
 This repository uses **Deder** (`deder.pkl`) for contributor workflows.
+The versions of Deder and its plugins are in `PklProject`; after changing them run any `deder` command and commit `PklProject.deps.json` too.
 
 - Install Deder: `brew install sake92/tap/deder`
 - Compile everything: `deder exec -t compile`
