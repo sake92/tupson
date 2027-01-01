@@ -74,6 +74,8 @@ local const baseTemplate: ScalaModule = new {
 
 local const basePomSettings: PomSettings = new {
   groupId = "ba.sake"
+  // Before 1.0, sbt treats 0.x.y -> 0.x.z as compatible and 0.x -> 0.y as breaking.
+  versionScheme = "early-semver"
   url = "https://github.com/sake92/tupson"
   licenses {
     new PomLicense {
