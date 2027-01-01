@@ -28,6 +28,9 @@ jobs:
         uses: Homebrew/actions/setup-homebrew@main
       - name: Install deder
         run: brew install sake92/tap/deder
+      - name: Configure deder
+        # The first start on a fresh runner can take longer than the default 30 seconds.
+        run: mkdir -p .deder && echo "maxConnectSeconds=180" >> .deder/server.properties
       - name: Check versions
         shell: bash
         run: |
@@ -44,7 +47,7 @@ jobs:
       - name: Compile
         run: deder exec -t compile
       - name: Binary compatibility
-        # Reports MiMa problems as warning annotations and in the job summary; never fails the build.
+        # Reports MiMa problems as error annotations and in the job summary, and fails the build.
         shell: bash
         run: |
           set +e
@@ -56,7 +59,7 @@ jobs:
           awk '
             function esc(s) { gsub(/%/, "%25", s); gsub(/\r/, "%0D", s); return s }
             function flush() {
-              if (desc != "") printf "::warning title=MiMa (%s)::%s%%0A%s\n", module, esc(desc), esc(filter)
+              if (desc != "") printf "::error title=MiMa (%s)::%s%%0A%s\n", module, esc(desc), esc(filter)
               desc = ""; filter = ""
             }
             /^\[[^]]+\] MiMa: [0-9]+ problem/ { flush(); module = substr($1, 2, length($1) - 2); next }
@@ -76,8 +79,9 @@ jobs:
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           elif [[ $status -ne 0 ]]; then
-            echo "::warning title=MiMa::mimaReportBinaryIssues failed without reporting problems, see the step log"
+            echo "::error title=MiMa::mimaReportBinaryIssues failed without reporting problems, see the step log"
           fi
+          exit "$status"
       - name: Test
         run: deder exec -t test
 
@@ -113,5 +117,8 @@ jobs:
         uses: Homebrew/actions/setup-homebrew@main
       - name: Install deder
         run: brew install sake92/tap/deder
+      - name: Configure deder
+        # The first start on a fresh runner can take longer than the default 30 seconds.
+        run: mkdir -p .deder && echo "maxConnectSeconds=180" >> .deder/server.properties
       - name: Publish snapshots
         run: deder exec -t publish

@@ -35,5 +35,8 @@ jobs:
         uses: Homebrew/actions/setup-homebrew@main
       - name: Install deder
         run: brew install sake92/tap/deder
+      - name: Configure deder
+        # The first start on a fresh runner can take longer than the default 30 seconds.
+        run: mkdir -p .deder && echo "maxConnectSeconds=180" >> .deder/server.properties
       - name: Publish to Maven Central
         run: deder exec -t publish
